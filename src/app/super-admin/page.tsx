@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { AccountTable, type AccountRowData } from "@/components/superadmin/AccountTable";
@@ -39,6 +40,7 @@ function formatDateTime(value: Date): string {
 }
 
 export default async function SuperAdminPage() {
+  await connection();
   const user = await getSessionUser();
 
   const [accounts, organizations, activeBookings, totalBookings, mustChange, auditLogs, allWorkspaces, allBookings] =

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/guard";
 import { getAdminTimeline, toISO, toDMY } from "@/lib/admin-timeline";
@@ -22,6 +23,7 @@ const DOT_MAP: Record<string, string> = {
 };
 
 export default async function AdminPage() {
+  await connection();
   const user = await requireRole(["ADMIN", "SUPER_ADMIN"], "/admin");
   const initialDateISO = toISO(new Date());
 

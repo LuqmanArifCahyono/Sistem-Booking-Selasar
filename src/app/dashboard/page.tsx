@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -8,6 +9,7 @@ import { SignOutButton } from "@/components/layout/SignOutButton";
 export const instant = false;
 
 export default async function CustomerDashboardPage() {
+  await connection();
   const user = await getSessionUser();
   if (!user) redirect("/login?callbackUrl=/dashboard");
 

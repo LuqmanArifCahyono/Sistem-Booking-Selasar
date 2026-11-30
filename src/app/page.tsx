@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
@@ -8,6 +9,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 export const instant = false;
 
 export default async function HomePage() {
+  await connection();
   const user = await getSessionUser();
 
   // Ambil daftar 5 workspace aktif beserta ruangan dan fasilitasnya

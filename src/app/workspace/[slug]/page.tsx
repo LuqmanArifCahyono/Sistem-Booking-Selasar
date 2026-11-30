@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { WorkspaceDetailClient } from "@/components/workspace/WorkspaceDetailClient";
@@ -10,6 +11,7 @@ interface WorkspacePageProps {
 }
 
 export default async function WorkspacePage(props: WorkspacePageProps) {
+  await connection();
   const { slug } = await props.params;
   const user = await getSessionUser();
 
