@@ -16,9 +16,12 @@ import type { Role } from "@/types/domain";
 const { auth } = NextAuth(authConfig);
 
 /** Semua alamat yang wajib punya sesi. */
-const PROTECTED_PREFIXES = ["/admin", "/super-admin", "/kalender", "/ganti-sandi"];
+const PROTECTED_PREFIXES = ["/admin", "/super-admin", "/dashboard", "/ganti-sandi"];
 
 function isProtected(pathname: string): boolean {
+  // Biarkan halaman login admin publik agar pengelola bisa login
+  if (pathname === "/admin/login") return false;
+
   return PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
@@ -31,7 +34,9 @@ export const proxy = auth((request) => {
   if (!isProtected(pathname)) return NextResponse.next();
 
   if (!user) {
-    const loginUrl = new URL("/login", request.nextUrl.origin);
+    const isManagementRoute = pathname.startsWith("/admin") || pathname.startsWith("/super-admin");
+    const targetLogin = isManagementRoute ? "/admin/login" : "/login";
+    const loginUrl = new URL(targetLogin, request.nextUrl.origin);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }

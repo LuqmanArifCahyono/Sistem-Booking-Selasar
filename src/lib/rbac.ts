@@ -41,9 +41,8 @@ export function isAdmin(actor: Actor | null): boolean {
   return actor?.role === "ADMIN";
 }
 
-/** Mahasiswa hanya membaca. Tidak ada satu pun aksi tulis yang terbuka. */
 export function isReadOnly(actor: Actor | null): boolean {
-  return !actor || actor.role === "USER";
+  return !actor;
 }
 
 // ---------------------------------------------------------------------------
@@ -56,8 +55,9 @@ export function canViewBookings(): boolean {
 }
 
 /**
- * Admin hanya boleh membuat booking untuk himpunannya sendiri.
- * Super admin bebas.
+ * User (Customer) boleh menyewa di workspace mana pun.
+ * Admin mitra mengelola workspacenya sendiri.
+ * Super admin bebas akses semuanya.
  */
 export function canCreateBooking(
   actor: Actor | null,
@@ -65,13 +65,16 @@ export function canCreateBooking(
 ): boolean {
   if (!actor) return false;
   if (actor.role === "SUPER_ADMIN") return true;
+  if (actor.role === "USER") return true;
   if (actor.role === "ADMIN") return actor.organizationId === organizationId;
   return false;
 }
 
 /**
- * Aturan inti permintaan produk: admin hanya boleh mengubah atau menghapus
- * booking yang DIA sendiri buat. Super admin boleh semuanya.
+ * Aturan perubahan:
+ * - Super admin boleh semuanya.
+ * - Pengguna boleh mengubah booking yang dibuat akunnya sendiri.
+ * - Admin mitra boleh mengelola booking di workspacenya.
  */
 export function canMutateBooking(
   actor: Actor | null,
@@ -79,9 +82,9 @@ export function canMutateBooking(
 ): boolean {
   if (!actor) return false;
   if (actor.role === "SUPER_ADMIN") return true;
-  if (actor.role !== "ADMIN") return false;
-  if (actor.organizationId !== booking.organizationId) return false;
-  return booking.createdById === actor.id;
+  if (booking.createdById === actor.id) return true;
+  if (actor.role === "ADMIN" && actor.organizationId === booking.organizationId) return true;
+  return false;
 }
 
 /** Tandai selesai / batalkan mengikuti aturan ubah yang sama. */

@@ -62,6 +62,8 @@ export interface BookingInput {
   pjName: string;
   pjContact: string;
   purpose?: string;
+  facilityIds?: string[];
+  paymentMethod?: string;
 }
 
 export interface BookingFilters {
@@ -96,7 +98,7 @@ type BookingRow = {
   createdBy: { name: string };
 };
 
-function toDTO(row: BookingRow, actor: Actor | null): BookingDTO {
+function toDTO(row: any, actor: Actor | null): BookingDTO {
   return {
     id: row.id,
     title: row.title,
@@ -116,6 +118,22 @@ function toDTO(row: BookingRow, actor: Actor | null): BookingDTO {
     createdById: row.createdById,
     createdByName: row.createdBy.name,
     createdAt: row.createdAt.toISOString(),
+    durationHours: row.durationHours ? Number(row.durationHours) : 1,
+    basePrice: row.basePrice ? Number(row.basePrice) : 0,
+    addonPrice: row.addonPrice ? Number(row.addonPrice) : 0,
+    totalPrice: row.totalPrice ? Number(row.totalPrice) : 0,
+    platformFee: row.platformFee ? Number(row.platformFee) : 0,
+    vendorNet: row.vendorNet ? Number(row.vendorNet) : 0,
+    paymentStatus: row.paymentStatus ?? "PAID",
+    paymentMethod: row.paymentMethod ?? null,
+    invoiceNumber: row.invoiceNumber ?? null,
+    facilities: row.facilities?.map((f: any) => ({
+      id: f.id,
+      facilityId: f.facilityId,
+      name: f.facility?.name ?? "Fasilitas Tambahan",
+      price: Number(f.price) || 0,
+      quantity: f.quantity || 1,
+    })) ?? [],
     canMutate: canMutateBooking(actor, row),
   };
 }
@@ -124,6 +142,15 @@ const includeRelations = {
   organization: { select: { name: true, shortName: true, colorHex: true } },
   room: { select: { name: true } },
   createdBy: { select: { name: true } },
+  facilities: {
+    select: {
+      id: true,
+      facilityId: true,
+      price: true,
+      quantity: true,
+      facility: { select: { name: true } },
+    },
+  },
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -181,12 +208,14 @@ export async function getBookingById(
  */
 export async function collectOccupants(
   date: string,
+  roomId?: string,
   excludeBookingId?: string,
 ): Promise<ConflictSource[]> {
   const [bookings, locks] = await Promise.all([
     prisma.booking.findMany({
       where: {
         date,
+        ...(roomId ? { roomId } : {}),
         deletedAt: null,
         status: { not: "DIBATALKAN" },
         ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
@@ -240,14 +269,14 @@ export async function collectOccupants(
 }
 
 async function assertNoConflict(
-  input: { date: string; startTime: string; endTime: string },
+  input: { date: string; startTime: string; endTime: string; roomId?: string },
   window: { open: string; close: string },
   excludeBookingId?: string,
 ): Promise<void> {
   const timeError = validateTimeRange(input.startTime, input.endTime, window);
   if (timeError) throw new BookingError(timeError, 422);
 
-  const occupants = await collectOccupants(input.date, excludeBookingId);
+  const occupants = await collectOccupants(input.date, input.roomId, excludeBookingId);
   const conflict = findConflict(input, occupants);
   if (conflict) throw new ConflictError(describeConflict(conflict));
 }
@@ -270,12 +299,41 @@ export async function createBooking(
     prisma.room.findFirst({ where: { id: input.roomId, isActive: true } }),
   ]);
 
-  if (!organization) throw new BookingError("Himpunan tidak ditemukan.", 404);
+  if (!organization) throw new BookingError("Workspace tidak ditemukan.", 404);
   if (!room) throw new BookingError("Ruang tidak ditemukan.", 404);
 
-  // Jam buka/tutup diambil dari data ruang, bukan konstanta di kode, supaya
-  // pengelola bisa mengubahnya tanpa deploy ulang.
-  await assertNoConflict(input, { open: room.openTime, close: room.closeTime });
+  // Periksa bentrok khusus untuk ruangan ini
+  await assertNoConflict(
+    { ...input, roomId: room.id },
+    { open: room.openTime, close: room.closeTime },
+  );
+
+  // Kalkulasi Finansial (Durasi, Tarif Kamar, Fasilitas Tambahan, Komisi 10%)
+  const startMins = timeToMinutes(input.startTime);
+  const endMins = timeToMinutes(input.endTime);
+  const durationHours = Math.max(0.5, (endMins - startMins) / 60);
+
+  const pricePerHour = Number(room.pricePerHour) || 0;
+  const basePrice = Math.round(durationHours * pricePerHour);
+
+  let addonPrice = 0;
+  const selectedFacilities: { id: string; price: number }[] = [];
+
+  if (input.facilityIds && input.facilityIds.length > 0) {
+    const facilities = await prisma.facility.findMany({
+      where: { id: { in: input.facilityIds }, isAvailable: true },
+    });
+    for (const f of facilities) {
+      const p = Number(f.price) || 0;
+      addonPrice += p;
+      selectedFacilities.push({ id: f.id, price: p });
+    }
+  }
+
+  const totalPrice = basePrice + addonPrice;
+  const platformFee = Math.round(totalPrice * 0.1); // 10% Komisi Super Admin
+  const vendorNet = totalPrice - platformFee; // 90% Hak Mitra
+  const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   const created = await prisma.booking.create({
     data: {
@@ -285,12 +343,30 @@ export async function createBooking(
       date: input.date,
       startTime: input.startTime,
       endTime: input.endTime,
+      durationHours,
+      basePrice,
+      addonPrice,
+      totalPrice,
+      platformFee,
+      vendorNet,
+      paymentStatus: "PAID",
+      paymentMethod: input.paymentMethod ?? "QRIS_SIMULASI",
+      paidAt: new Date(),
+      invoiceNumber,
       pjName: input.pjName,
       pjContact: input.pjContact,
       purpose: input.purpose?.trim() || null,
       status: "DIJADWALKAN",
       source: actor.role,
       createdById: actor.id,
+      facilities: {
+        create: selectedFacilities.map((f) => ({
+          facilityId: f.id,
+          quantity: 1,
+          price: f.price,
+          totalPrice: f.price,
+        })),
+      },
     },
     include: includeRelations,
   });
@@ -306,11 +382,14 @@ export async function createBooking(
       startTime: created.startTime,
       endTime: created.endTime,
       organizationId: created.organizationId,
+      totalPrice,
+      platformFee,
+      vendorNet,
     },
     ip,
   });
 
-  return toDTO(created as BookingRow, actor);
+  return toDTO(created, actor);
 }
 
 export async function updateBooking(

@@ -25,9 +25,9 @@ export const POSITION_LABELS: Record<Position, string> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  USER: "Mahasiswa",
-  ADMIN: "Admin Himpunan",
-  SUPER_ADMIN: "Super Admin",
+  USER: "Penyewa / Customer",
+  ADMIN: "Admin Mitra Workspace",
+  SUPER_ADMIN: "Super Admin Platform",
 };
 
 /** Batas akun admin per himpunan (ketua, sekretaris, bendahara). */
@@ -85,9 +85,42 @@ export interface OrganizationDTO {
   name: string;
   slug: string;
   shortName: string;
-  faculty: Faculty;
+  faculty: string;
   studyProgram: string | null;
   colorHex: string;
+  description?: string | null;
+  address?: string | null;
+  city?: string;
+  rating?: number;
+  imageUrl?: string | null;
+  subscriptionFee?: number;
+  subscriptionStatus?: string;
+  rooms?: RoomDTO[];
+  facilities?: FacilityDTO[];
+}
+
+export interface RoomDTO {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  capacity: number;
+  type: string; // POD | MEETING_ROOM | EVENT_SPACE | STUDIO
+  pricePerHour: number;
+  imageUrl?: string | null;
+  openTime: string;
+  closeTime: string;
+  organizationId?: string | null;
+  organizationName?: string | null;
+}
+
+export interface FacilityDTO {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  icon?: string | null;
+  isAvailable: boolean;
 }
 
 export interface BookingDTO {
@@ -109,6 +142,22 @@ export interface BookingDTO {
   createdById: string;
   createdByName: string;
   createdAt: string; // ISO
+  durationHours?: number;
+  basePrice?: number;
+  addonPrice?: number;
+  totalPrice?: number;
+  platformFee?: number;
+  vendorNet?: number;
+  paymentStatus?: string;
+  paymentMethod?: string | null;
+  invoiceNumber?: string | null;
+  facilities?: {
+    id: string;
+    facilityId: string;
+    name: string;
+    price: number;
+    quantity: number;
+  }[];
   /** true jika pemakai sesi boleh mengubah/menghapus booking ini. */
   canMutate: boolean;
 }

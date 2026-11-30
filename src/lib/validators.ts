@@ -100,6 +100,8 @@ const bookingBase = z.object({
     .max(20)
     .regex(/^[0-9+\-\s]+$/, "Kontak hanya boleh angka, spasi, +, dan -."),
   purpose: z.string().trim().max(500).optional().or(z.literal("")),
+  facilityIds: z.array(z.string()).optional(),
+  paymentMethod: z.string().optional(),
 });
 
 /**

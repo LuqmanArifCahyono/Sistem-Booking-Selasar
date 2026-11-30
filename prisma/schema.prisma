@@ -1,6 +1,6 @@
-// SelasarSpace — skema data inti.
-// Ditulis Postgres-compatible walau dev pakai SQLite: enum disimpan sebagai String
-// (lihat src/types/domain.ts) supaya migrasi ke Supabase Postgres cukup ganti DATABASE_URL.
+// CampusSpace — Skema Data Marketplace & Booking Workspace
+// Multi-tenant: Tiap Workspace / Mitra memiliki kamar, tarif, fasilitas, dan rekap finansial mandiri.
+// Platform memotong komisi 10% per transaksi + mengenakan langganan flat Rp 250.000/bulan.
 
 generator client {
   provider = "prisma-client"
@@ -12,7 +12,7 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
-// Identitas & otorisasi
+// Identitas & Otorisasi
 // ---------------------------------------------------------------------------
 
 model User {
@@ -21,16 +21,15 @@ model User {
   name         String
   passwordHash String
 
-  // USER | ADMIN | SUPER_ADMIN
+  // USER (Customer/Penyewa) | ADMIN (Admin Mitra Workspace) | SUPER_ADMIN (Platform Owner)
   role String @default("USER")
 
-  // KETUA | SEKRETARIS | BENDAHARA — hanya untuk role ADMIN
+  // MANAGER | OPERASIONAL | FINANCE — jabatan untuk role ADMIN
   position String?
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
 
-  // Dipaksa ganti sandi saat login pertama (akun dibuat super admin)
   mustChangePassword Boolean @default(false)
   isActive           Boolean @default(true)
 
@@ -44,46 +43,126 @@ model User {
 
   @@index([organizationId])
   @@index([role])
+  @@map("user")
 }
 
-model Organization {
-  id        String @id @default(cuid())
-  name      String @unique
-  slug      String @unique
-  shortName String
+// ---------------------------------------------------------------------------
+// Workspace / Perusahaan Mitra (Multi-tenant)
+// ---------------------------------------------------------------------------
 
-  // FIK | FISIP
-  faculty      String
+model Organization {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  shortName   String
+  description String?  @db.Text
+  address     String?
+  city        String   @default("Surabaya")
+  rating      Float    @default(4.8)
+  imageUrl    String?
+
+  // Kategori: COWORKING | CREATIVE_HUB | EXECUTIVE_LOUNGE | STUDY_CAFE | CONVENTION
+  faculty      String  @default("COWORKING")
   studyProgram String?
-  colorHex     String  @default("#2563EB")
-  isActive     Boolean @default(true)
+
+  colorHex String  @default("#2563EB")
+  isActive Boolean @default(true)
+
+  // Skema Monetisasi SaaS: Biaya langganan bulanan mitra ke platform (Rp 250.000/bln)
+  subscriptionFee    Decimal   @default(250000)
+  subscriptionStatus String    @default("ACTIVE") // ACTIVE | DUE | SUSPENDED
+  subscriptionPaidAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users    User[]
-  bookings Booking[]
+  users      User[]
+  rooms      Room[]
+  facilities Facility[]
+  bookings   Booking[]
 
   @@index([faculty])
+  @@index([slug])
+  @@map("organization")
 }
 
 // ---------------------------------------------------------------------------
-// Ruang & peminjaman
+// Ruangan per Workspace
 // ---------------------------------------------------------------------------
 
 model Room {
-  id        String  @id @default(cuid())
-  name      String  @unique
-  slug      String  @unique
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+  capacity    Int      @default(10)
+  type        String   @default("MEETING_ROOM") // POD | MEETING_ROOM | EVENT_SPACE | STUDIO
+  imageUrl    String?
+
+  // Tarif sewa per jam (Rp 0 untuk ruangan gratis, >0 untuk berbayar)
+  pricePerHour Decimal @default(50000)
+
   openTime  String  @default("08:00") // HH:mm
-  closeTime String  @default("21:00") // HH:mm
+  closeTime String  @default("22:00") // HH:mm
   isActive  Boolean @default(true)
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   bookings Booking[]
+
+  @@index([organizationId])
+  @@index([slug])
+  @@map("room")
 }
+
+// ---------------------------------------------------------------------------
+// Fasilitas Tambahan (Add-on Amenities)
+// ---------------------------------------------------------------------------
+
+model Facility {
+  id          String   @id @default(cuid())
+  name        String
+  category    String   @default("EQUIPMENT") // EQUIPMENT | BEVERAGE | COMFORT
+  price       Decimal  @default(25000)
+  icon        String?  // lucide icon identifier: projector, mic, coffee, chair, ac
+  isAvailable Boolean  @default(true)
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookingFacilities BookingFacility[]
+
+  @@index([organizationId])
+  @@map("facility")
+}
+
+model BookingFacility {
+  id         String  @id @default(cuid())
+  bookingId  String
+  facilityId String
+  quantity   Int     @default(1)
+  price      Decimal @default(0) // harga satuan saat dipesan
+  totalPrice Decimal @default(0) // quantity * price
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  facility Facility @relation(fields: [facilityId], references: [id])
+
+  @@unique([bookingId, facilityId])
+  @@index([bookingId])
+  @@index([facilityId])
+  @@map("booking_facility")
+}
+
+// ---------------------------------------------------------------------------
+// Peminjaman / Reservasi & Finansial
+// ---------------------------------------------------------------------------
 
 model Booking {
   id    String @id @default(cuid())
@@ -103,12 +182,24 @@ model Booking {
   pjName    String
   pjContact String
 
-  // DIJADWALKAN | SELESAI | KADALUWARSA | DIBATALKAN
-  // KADALUWARSA tidak disimpan permanen: dihitung saat dibaca (lihat src/lib/booking-status.ts)
+  // DIJADWALKAN | MENUNGGU_PEMBAYARAN | SELESAI | DIBATALKAN
   status String @default("DIJADWALKAN")
 
-  // ADMIN | SUPER_ADMIN — jejak siapa yang membuat
-  source String @default("ADMIN")
+  // Kalkulasi Finansial (Model Komisi 10% & Hak Mitra 90%)
+  durationHours Float   @default(1)
+  basePrice     Decimal @default(0) // durationHours * room.pricePerHour
+  addonPrice    Decimal @default(0) // total semua fasilitas tambahan
+  totalPrice    Decimal @default(0) // basePrice + addonPrice
+  platformFee   Decimal @default(0) // 10% komisi Super Admin (Platform Owner)
+  vendorNet     Decimal @default(0) // 90% hak pendapatan bersih Mitra Perusahaan
+
+  // Status & Metode Pembayaran Dummy
+  paymentStatus String    @default("PAID") // PENDING | PAID | CANCELLED
+  paymentMethod String?   @default("QRIS_SIMULASI") // QRIS_SIMULASI | VA_SIMULASI | CASH
+  paidAt        DateTime?
+  invoiceNumber String?
+
+  source String @default("USER") // USER | ADMIN | SUPER_ADMIN
 
   createdById String
   createdBy   User   @relation("BookingCreator", fields: [createdById], references: [id])
@@ -124,13 +215,18 @@ model Booking {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime? // soft delete
 
+  facilities BookingFacility[]
+
   @@index([date, roomId])
   @@index([organizationId])
   @@index([createdById])
   @@index([status])
+  @@index([paymentStatus])
+  @@index([invoiceNumber])
+  @@map("booking")
 }
 
-// Slot yang ditutup admin/super admin (tidak bisa dipinjam siapa pun)
+// Slot yang ditutup admin/super admin
 model SlotLock {
   id        String  @id @default(cuid())
   date      String // YYYY-MM-DD
@@ -144,27 +240,29 @@ model SlotLock {
   createdAt DateTime @default(now())
 
   @@index([date])
+  @@map("slotlock")
 }
 
 // ---------------------------------------------------------------------------
-// Jejak audit
+// Jejak Audit
 // ---------------------------------------------------------------------------
 
 model AuditLog {
   id       String @id @default(cuid())
-  action   String // BOOKING_CREATE | BOOKING_UPDATE | BOOKING_DELETE | SLOT_LOCK | USER_CREATE | ...
-  entity   String // Booking | User | SlotLock | Organization
+  action   String // BOOKING_CREATE | BOOKING_UPDATE | BOOKING_DELETE | PAYMENT_CONFIRM | ...
+  entity   String // Booking | User | Room | Organization | Facility
   entityId String
 
   actorId String
   actor   User   @relation(fields: [actorId], references: [id])
 
-  before String? // JSON string
-  after  String? // JSON string
+  before String? @db.Text
+  after  String? @db.Text
   ip     String?
 
   createdAt DateTime @default(now())
 
   @@index([entity, entityId])
   @@index([createdAt])
+  @@map("auditlog")
 }

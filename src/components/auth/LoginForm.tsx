@@ -7,14 +7,11 @@ import { signIn } from "next-auth/react";
 import { homePathForRole } from "@/lib/roles";
 import type { Role } from "@/types/domain";
 
-/**
- * Form masuk yang benar-benar memanggil Auth.js.
- *
- * Setelah sesi terbentuk, klien membaca /api/auth/session untuk tahu peran
- * pengguna, lalu diarahkan ke panel yang sesuai. Tujuan pengalihan tidak
- * pernah diambil dari input pengguna, hanya dari data sesi di server.
- */
-export function LoginForm() {
+interface LoginFormProps {
+  portal?: "user" | "admin";
+}
+
+export function LoginForm({ portal = "user" }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
@@ -25,7 +22,6 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  /** Pesan dari halaman sebelumnya, supaya pengguna tahu aksinya berhasil. */
   const notice = searchParams.get("ganti")
     ? "Sandi berhasil diganti. Masuk kembali memakai sandi baru."
     : searchParams.get("terdaftar")
@@ -79,22 +75,99 @@ export function LoginForm() {
     }
   }
 
+  function setPreset(pEmail: string, pPass: string) {
+    setEmail(pEmail);
+    setPassword(pPass);
+    setError(null);
+  }
+
+  const isAdmin = portal === "admin";
+
   return (
-    <div className="w-full rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm transition-all">
-      <div className="flex items-center gap-2.5 mb-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 border border-accent/20 text-accent font-bold text-xs">
-          ID
-        </span>
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-          Autentikasi Akun
+    <div className={`w-full rounded-2xl border p-6 sm:p-8 shadow-sm transition-all ${
+      isAdmin 
+        ? "border-amber-500/30 bg-[#0B0F19] text-white shadow-amber-500/5 ring-1 ring-amber-500/20" 
+        : "border-line bg-surface text-foreground"
+    }`}>
+      {/* Header Badge */}
+      <div className="flex items-center justify-between gap-2.5 mb-2">
+        <div className="flex items-center gap-2">
+          <span className={`flex h-7 w-7 items-center justify-center rounded-lg font-bold text-xs ${
+            isAdmin 
+              ? "bg-amber-500/20 border border-amber-500/30 text-amber-400" 
+              : "bg-accent/10 border border-accent/20 text-accent"
+          }`}>
+            {isAdmin ? "ADM" : "ID"}
+          </span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            {isAdmin ? "Portal Pengelola & Super Admin" : "Portal Penyewa / Pelanggan"}
+          </span>
+        </div>
+
+        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+          isAdmin ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        }`}>
+          {isAdmin ? "Area Khusus Mitra" : "Publik"}
         </span>
       </div>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">
-        Masuk ke SelasarSpace
+
+      <h1 className="text-2xl font-bold tracking-tight">
+        {isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke CampusSpace"}
       </h1>
       <p className="mt-2 text-sm text-muted leading-relaxed">
-        Gunakan akun pengelola himpunan atau akun mahasiswa yang telah Anda daftarkan.
+        {isAdmin 
+          ? "Kelola ruangan workspace, rekap peminjaman, dan pantau bagi hasil komisi 10% platform." 
+          : "Sewa ruang meeting, focus pod nugas, dan studio kreatif terbaik di Surabaya secara instan."}
       </p>
+
+      {/* Preset Cepat untuk Kemudahan Pengujian / Demo Dosen */}
+      <div className="mt-4 p-3 rounded-xl bg-surface-muted/60 border border-line/60 text-xs">
+        <span className="font-semibold block text-muted mb-1.5">⚡ Akun Cepat Pengujian (Klik untuk isi):</span>
+        <div className="flex flex-wrap gap-1.5">
+          {isAdmin ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPreset("superadmin@campusspace.id", "superadmin2026")}
+                className="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium cursor-pointer transition-colors"
+              >
+                Super Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset("admin.nugasspace@campusspace.id", "admin12345")}
+                className="px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-medium cursor-pointer transition-colors"
+              >
+                Admin NugasSpace
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset("admin.sinergi@campusspace.id", "admin12345")}
+                className="px-2.5 py-1 rounded-md bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 font-medium cursor-pointer transition-colors"
+              >
+                Admin Sinergi Lab
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setPreset("mahasiswa@campusspace.id", "user12345")}
+                className="px-2.5 py-1 rounded-md bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 font-medium cursor-pointer transition-colors"
+              >
+                Penyewa (Luqman)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset("raka@campusspace.id", "user12345")}
+                className="px-2.5 py-1 rounded-md bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 font-medium cursor-pointer transition-colors"
+              >
+                Penyewa (Raka)
+              </button>
+            </>
+          )}
+        </div>
+      </div>
 
       {notice && (
         <div
@@ -108,9 +181,9 @@ export function LoginForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-semibold text-foreground">
+          <label htmlFor="email" className="mb-2 block text-sm font-semibold">
             Alamat Email
           </label>
           <div className="relative">
@@ -123,7 +196,7 @@ export function LoginForm() {
                 setEmail(event.target.value);
                 if (error) setError(null);
               }}
-              placeholder="nama@student.kampus.ac.id"
+              placeholder={isAdmin ? "admin@workspace.id" : "nama@student.kampus.ac.id"}
               aria-invalid={error ? "true" : "false"}
               className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-foreground placeholder:text-muted/70 transition-all focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 hover:border-line-hover"
             />
@@ -131,7 +204,7 @@ export function LoginForm() {
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-2 block text-sm font-semibold text-foreground">
+          <label htmlFor="password" className="mb-2 block text-sm font-semibold">
             Kata Sandi
           </label>
           <div className="relative">
@@ -183,31 +256,63 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground shadow-xs transition-all hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+          className={`flex min-h-12 w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold shadow-xs transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer ${
+            isAdmin
+              ? "bg-amber-500 hover:bg-amber-600 text-black font-bold"
+              : "bg-accent hover:bg-accent-hover text-accent-foreground"
+          }`}
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">
-              <svg className="h-4 w-4 animate-spin text-accent-foreground" viewBox="0 0 24 24" fill="none">
+              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
               </svg>
-              Memeriksa akun...
+              Memverifikasi kredensial...
             </span>
           ) : (
-            "Masuk ke Sistem"
+            isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke CampusSpace"
           )}
         </button>
       </form>
 
-      <div className="mt-6 border-t border-line pt-4 flex items-center justify-between text-sm">
-        <span className="text-muted">Belum punya akun?</span>
-        <Link
-          href="/register"
-          className="font-semibold text-accent hover:underline inline-flex items-center gap-1 group"
-        >
-          Daftar Mahasiswa
-          <span className="transition-transform group-hover:translate-x-0.5">→</span>
-        </Link>
+      {/* Switch Portal Link */}
+      <div className="mt-6 border-t border-line/60 pt-4 flex flex-col gap-2.5 text-xs">
+        {isAdmin ? (
+          <div className="flex items-center justify-between">
+            <span className="text-muted">Bukan pengelola workspace?</span>
+            <Link
+              href="/login"
+              className="font-semibold text-amber-400 hover:underline inline-flex items-center gap-1 group"
+            >
+              Masuk Portal Penyewa
+              <span className="transition-transform group-hover:translate-x-0.5">→</span>
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Belum punya akun?</span>
+              <Link
+                href="/register"
+                className="font-semibold text-accent hover:underline inline-flex items-center gap-1 group"
+              >
+                Daftar Akun Penyewa
+                <span className="transition-transform group-hover:translate-x-0.5">→</span>
+              </Link>
+            </div>
+            <div className="flex items-center justify-between border-t border-line/40 pt-2 text-muted">
+              <span>Pengelola Mitra / Super Admin?</span>
+              <Link
+                href="/admin/login"
+                className="font-semibold text-amber-500 dark:text-amber-400 hover:underline inline-flex items-center gap-1 group"
+              >
+                Masuk Portal Admin
+                <span className="transition-transform group-hover:translate-x-0.5">→</span>
+              </Link>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
