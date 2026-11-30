@@ -150,6 +150,27 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
               </button>
               <button
                 type="button"
+                onClick={() => setPreset("admin.nalartemu@campusspace.id", "admin12345")}
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
+              >
+                Admin NalarTemu
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset("admin.koridor@campusspace.id", "admin12345")}
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
+              >
+                Admin Selasar Koridor
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset("admin.kolega@campusspace.id", "admin12345")}
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
+              >
+                Admin Kolega
+              </button>
+              <button
+                type="button"
                 onClick={() => setPreset("admin.sinergi@campusspace.id", "admin12345")}
                 className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
               >
@@ -171,6 +192,13 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
                 className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
               >
                 Penyewa (Raka)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreset("yudha@campusspace.id", "user12345")}
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
+              >
+                Penyewa (Yudha)
               </button>
             </>
           )}

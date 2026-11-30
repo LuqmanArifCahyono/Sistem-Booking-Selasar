@@ -5,7 +5,7 @@ import { homePathForRole } from "@/lib/roles";
 import type { Role } from "@/types/domain";
 
 interface PublicNavbarProps {
-  activePath?: "/" | "/kalender" | "/workspace" | "/dashboard";
+  activePath?: "/" | "/kalender" | "/wrapped" | "/workspace" | "/profile" | "/dashboard";
   user?: {
     id: string;
     name: string;
@@ -59,8 +59,12 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
             Katalog Workspace
           </Link>
           <Link
-            href="/#wrapped"
-            className="px-3 py-2 rounded-control text-muted hover:text-foreground hover:bg-surface-muted/60 transition-colors"
+            href="/wrapped"
+            className={`px-3 py-2 rounded-control transition-colors ${
+              activePath === "/wrapped"
+                ? "text-foreground font-semibold bg-surface-muted"
+                : "text-muted hover:text-foreground hover:bg-surface-muted/60"
+            }`}
           >
             Campus Wrapped
           </Link>
@@ -78,6 +82,16 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <Link
+            href="/wrapped"
+            className={`md:hidden inline-flex min-h-10 items-center px-2.5 py-1.5 rounded-control text-xs font-semibold border transition-colors ${
+              activePath === "/wrapped"
+                ? "bg-surface-muted border-foreground/20 text-foreground"
+                : "border-line bg-surface text-muted hover:text-foreground"
+            }`}
+          >
+            Wrapped
+          </Link>
           <Link
             href="/kalender"
             className={`md:hidden inline-flex min-h-10 items-center px-2.5 py-1.5 rounded-control text-xs font-semibold border transition-colors ${
@@ -100,7 +114,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                 ? "Panel Super Admin"
                 : user.role === "ADMIN"
                   ? "Panel Mitra"
-                  : "Dashboard Saya"}
+                  : "Profil & Total Sewa"}
             </Link>
           ) : (
             <div className="flex items-center gap-2">

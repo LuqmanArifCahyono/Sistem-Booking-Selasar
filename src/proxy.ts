@@ -16,7 +16,7 @@ import type { Role } from "@/types/domain";
 const { auth } = NextAuth(authConfig);
 
 /** Semua alamat yang wajib punya sesi. */
-const PROTECTED_PREFIXES = ["/admin", "/super-admin", "/dashboard", "/ganti-sandi"];
+const PROTECTED_PREFIXES = ["/admin", "/super-admin", "/profile", "/dashboard", "/ganti-sandi"];
 
 function isProtected(pathname: string): boolean {
   // Biarkan halaman login admin publik agar pengelola bisa login

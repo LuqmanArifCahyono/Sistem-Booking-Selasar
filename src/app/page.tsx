@@ -332,6 +332,13 @@ export default async function HomePage() {
                     <div className="text-xs text-muted">Jam Terpakai</div>
                   </div>
                 </div>
+
+                <Link
+                  href="/wrapped"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-control border border-line bg-surface hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors"
+                >
+                  Buka CampusSpace Wrapped Lengkap
+                </Link>
               </div>
             </div>
           </div>

@@ -10,19 +10,19 @@ import type { Role } from "@/types/domain";
 export const ROLE_HOME: Record<Role, string> = {
   SUPER_ADMIN: "/super-admin",
   ADMIN: "/admin",
-  USER: "/dashboard",
+  USER: "/profile",
 };
 
 export function homePathForRole(role: Role | null | undefined): string {
   if (!role) return "/login";
-  return ROLE_HOME[role] ?? "/dashboard";
+  return ROLE_HOME[role] ?? "/profile";
 }
 
 /** Halaman mana yang boleh dibuka peran ini. */
 export const ROLE_ALLOWED_PREFIX: Record<Role, string[]> = {
-  SUPER_ADMIN: ["/super-admin", "/admin", "/dashboard", "/kalender", "/ganti-sandi", "/workspace"],
-  ADMIN: ["/admin", "/kalender", "/ganti-sandi", "/workspace"],
-  USER: ["/dashboard", "/kalender", "/ganti-sandi", "/workspace"],
+  SUPER_ADMIN: ["/super-admin", "/admin", "/profile", "/dashboard", "/kalender", "/wrapped", "/ganti-sandi", "/workspace"],
+  ADMIN: ["/admin", "/profile", "/kalender", "/wrapped", "/ganti-sandi", "/workspace"],
+  USER: ["/profile", "/dashboard", "/kalender", "/wrapped", "/ganti-sandi", "/workspace"],
 };
 
 export function isPathAllowedForRole(role: Role, pathname: string): boolean {

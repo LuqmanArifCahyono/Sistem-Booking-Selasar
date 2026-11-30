@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { prisma } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { UserProfileView, type UserBookingCardItem } from "@/components/user/UserProfileView";
+
+export const metadata: Metadata = {
+  title: "Profil & Total Sewa Saya — CampusSpace",
+  description: "Kelola profil penyewa, cek panel total sewa, dan lihat e-tiket pemesanan ruangan.",
+};
+
+export const instant = false;
+
+export default async function ProfilePage() {
+  await connection();
+  const user = await getSessionUser();
+  if (!user) redirect("/login?callbackUrl=/profile");
+
+  const rawBookings = await prisma.booking.findMany({
+    where: {
+      createdById: user.id,
+      deletedAt: null,
+      organization: { isActive: true },
+    },
+    include: {
+      organization: {
+        select: {
+          name: true,
+          slug: true,
+          address: true,
+          city: true,
+          imageUrl: true,
+        },
+      },
+      room: { select: { id: true, name: true } },
+      facilities: {
+        include: {
+          facility: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: [{ date: "desc" }, { startTime: "desc" }],
+  });
+
+  const bookings: UserBookingCardItem[] = rawBookings.map((b) => ({
+    id: b.id,
+    title: b.title,
+    date: b.date,
+    startTime: b.startTime,
+    endTime: b.endTime,
+    durationHours: b.durationHours ?? 1,
+    status: b.status,
+    paymentMethod: b.paymentMethod ?? "QRIS_SIMULASI",
+    invoiceNumber: b.invoiceNumber ?? "INV-CAMPUS",
+    basePrice: Number(b.basePrice),
+    addonPrice: Number(b.addonPrice),
+    totalPrice: Number(b.totalPrice),
+    workspaceName: b.organization.name,
+    workspaceSlug: b.organization.slug,
+    workspaceAddress: b.organization.address ?? "Surabaya",
+    workspaceCity: b.organization.city,
+    workspaceImageUrl: b.organization.imageUrl,
+    roomName: b.room.name,
+    roomId: b.room.id,
+    facilities: b.facilities.map((f) => ({
+      name: f.facility.name,
+      price: Number(f.price),
+    })),
+  }));
+
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <PublicNavbar activePath="/profile" user={user} />
+      <UserProfileView
+        user={{
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        }}
+        bookings={bookings}
+      />
+    </div>
+  );
+}

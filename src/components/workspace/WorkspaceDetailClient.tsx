@@ -75,9 +75,12 @@ function toMinutes(time: string): number {
 }
 
 function addOffsetDays(baseIso: string, offset: number): string {
-  const d = new Date(`${baseIso}T00:00:00`);
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  const [y, m, d] = baseIso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + offset);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
 }
 
 export function WorkspaceDetailClient({

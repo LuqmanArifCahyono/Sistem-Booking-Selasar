@@ -60,7 +60,10 @@ export function WorkspaceBookingModal({
     if (initialDate) return initialDate;
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split("T")[0];
+    const yy = tomorrow.getFullYear();
+    const mm = String(tomorrow.getMonth() + 1).padStart(2, "0");
+    const dd = String(tomorrow.getDate()).padStart(2, "0");
+    return `${yy}-${mm}-${dd}`;
   });
   const [startTime, setStartTime] = useState(initialStartTime || "10:00");
   const [endTime, setEndTime] = useState(initialEndTime || "13:00");
@@ -190,16 +193,16 @@ export function WorkspaceBookingModal({
         {successInvoice ? (
           /* SUCCESS INVOICE MODAL */
           <div className="space-y-6 text-center py-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-3xl mx-auto animate-bounce">
-              ✓
+            <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-2xl font-bold mx-auto">
+              OK
             </div>
 
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-control border border-emerald-500/30">
                 Pembayaran Simulasi Berhasil
               </span>
-              <h2 className="text-2xl font-extrabold text-white mt-3">
-                Reservasi Terkonfirmasi!
+              <h2 className="text-2xl font-bold text-white mt-3">
+                Reservasi Terkonfirmasi
               </h2>
               <p className="text-xs text-slate-400 mt-1">
                 Jadwal Anda telah tercatat di sistem {workspaceName} dan siap digunakan.
@@ -261,8 +264,8 @@ export function WorkspaceBookingModal({
                   <span>Rp {totalPrice.toLocaleString("id-ID")}</span>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-slate-300 mt-2 space-y-0.5">
-                  <span className="font-bold text-amber-300 block">📊 Rincian Bagi Hasil Platform (Transparansi BDL):</span>
+                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-slate-300 mt-2 space-y-0.5">
+                  <span className="font-bold text-amber-300 block">Rincian Bagi Hasil Platform:</span>
                   <div className="flex justify-between text-slate-400">
                     <span>Hak Bersih Mitra (90%):</span>
                     <span className="text-emerald-400 font-semibold">Rp {vendorNet.toLocaleString("id-ID")}</span>
@@ -277,10 +280,10 @@ export function WorkspaceBookingModal({
 
             <div className="flex gap-3 justify-center pt-2">
               <Link
-                href="/dashboard"
-                className="px-5 py-2.5 rounded-xl bg-amber-500 text-black font-bold text-xs hover:bg-amber-400 transition-colors shadow-md"
+                href="/profile"
+                className="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-400 transition-colors shadow-md"
               >
-                Buka Dashboard Reservasi Saya →
+                Lihat di Profil & Total Sewa
               </Link>
               <button
                 type="button"
