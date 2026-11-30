@@ -3,17 +3,27 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { WorkspaceDetailClient } from "@/components/workspace/WorkspaceDetailClient";
+import { PublicNavbar } from "@/components/layout/PublicNavbar";
 
 export const instant = false;
 
 interface WorkspacePageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{
+    room?: string;
+    date?: string;
+    start?: string;
+    tab?: string;
+  }>;
 }
 
 export default async function WorkspacePage(props: WorkspacePageProps) {
   await connection();
-  const { slug } = await props.params;
-  const user = await getSessionUser();
+  const [{ slug }, query, user] = await Promise.all([
+    props.params,
+    props.searchParams,
+    getSessionUser(),
+  ]);
 
   const ws = await prisma.organization.findUnique({
     where: { slug },
@@ -32,6 +42,7 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
           openTime: true,
           closeTime: true,
         },
+        orderBy: { pricePerHour: "asc" },
       },
       facilities: {
         where: { isAvailable: true },
@@ -46,9 +57,8 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
     },
   });
 
-  if (!ws) notFound();
+  if (!ws || !ws.isActive || ws.rooms.length === 0) notFound();
 
-  // Ambil booking untuk workspace ini
   const bookings = await prisma.booking.findMany({
     where: {
       organizationId: ws.id,
@@ -96,11 +106,27 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
     totalPrice: Number(b.totalPrice),
   }));
 
+  const todayIso = new Date().toISOString().split("T")[0];
+
   return (
-    <WorkspaceDetailClient
-      workspace={formattedWorkspace}
-      bookings={formattedBookings}
-      currentUser={user ? { id: user.id, name: user.name, email: user.email } : null}
-    />
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <PublicNavbar activePath="/workspace" user={user} />
+      <WorkspaceDetailClient
+        workspace={formattedWorkspace}
+        bookings={formattedBookings}
+        todayIso={todayIso}
+        initialTab={
+          query.tab === "calendar"
+            ? "calendar"
+            : query.tab === "facilities"
+              ? "facilities"
+              : "rooms"
+        }
+        initialRoomId={query.room}
+        initialDate={query.date}
+        initialStartTime={query.start}
+        currentUser={user ? { id: user.id, name: user.name, email: user.email } : null}
+      />
+    </div>
   );
 }

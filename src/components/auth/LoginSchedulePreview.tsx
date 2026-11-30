@@ -582,9 +582,9 @@ export function LoginSchedulePreview() {
       {/* Footer Branding Line */}
       <div className="pt-2 text-xs text-muted border-t border-line flex items-center justify-between">
         <p>
-          <span className="font-semibold text-foreground">SelasarSpace</span> • Peminjaman Ruang Terpadu Kampus
+          <span className="font-semibold text-foreground">CampusSpace</span> • Marketplace Ruang Kerja & Venue Surabaya
         </p>
-        <span className="text-muted/70">v1.0 Institutional</span>
+        <span className="text-muted/70">v2.0 Marketplace</span>
       </div>
     </div>
   );

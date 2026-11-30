@@ -1,4 +1,3 @@
-// [FRONTEND CHANGE START: Mode Terang Sebagai Mode Utama Default - Milestone 1 Revisi 5]
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -14,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SelasarSpace - Sistem Peminjaman Tempat",
-  description: "Sistem Peminjaman Tempat dan Fasilitas Selasar Kampus",
+  title: "CampusSpace — Sewa Workspace & Venue Kampus Surabaya",
+  description:
+    "Platform marketplace booking ruang kerja, focus pod, meeting room, dan studio kreatif di Surabaya dengan ketersediaan real-time.",
   icons: {
     icon: "/hanni.jpg",
     apple: "/hanni.jpg",
@@ -31,10 +31,10 @@ export default function RootLayout({
     <html
       lang="id"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
     >
       <head>
-        {/* Script inisialisasi tema: Mode Terang dijadikan mode utama ketika user mengakses */}
+        {/* Inisialisasi tema terang/gelap sebelum React mount agar tidak berkedip */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -49,10 +49,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172B] dark:text-[#F8FAFC] antialiased transition-colors duration-200">
+      <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-200">
         {children}
       </body>
     </html>
   );
 }
-// [FRONTEND CHANGE END: Mode Terang Sebagai Mode Utama Default - Milestone 1 Revisi 5]

@@ -46,6 +46,7 @@ export default async function SuperAdminPage() {
   const [accounts, organizations, activeBookings, totalBookings, mustChange, auditLogs, allWorkspaces, allBookings] =
     await Promise.all([
       prisma.user.findMany({
+        where: { isActive: true },
         select: {
           id: true,
           name: true,
@@ -59,7 +60,7 @@ export default async function SuperAdminPage() {
         orderBy: [{ role: "asc" }, { email: "asc" }],
       }),
       prisma.organization.findMany({
-        where: { isActive: true },
+        where: { isActive: true, rooms: { some: { isActive: true } } },
         select: { id: true, shortName: true, faculty: true },
         orderBy: [{ faculty: "asc" }, { name: "asc" }],
       }),
@@ -78,7 +79,7 @@ export default async function SuperAdminPage() {
         },
       }),
       prisma.organization.findMany({
-        where: { isActive: true },
+        where: { isActive: true, rooms: { some: { isActive: true } } },
         include: {
           bookings: { where: { deletedAt: null } },
         },

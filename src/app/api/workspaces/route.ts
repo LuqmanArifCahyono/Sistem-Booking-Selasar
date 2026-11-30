@@ -4,7 +4,10 @@ import { ok, toErrorResponse } from "@/lib/http";
 export async function GET() {
   try {
     const workspaces = await prisma.organization.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        rooms: { some: { isActive: true } },
+      },
       include: {
         rooms: {
           where: { isActive: true },

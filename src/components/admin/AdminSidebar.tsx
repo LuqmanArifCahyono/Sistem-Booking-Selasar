@@ -87,10 +87,10 @@ export function AdminSidebar({
         {/* Brand & Badge Panel Sub-Admin */}
         <div className="flex flex-col">
           <div className="flex items-center gap-2.5">
-            <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
+              <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
                 src="/hanni.jpg"
-                alt="Logo SelasarSpace"
+                alt="Logo CampusSpace"
                 fill
                 className="object-cover"
               />
@@ -100,15 +100,15 @@ export function AdminSidebar({
                 href="/admin"
                 className="text-lg font-bold tracking-tight text-foreground hover:opacity-90 transition-opacity"
               >
-                SelasarSpace
+                CampusSpace
               </Link>
               <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-accent/10 text-accent border border-accent/25">
-                Panel Admin
+                Panel Mitra
               </span>
             </div>
           </div>
           <p className="text-xs font-medium text-muted mt-1">
-            Sistem Peminjaman Fasilitas Kampus
+            Sistem Manajemen Mitra Workspace
           </p>
         </div>
 

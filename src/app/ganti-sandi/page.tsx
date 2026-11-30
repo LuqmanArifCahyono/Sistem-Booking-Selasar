@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ChangePasswordForm } from "@/components/auth/ChangePasswordForm";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
-  title: "Ganti Sandi — SelasarSpace",
+  title: "Ganti Sandi — CampusSpace",
 };
 
-// Route ini membaca sesi, jadi tidak bisa diprerender menjadi shell statis.
-// Ini jalan keluar resmi Next 16 untuk rute yang memang harus menunggu server.
 export const instant = false;
 
 export default async function ChangePasswordPage() {
+  await connection();
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
@@ -26,12 +26,12 @@ export default async function ChangePasswordPage() {
             <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
                 src="/hanni.jpg"
-                alt="Logo SelasarSpace"
+                alt="Logo CampusSpace"
                 fill
                 className="object-cover"
               />
             </div>
-            <span className="text-lg font-bold tracking-tight text-foreground">SelasarSpace</span>
+            <span className="text-lg font-bold tracking-tight text-foreground">CampusSpace</span>
           </div>
           <ThemeToggle />
         </header>

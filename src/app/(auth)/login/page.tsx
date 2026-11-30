@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { LoginSchedulePreview } from "@/components/auth/LoginSchedulePreview";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -8,44 +10,51 @@ import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
-  title: "Masuk — SelasarSpace",
-  description: "Portal masuk Sistem Peminjaman Selasar Kampus",
+  title: "Masuk Penyewa — CampusSpace",
+  description: "Portal masuk penyewa marketplace workspace CampusSpace Surabaya",
 };
 
 export const instant = false;
 
 export default async function LoginPage() {
+  await connection();
   const user = await getSessionUser();
   if (user) {
     redirect(homePathForRole(user.role));
   }
 
   return (
-    <main className="min-h-screen w-full bg-[#F8FAFC] dark:bg-[#090D16] flex flex-col justify-center py-6 sm:py-10 px-3 sm:px-6 lg:px-8 transition-colors duration-200">
+    <main className="min-h-screen w-full bg-background flex flex-col justify-center py-6 sm:py-10 px-3 sm:px-6 lg:px-8 transition-colors duration-200">
       <div className="w-full max-w-6xl xl:max-w-7xl mx-auto">
         {/* Brand & Logo Header dengan Pengalih Tema */}
         <header className="flex items-center justify-between gap-4 mb-6">
           <div className="flex flex-col">
-            <div className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5">
               <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                 <Image
                   src="/hanni.jpg"
-                  alt="Logo SelasarSpace"
+                  alt="Logo CampusSpace"
                   fill
                   className="object-cover"
                   priority
                 />
               </div>
-              <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172B] dark:text-[#F8FAFC]">
-                SelasarSpace
+              <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                CampusSpace
               </span>
-            </div>
-            <p className="text-xs font-medium text-[#62748E] dark:text-[#94A3B8] tracking-wide mt-1">
-              Sistem Peminjaman Selasar Kampus
+            </Link>
+            <p className="text-xs font-medium text-muted tracking-wide mt-1">
+              Sewa Workspace & Venue Kampus Surabaya
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center rounded-control border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted transition-colors"
+            >
+              Katalog Workspace
+            </Link>
             <ThemeToggle />
           </div>
         </header>

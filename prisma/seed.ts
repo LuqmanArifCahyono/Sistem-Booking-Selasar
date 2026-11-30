@@ -290,6 +290,32 @@ async function main() {
   const userPasswordHash = await bcrypt.hash("user12345", SALT_ROUNDS);
   const superAdminPasswordHash = await bcrypt.hash("superadmin2026", SALT_ROUNDS);
 
+  // 0. Nonaktifkan organisasi, ruangan, dan pemesanan lama (BEM FISIP, Hima, dll)
+  const validSlugs = WORKSPACES.map((w) => w.slug);
+  const deactivatedOrgs = await prisma.organization.updateMany({
+    where: { slug: { notIn: validSlugs } },
+    data: { isActive: false },
+  });
+  await prisma.room.updateMany({
+    where: { organization: { slug: { notIn: validSlugs } } },
+    data: { isActive: false },
+  });
+  await prisma.booking.updateMany({
+    where: {
+      deletedAt: null,
+      organization: { slug: { notIn: validSlugs } },
+    },
+    data: { deletedAt: new Date() },
+  });
+  await prisma.user.updateMany({
+    where: {
+      role: "ADMIN",
+      organization: { slug: { notIn: validSlugs } },
+    },
+    data: { isActive: false },
+  });
+  console.log(`✓ Cleaned ${deactivatedOrgs.count} legacy student organizations`);
+
   // 1. Super Admin
   const superAdmin = await prisma.user.upsert({
     where: { email: "superadmin@campusspace.id" },

@@ -383,10 +383,10 @@ export function AdminClient({
             /* Tampilan Monitoring Akun Organisasi */
             <div className="p-8 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] text-center">
               <h2 className="text-lg font-bold text-[#0F172B] dark:text-[#F8FAFC]">
-                Monitoring & Kelola Akun Organisasi
+                Monitoring & Kelola Mitra Workspace
               </h2>
               <p className="text-xs text-[#62748E] dark:text-[#94A3B8] mt-1 max-w-md mx-auto">
-                Tersedia {organizations.length} himpunan mahasiswa aktif terdaftar di sistem SelasarSpace.
+                Tersedia {organizations.length} mitra workspace aktif terdaftar di platform CampusSpace.
               </p>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
                 {organizations.map((org) => (

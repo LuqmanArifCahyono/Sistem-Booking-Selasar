@@ -1,6 +1,5 @@
-// [FRONTEND CHANGE START: Data Dummy Auth, Jadwal Berorientasi Jam Terisi & Bebas Jadwal Tetap - Milestone 1 Revisi 3]
 export interface OccupiedAgenda {
-  time: string; // Jam terisi yang dinamis dan bervariasi (misal: "08:30–11:00", "13:00–15:30")
+  time: string;
   agendaTitle: string;
   organization: string;
 }
@@ -8,7 +7,7 @@ export interface OccupiedAgenda {
 export interface DaySchedule {
   dayLabel: string;
   dateFormatted: string;
-  occupiedAgendas: OccupiedAgenda[]; // HANYA berisi agenda yang terisi! Tidak menampilkan slot kosong tetap
+  occupiedAgendas: OccupiedAgenda[];
 }
 
 export interface QuickAccount {
@@ -19,8 +18,8 @@ export interface QuickAccount {
   passwordDemo: string;
 }
 
-export const DEFAULT_TODAY_ISO = "2026-11-12";
-export const DEFAULT_TOMORROW_ISO = "2026-11-13";
+export const DEFAULT_TODAY_ISO = "2026-11-30";
+export const DEFAULT_TOMORROW_ISO = "2026-12-01";
 
 export const INDONESIAN_DAY_NAMES = [
   "Minggu",
@@ -32,165 +31,74 @@ export const INDONESIAN_DAY_NAMES = [
   "Sabtu",
 ];
 
-// [FRONTEND CHANGE START: Penambahan 2 Kegiatan Tambahan Simulasi Jadwal Padat - Milestone 1 Revisi 7]
 export const LOGIN_SCHEDULE_DATA: Record<"hariIni" | "besok", DaySchedule> = {
   hariIni: {
     dayLabel: "Hari Ini",
-    dateFormatted: "Kamis, 12/11/2026",
+    dateFormatted: "Senin, 30/11/2026",
     occupiedAgendas: [
       {
-        time: "08:30–10:30",
-        agendaTitle: "BEM FISIP — Registrasi & Pembukaan Diskusi Publik",
-        organization: "BEM FISIP",
+        time: "09:00–12:00",
+        agendaTitle: "NugasSpace (Focus Pod) — Sesi Deep Work Skripsi",
+        organization: "NugasSpace",
       },
       {
-        time: "11:00–12:30",
-        agendaTitle: "Himpunan Akuntansi — Technical Meeting Lomba Poster Bisnis",
-        organization: "Himpunan Akuntansi",
+        time: "13:00–16:00",
+        agendaTitle: "NugasSpace (Discussion Room) — Belajar Bareng UAS Algoritma",
+        organization: "NugasSpace",
       },
       {
-        time: "13:00–14:45",
-        agendaTitle: "Himasifo — Persiapan Pameran Sistem Informasi",
-        organization: "Himasifo",
-      },
-      {
-        time: "15:15–16:45",
-        agendaTitle: "Komunitas Robotika — Demo Unit & Kalibrasi Arena Line Follower",
-        organization: "Komunitas Robotika",
-      },
-      {
-        time: "17:00–18:00",
-        agendaTitle: "UKM Seni Musik — Latihan Akustik & Cek Sound Sore",
-        organization: "UKM Seni Musik",
+        time: "10:00–12:00",
+        agendaTitle: "Sinergi Lab (VIP Room) — Pitching Deck Proyek BDL",
+        organization: "Sinergi Lab",
       },
     ],
   },
   besok: {
     dayLabel: "Besok",
-    dateFormatted: "Jumat, 13/11/2026",
+    dateFormatted: "Selasa, 01/12/2026",
     occupiedAgendas: [
       {
-        time: "09:30–12:00",
-        agendaTitle: "Himakom — Pelatihan Web & UI/UX Design Ormawa",
-        organization: "Himakom",
+        time: "13:00–17:00",
+        agendaTitle: "NalarTemu (Event Hall) — Mini Seminar: Membangun SaaS dari Nol",
+        organization: "NalarTemu",
       },
       {
-        time: "14:00–17:00",
-        agendaTitle: "DPM KM — Sidang Pleno Koordinasi Anggaran Kegiatan",
-        organization: "DPM KM",
+        time: "15:00–18:00",
+        agendaTitle: "Selasar Koridor (Open Corner) — Diskusi Komunitas Pengembang Web",
+        organization: "Selasar Koridor",
       },
     ],
   },
 };
-// [FRONTEND CHANGE END: Penambahan 2 Kegiatan Tambahan Simulasi Jadwal Padat - Milestone 1 Revisi 7]
 
-// Variasi realistis kegiatan ormawa untuk berbagai tanggal yang dipilih user (jam fleksibel, jumlah agenda bervariasi)
 const DYNAMIC_OCCUPIED_VARIATIONS: OccupiedAgenda[][] = [
-  // Variasi 0 (2 Agenda)
-  [
-    {
-      time: "08:45–11:15",
-      agendaTitle: "BEM Universitas — Rapat Koordinasi Forum Ormawa Kampus",
-      organization: "BEM Universitas",
-    },
-    {
-      time: "13:30–16:00",
-      agendaTitle: "UKM Teater — Latihan Olah Gerak & Vokal Mahasiswa",
-      organization: "UKM Teater",
-    },
-  ],
-  // Variasi 1 (2 Agenda)
-  [
-    {
-      time: "10:00–12:30",
-      agendaTitle: "Himpunan Akuntansi — Technical Meeting Seminar Bisnis Nasional",
-      organization: "Himpunan Akuntansi",
-    },
-    {
-      time: "14:00–17:00",
-      agendaTitle: "UKM Fotografi — Workshop Pencahayaan & Kurasi Pameran Karya",
-      organization: "UKM Fotografi",
-    },
-  ],
-  // Variasi 2 (1 Agenda)
-  [
-    {
-      time: "13:00–16:30",
-      agendaTitle: "Pramuka Racana — Pembekalan Gladi Kader & Kemah Bakti",
-      organization: "Pramuka Racana",
-    },
-  ],
-  // Variasi 3 (0 Agenda — Hari Kosong Penuh / Selasar Bebas untuk Simulasi UI Khusus Kosong)
-  [],
-  // Variasi 4 (3 Agenda)
-  [
-    {
-      time: "08:30–10:30",
-      agendaTitle: "Himakom — Workshop Keamanan Jaringan & Ethical Hacking",
-      organization: "Himakom",
-    },
-    {
-      time: "11:00–13:30",
-      agendaTitle: "Himasifo — Mentoring Pemrograman Algoritma Ormawa",
-      organization: "Himasifo",
-    },
-    {
-      time: "14:30–17:00",
-      agendaTitle: "Komunitas Robotika — Riset Mekanik & Perakitan Line Follower",
-      organization: "Komunitas Robotika",
-    },
-  ],
-  // Variasi 5 (2 Agenda)
   [
     {
       time: "09:00–12:00",
-      agendaTitle: "DPM KM — Sidang Pleno Koordinasi Anggaran Kegiatan Ormawa",
-      organization: "DPM KM",
+      agendaTitle: "NugasSpace (Mini Studio) — Workshop Desain UI/UX Figma",
+      organization: "NugasSpace",
     },
     {
-      time: "13:30–16:30",
-      agendaTitle: "UKM Seni & Tari — Latihan Tari Saman & Koreografi Panggung",
-      organization: "UKM Seni & Tari",
+      time: "14:00–16:00",
+      agendaTitle: "Kolega Space (Boardroom) — Rapat Rencana Kerja Startup",
+      organization: "Kolega",
     },
   ],
-  // Variasi 6 (1 Agenda)
   [
     {
-      time: "14:00–17:30",
-      agendaTitle: "Festival Seni Kampus — Rehearsal Tata Suara Pengisi Acara",
-      organization: "Festival Seni Kampus",
+      time: "10:00–12:30",
+      agendaTitle: "Sinergi Lab (Podcast Studio) — Rekaman Podcast TechTalk Ep. 12",
+      organization: "Sinergi Lab",
+    },
+    {
+      time: "13:30–16:00",
+      agendaTitle: "Selasar Koridor (Presentation Room) — Demo Produk Mahasiswa",
+      organization: "Selasar Koridor",
     },
   ],
-  // Variasi 7 (4 Agenda — Jadwal Padat / Memanjang ke Bawah)
-  [
-    {
-      time: "08:00–10:00",
-      agendaTitle: "BEM FKIP — Diskusi Kebangsaan & Deklarasi Pendidikan Inklusif",
-      organization: "BEM FKIP",
-    },
-    {
-      time: "10:30–12:30",
-      agendaTitle: "Himasifo — Showcase Karya Aplikasi & Demo Prototipe Ormawa",
-      organization: "Himasifo",
-    },
-    {
-      time: "13:00–15:30",
-      agendaTitle: "UKM Paduan Suara — Gladi Resik Festival Musik Harmoni Kampus",
-      organization: "UKM Paduan Suara",
-    },
-    {
-      time: "16:00–18:00",
-      agendaTitle: "Komunitas Debat — Simulasi Parlemen Mahasiswa Tingkat Universitas",
-      organization: "Komunitas Debat",
-    },
-  ],
+  [],
 ];
 
-/**
- * Mengambil jadwal selasar berdasarkan tanggal ISO (YYYY-MM-DD).
- * Hanya mengembalikan jam-jam yang TERISI agar tidak terkesan ada penjadwalan tetap.
- * Jika tidak ada kegiatan, mengembalikan occupiedAgendas kosong agar ditampilkan UI Khusus Bebas Selasar.
- */
 export function getScheduleByDate(isoDate: string): DaySchedule {
   if (isoDate === DEFAULT_TODAY_ISO) {
     return LOGIN_SCHEDULE_DATA.hariIni;
@@ -211,14 +119,12 @@ export function getScheduleByDate(isoDate: string): DaySchedule {
       const dayName = INDONESIAN_DAY_NAMES[dayIndex] || "Hari";
       const dateFormatted = `${dayName}, ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
 
-      // Variasi dinamis yang bervariasi per tanggal yang dipilih user
-      const variationIndex = Math.abs(day * 3 + month * 5 + year) % DYNAMIC_OCCUPIED_VARIATIONS.length;
-      const occupiedAgendas = DYNAMIC_OCCUPIED_VARIATIONS[variationIndex];
-
+      const variationIndex =
+        Math.abs(day * 3 + month * 5 + year) % DYNAMIC_OCCUPIED_VARIATIONS.length;
       return {
         dayLabel: dayName,
         dateFormatted,
-        occupiedAgendas,
+        occupiedAgendas: DYNAMIC_OCCUPIED_VARIATIONS[variationIndex],
       };
     }
   }
@@ -228,46 +134,45 @@ export function getScheduleByDate(isoDate: string): DaySchedule {
 
 export const QUICK_ACCOUNTS: QuickAccount[] = [
   {
-    id: "robotika",
-    name: "Komunitas Robotika",
-    shortName: "Robotika",
-    identifier: "robotika_upn@student.kampus.ac.id",
-    passwordDemo: "RobotikaUPN#2026",
+    id: "customer-1",
+    name: "Luqman Customer",
+    shortName: "Mahasiswa",
+    identifier: "mahasiswa@campusspace.id",
+    passwordDemo: "user12345",
   },
   {
-    id: "himasifo",
-    name: "Himasifo",
-    shortName: "Himasifo",
-    identifier: "himasifo@student.kampus.ac.id",
-    passwordDemo: "HimasifoKabinet#26",
+    id: "customer-2",
+    name: "Raka Pratama",
+    shortName: "Raka",
+    identifier: "raka@campusspace.id",
+    passwordDemo: "user12345",
   },
   {
-    id: "bem-fisip",
-    name: "BEM FISIP",
-    shortName: "BEM FISIP",
-    identifier: "bem_fisip@student.kampus.ac.id",
-    passwordDemo: "BemFisipSolid#2026",
+    id: "customer-3",
+    name: "Yudha Saputra",
+    shortName: "Yudha",
+    identifier: "yudha@campusspace.id",
+    passwordDemo: "user12345",
   },
 ];
 
 export const LOGIN_FEATURE_POINTS = [
   {
     number: "01",
-    title: "Cek ketersediaan slot selasar secara real-time",
+    title: "Cek ketersediaan 5 workspace Surabaya secara langsung",
     description:
-      "Pantau jam terisi pada kalender selasar kampus secara langsung tanpa birokrasi berbelit.",
+      "Bandingkan jadwal kosong antar ruangan mulai dari focus pod hingga executive boardroom.",
   },
   {
     number: "02",
-    title: "Booking mandiri langsung terkunci otomatis",
+    title: "Tambah fasilitas pendukung dan bayar instan",
     description:
-      "Kunci jam kegiatan organisasi dengan kepastian status tanpa risiko tumpang tindih agenda.",
+      "Pilih proyektor, paket kopi, atau audio podcast dengan estimasi biaya transparan dan invoice otomatis.",
   },
   {
     number: "03",
-    title: "Kelola dan batalkan agenda organisasi dengan mudah",
+    title: "Terkoneksi otomatis ke pengelola mitra",
     description:
-      "Pengurus dapat memantau, mengubah, atau membatalkan reservasi tempat langsung dari dasbor resmi.",
+      "Reservasi langsung terkunci pada kalender mitra tanpa perlu chat manual satu per satu.",
   },
 ];
-// [FRONTEND CHANGE END: Data Dummy Auth, Jadwal Berorientasi Jam Terisi & Bebas Jadwal Tetap - Milestone 1 Revisi 3]

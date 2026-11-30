@@ -14,9 +14,12 @@ import type { Role, SessionUser } from "@/types/domain";
 export async function requireUser(callbackUrl?: string): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) {
+    const isAdminRoute =
+      callbackUrl?.startsWith("/admin") || callbackUrl?.startsWith("/super-admin");
+    const baseLogin = isAdminRoute ? "/admin/login" : "/login";
     const target = callbackUrl
-      ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
-      : "/login";
+      ? `${baseLogin}?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      : baseLogin;
     redirect(target);
   }
   return user;

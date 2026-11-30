@@ -86,7 +86,7 @@ export function QuickPanelModal({
             <h2 id="quick-panel-title" className="text-lg font-bold tracking-tight text-foreground">
               {titles[type]}
             </h2>
-            <p className="mt-0.5 text-xs text-muted">SelasarSpace • Layanan Kampus Terpadu</p>
+            <p className="mt-0.5 text-xs text-muted">CampusSpace • Marketplace Ruang Kerja</p>
           </div>
           <button
             type="button"
@@ -112,15 +112,15 @@ export function QuickPanelModal({
                     {user?.name || "Pengguna"}
                   </p>
                   <p className="text-xs text-muted truncate">
-                    {user?.email || "Akun SelasarSpace"}
+                    {user?.email || "Akun CampusSpace"}
                   </p>
                   <div className="mt-1.5">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-accent/10 border border-accent/25 text-accent">
                       <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                       {user?.role === "USER"
-                        ? "Mahasiswa (Lihat Jadwal)"
+                        ? "Penyewa"
                         : user?.role === "ADMIN"
-                        ? "Admin Himpunan"
+                        ? "Pengelola Mitra"
                         : user?.role === "SUPER_ADMIN"
                         ? "Super Admin"
                         : "Mahasiswa"}

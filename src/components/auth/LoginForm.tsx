@@ -84,19 +84,21 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
   const isAdmin = portal === "admin";
 
   return (
-    <div className={`w-full rounded-2xl border p-6 sm:p-8 shadow-sm transition-all ${
-      isAdmin 
-        ? "border-amber-500/30 bg-[#0B0F19] text-white shadow-amber-500/5 ring-1 ring-amber-500/20" 
-        : "border-line bg-surface text-foreground"
-    }`}>
+    <div
+      className={`w-full rounded-panel border bg-surface text-foreground p-6 sm:p-8 shadow-sm transition-colors ${
+        isAdmin ? "border-amber-500/40" : "border-line"
+      }`}
+    >
       {/* Header Badge */}
       <div className="flex items-center justify-between gap-2.5 mb-2">
         <div className="flex items-center gap-2">
-          <span className={`flex h-7 w-7 items-center justify-center rounded-lg font-bold text-xs ${
-            isAdmin 
-              ? "bg-amber-500/20 border border-amber-500/30 text-amber-400" 
-              : "bg-accent/10 border border-accent/20 text-accent"
-          }`}>
+          <span
+            className={`flex h-7 w-7 items-center justify-center rounded-control font-bold text-xs ${
+              isAdmin
+                ? "bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300"
+                : "bg-accent/10 border border-accent/20 text-accent"
+            }`}
+          >
             {isAdmin ? "ADM" : "ID"}
           </span>
           <span className="text-xs font-semibold uppercase tracking-wider text-muted">
@@ -104,46 +106,52 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
           </span>
         </div>
 
-        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-          isAdmin ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-        }`}>
+        <span
+          className={`text-xs font-semibold px-2.5 py-0.5 rounded-control ${
+            isAdmin
+              ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          }`}
+        >
           {isAdmin ? "Area Khusus Mitra" : "Publik"}
         </span>
       </div>
 
-      <h1 className="text-2xl font-bold tracking-tight">
+      <h1 className="text-2xl font-bold tracking-tight text-foreground">
         {isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke CampusSpace"}
       </h1>
       <p className="mt-2 text-sm text-muted leading-relaxed">
-        {isAdmin 
-          ? "Kelola ruangan workspace, rekap peminjaman, dan pantau bagi hasil komisi 10% platform." 
+        {isAdmin
+          ? "Kelola ruangan workspace, rekap peminjaman, dan pantau bagi hasil komisi 10% platform."
           : "Sewa ruang meeting, focus pod nugas, dan studio kreatif terbaik di Surabaya secara instan."}
       </p>
 
-      {/* Preset Cepat untuk Kemudahan Pengujian / Demo Dosen */}
-      <div className="mt-4 p-3 rounded-xl bg-surface-muted/60 border border-line/60 text-xs">
-        <span className="font-semibold block text-muted mb-1.5">⚡ Akun Cepat Pengujian (Klik untuk isi):</span>
+      {/* Preset Cepat untuk Kemudahan Pengujian / Demo */}
+      <div className="mt-4 p-3.5 rounded-control bg-surface-muted/70 border border-line text-xs">
+        <span className="font-semibold block text-muted mb-2">
+          Akun Pengujian Cepat (klik untuk mengisi):
+        </span>
         <div className="flex flex-wrap gap-1.5">
           {isAdmin ? (
             <>
               <button
                 type="button"
                 onClick={() => setPreset("superadmin@campusspace.id", "superadmin2026")}
-                className="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-control bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold cursor-pointer transition-colors"
               >
                 Super Admin
               </button>
               <button
                 type="button"
                 onClick={() => setPreset("admin.nugasspace@campusspace.id", "admin12345")}
-                className="px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-medium cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
               >
                 Admin NugasSpace
               </button>
               <button
                 type="button"
                 onClick={() => setPreset("admin.sinergi@campusspace.id", "admin12345")}
-                className="px-2.5 py-1 rounded-md bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 font-medium cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
               >
                 Admin Sinergi Lab
               </button>
@@ -153,14 +161,14 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
               <button
                 type="button"
                 onClick={() => setPreset("mahasiswa@campusspace.id", "user12345")}
-                className="px-2.5 py-1 rounded-md bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 font-medium cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-control bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold cursor-pointer transition-colors"
               >
                 Penyewa (Luqman)
               </button>
               <button
                 type="button"
                 onClick={() => setPreset("raka@campusspace.id", "user12345")}
-                className="px-2.5 py-1 rounded-md bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 font-medium cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
               >
                 Penyewa (Raka)
               </button>

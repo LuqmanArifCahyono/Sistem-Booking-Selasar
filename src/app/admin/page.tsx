@@ -29,7 +29,7 @@ export default async function AdminPage() {
 
   const [dbOrgs, room, auditLogsRaw] = await Promise.all([
     prisma.organization.findMany({
-      where: { isActive: true },
+      where: { isActive: true, rooms: { some: { isActive: true } } },
       orderBy: [{ rating: "desc" }, { name: "asc" }],
     }),
     prisma.room.findFirst({

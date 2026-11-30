@@ -48,7 +48,7 @@ export function BookingHistoryView({ events, onEventClick, currentDate }: Props)
       <div>
         <h2 className="text-xl font-bold text-gray-950 dark:text-[#F8FAFC]">Histori peminjaman</h2>
         <p className="mt-1 text-xs text-gray-500 dark:text-[#94A3B8]">
-          Daftar peminjaman pada simulasi SelasarSpace.
+          Daftar peminjaman pada sistem CampusSpace.
         </p>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -28,6 +28,9 @@ interface WorkspaceBookingModalProps {
   rooms: RoomOption[];
   facilities: FacilityOption[];
   initialRoomId?: string;
+  initialDate?: string;
+  initialStartTime?: string;
+  initialEndTime?: string;
   isOpen: boolean;
   onClose: () => void;
   currentUser?: {
@@ -43,6 +46,9 @@ export function WorkspaceBookingModal({
   rooms,
   facilities,
   initialRoomId,
+  initialDate,
+  initialStartTime,
+  initialEndTime,
   isOpen,
   onClose,
   currentUser,
@@ -51,12 +57,13 @@ export function WorkspaceBookingModal({
 
   const [selectedRoomId, setSelectedRoomId] = useState(initialRoomId || rooms[0]?.id || "");
   const [date, setDate] = useState(() => {
+    if (initialDate) return initialDate;
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     return tomorrow.toISOString().split("T")[0];
   });
-  const [startTime, setStartTime] = useState("10:00");
-  const [endTime, setEndTime] = useState("13:00");
+  const [startTime, setStartTime] = useState(initialStartTime || "10:00");
+  const [endTime, setEndTime] = useState(initialEndTime || "13:00");
   const [title, setTitle] = useState("");
   const [pjName, setPjName] = useState(currentUser?.name || "");
   const [pjContact, setPjContact] = useState("081234567890");
@@ -67,6 +74,15 @@ export function WorkspaceBookingModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successInvoice, setSuccessInvoice] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialRoomId) setSelectedRoomId(initialRoomId);
+    if (initialDate) setDate(initialDate);
+    if (initialStartTime) setStartTime(initialStartTime);
+    if (initialEndTime) setEndTime(initialEndTime);
+    setError(null);
+  }, [isOpen, initialRoomId, initialDate, initialStartTime, initialEndTime]);
 
   if (!isOpen) return null;
 
