@@ -103,6 +103,7 @@ export default async function SuperAdminPage() {
     totalPlatformCommission += Number(b.platformFee) || Math.round(Number(b.totalPrice) * 0.1);
     totalProductiveHours += b.durationHours ?? 1;
   });
+  totalProductiveHours = Math.round(totalProductiveHours * 100) / 100;
 
   const totalMonthlySubscription = allWorkspaces.length * 250000;
 

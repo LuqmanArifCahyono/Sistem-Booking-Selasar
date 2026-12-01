@@ -102,72 +102,66 @@ export function SuperAdminWrappedFinancials({
       </div>
 
       {/* 2. SPOTIFY WRAPPED 2026 ANALYTICS HUB */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-[#071318] border border-emerald-500/30 text-white relative overflow-hidden shadow-xl">
-        <div className="absolute -top-16 -right-16 w-64 h-64 bg-emerald-500/10 blur-[90px] rounded-full pointer-events-none" />
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="p-6 sm:p-8 rounded-panel bg-slate-900 border border-slate-800 text-white space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
-              ★ CampusSpace Wrapped 2026
-            </div>
-            <h3 className="text-2xl font-black tracking-tight text-white">
-              Infografis Analitik Penggunaan Ruangan Kampus
+            <span className="inline-block px-2.5 py-0.5 rounded-control bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-2">
+              CampusSpace Wrapped 2026
+            </span>
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+              Analitik Penggunaan Workspace & Ruangan
             </h3>
             <p className="text-xs text-slate-400 mt-1">
-              Visualisasi tren sewa menyerupai Spotify Wrapped untuk memenuhi revisi analitik dosen.
+              Ringkasan tren penyewaan lintas lima mitra workspace di Surabaya.
             </p>
           </div>
 
-          <span className="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-emerald-400">
-            Real-Time Engine
+          <span className="px-3 py-1.5 rounded-control bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-400">
+            Data Real-Time
           </span>
         </div>
 
         {/* 4 Cards Wrapped Layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-          {/* Card 1: Ruangan & Workspace #1 */}
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block">
-              🏆 #1 Top Workspace
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 rounded-panel bg-slate-950 border border-slate-800 space-y-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">
+              #1 Top Workspace
             </span>
-            <div className="text-xl font-black text-white">{mostPopularWorkspace}</div>
-            <p className="text-[11px] text-slate-400">
-              Paling sering dipesan mahasiswa dengan kepuasan tertinggi.
+            <div className="text-lg font-bold text-white">{mostPopularWorkspace}</div>
+            <p className="text-xs text-slate-400">
+              Paling sering dipesan penyewa dengan total sesi tertinggi.
             </p>
           </div>
 
-          {/* Card 2: Ruangan Terpopuler */}
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400 block">
-              ⭐ Ruangan Terfavorit
+          <div className="p-5 rounded-panel bg-slate-950 border border-slate-800 space-y-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-400 block">
+              Ruangan Terfavorit
             </span>
-            <div className="text-xl font-black text-white">{mostPopularRoom}</div>
-            <p className="text-[11px] text-slate-400">
-              Tingkat okupansi tertinggi di atas rata-rata ruangan lain.
+            <div className="text-lg font-bold text-white">{mostPopularRoom}</div>
+            <p className="text-xs text-slate-400">
+              Tingkat okupansi tertinggi dibanding ruangan lainnya.
             </p>
           </div>
 
-          {/* Card 3: Jam Produktif */}
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-sky-400 block">
-              ⏱️ Jam Produktif
+          <div className="p-5 rounded-panel bg-slate-950 border border-slate-800 space-y-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-sky-400 block">
+              Jam Produktif
             </span>
-            <div className="text-2xl font-black text-white">
-              {totalProductiveHours} <span className="text-sm font-medium text-slate-400">Jam</span>
+            <div className="text-2xl font-bold font-mono tabular-nums text-white">
+              {totalProductiveHours} <span className="text-sm font-normal text-slate-400">Jam</span>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Waktu yang dihabiskan mahasiswa untuk belajar & kolaborasi.
+            <p className="text-xs text-slate-400">
+              Total jam sewa ruang kerja, diskusi, dan studio.
             </p>
           </div>
 
-          {/* Card 4: Peak Hours */}
-          <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-pink-400 block">
-              🔥 Waktu Tersibuk
+          <div className="p-5 rounded-panel bg-slate-950 border border-slate-800 space-y-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-300 block">
+              Waktu Tersibuk
             </span>
-            <div className="text-xl font-black text-white">13:00 – 17:00</div>
-            <p className="text-[11px] text-slate-400">
-              Slot siang hingga sore menjadi jam paling diminati penyewa.
+            <div className="text-xl font-bold font-mono tabular-nums text-white">13:00 – 17:00</div>
+            <p className="text-xs text-slate-400">
+              Slot siang hingga sore paling banyak dipilih penyewa.
             </p>
           </div>
         </div>

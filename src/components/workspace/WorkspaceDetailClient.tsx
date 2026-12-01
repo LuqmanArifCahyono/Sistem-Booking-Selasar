@@ -23,6 +23,8 @@ interface FacilityItem {
   category: string;
   price: number;
   icon?: string | null;
+  description?: string | null;
+  servings?: number | null;
 }
 
 interface BookingItem {
@@ -56,7 +58,7 @@ interface WorkspaceDetailClientProps {
   };
   bookings: BookingItem[];
   todayIso: string;
-  initialTab?: "rooms" | "calendar" | "facilities";
+  initialTab?: "rooms" | "menu" | "calendar" | "facilities";
   initialRoomId?: string;
   initialDate?: string;
   initialStartTime?: string;
@@ -64,6 +66,7 @@ interface WorkspaceDetailClientProps {
     id: string;
     name: string;
     email: string;
+    phone?: string;
   } | null;
 }
 
@@ -93,11 +96,14 @@ export function WorkspaceDetailClient({
   initialStartTime,
   currentUser,
 }: WorkspaceDetailClientProps) {
-  const [activeTab, setActiveTab] = useState<"rooms" | "calendar" | "facilities">(initialTab);
+  const [activeTab, setActiveTab] = useState<"rooms" | "menu" | "calendar" | "facilities">(
+    initialTab,
+  );
   const [isModalOpen, setIsModalOpen] = useState(Boolean(initialStartTime && initialRoomId));
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     initialRoomId || workspace.rooms[0]?.id || "",
   );
+  const [menuCartQtys, setMenuCartQtys] = useState<Record<string, number>>({});
   const [calendarDate, setCalendarDate] = useState<string>(
     initialDate || addOffsetDays(todayIso, 1),
   );
@@ -112,6 +118,67 @@ export function WorkspaceDetailClient({
     }
     return "12:00";
   });
+
+  const menuPackages = useMemo(
+    () =>
+      workspace.facilities
+        .filter((f) => f.category === "MENU_PACKAGE")
+        .sort((a, b) => (a.servings ?? 0) - (b.servings ?? 0)),
+    [workspace.facilities],
+  );
+
+  const menuItems = useMemo(
+    () =>
+      workspace.facilities.filter(
+        (f) => f.category === "MENU" || f.category === "BEVERAGE",
+      ),
+    [workspace.facilities],
+  );
+
+  const equipmentFacilities = useMemo(
+    () =>
+      workspace.facilities.filter(
+        (f) =>
+          f.category !== "MENU_PACKAGE" &&
+          f.category !== "MENU" &&
+          f.category !== "BEVERAGE",
+      ),
+    [workspace.facilities],
+  );
+
+  const menuCartSummary = useMemo(() => {
+    let totalCount = 0;
+    let totalPrice = 0;
+    for (const [id, qty] of Object.entries(menuCartQtys)) {
+      if (qty <= 0) continue;
+      const item = workspace.facilities.find((f) => f.id === id);
+      if (!item) continue;
+      totalCount += qty;
+      totalPrice += Number(item.price) * qty;
+    }
+    return { totalCount, totalPrice };
+  }, [menuCartQtys, workspace.facilities]);
+
+  function adjustCartQty(facilityId: string, delta: number) {
+    setMenuCartQtys((prev) => {
+      const nextQty = Math.max(0, Math.min(50, (prev[facilityId] ?? 0) + delta));
+      const updated = { ...prev };
+      if (nextQty === 0) {
+        delete updated[facilityId];
+      } else {
+        updated[facilityId] = nextQty;
+      }
+      return updated;
+    });
+  }
+
+  function handleOrderWithFacility(facilityId: string) {
+    setMenuCartQtys((prev) => ({
+      ...prev,
+      [facilityId]: Math.max(1, prev[facilityId] ?? 0),
+    }));
+    setIsModalOpen(true);
+  }
 
   function handleOpenBooking(roomId?: string, dateStr?: string, startHour?: number) {
     if (roomId) setSelectedRoomId(roomId);
@@ -254,6 +321,19 @@ export function WorkspaceDetailClient({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === "menu"}
+            onClick={() => setActiveTab("menu")}
+            className={`px-4 py-2 rounded-control text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+              activeTab === "menu"
+                ? "bg-amber-500 text-slate-950"
+                : "text-muted hover:text-foreground hover:bg-surface-muted"
+            }`}
+          >
+            Menu &amp; Paket Rekomendasi ({menuPackages.length + menuItems.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === "calendar"}
             onClick={() => setActiveTab("calendar")}
             className={`px-4 py-2 rounded-control text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
@@ -275,7 +355,7 @@ export function WorkspaceDetailClient({
                 : "text-muted hover:text-foreground hover:bg-surface-muted"
             }`}
           >
-            Fasilitas Tambahan ({workspace.facilities.length})
+            Fasilitas Peralatan ({equipmentFacilities.length})
           </button>
         </div>
 
@@ -377,6 +457,201 @@ export function WorkspaceDetailClient({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* TAB: MENU & PAKET REKOMENDASI */}
+        {activeTab === "menu" && (
+          <div className="space-y-8">
+            {menuCartSummary.totalCount > 0 && (
+              <div className="p-4 sm:p-5 rounded-panel bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                    Pesanan Menu Siap Digabung dengan Ruangan
+                  </span>
+                  <p className="text-sm font-bold text-foreground mt-0.5 tabular-nums">
+                    {menuCartSummary.totalCount} item dipilih · Estimasi tambahan Rp{" "}
+                    {menuCartSummary.totalPrice.toLocaleString("id-ID")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleOpenBooking()}
+                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  Lanjutkan Pilih Ruangan &amp; Bayar
+                </button>
+              </div>
+            )}
+
+            {/* Paket Rekomendasi Berdasarkan Jumlah Orang */}
+            <section className="space-y-4">
+              <div>
+                <h3 className="text-lg font-bold text-foreground">
+                  Paket Menu Rekomendasi untuk Rombongan
+                </h3>
+                <p className="text-xs sm:text-sm text-muted mt-0.5">
+                  Bundling makanan &amp; minuman praktis yang disesuaikan dengan kapasitas peserta rapat atau diskusi Anda.
+                </p>
+              </div>
+
+              {menuPackages.length === 0 ? (
+                <div className="p-6 rounded-panel bg-surface border border-line text-sm text-muted">
+                  Mitra belum menambahkan paket menu rekomendasi.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {menuPackages.map((pkg) => {
+                    const qty = menuCartQtys[pkg.id] ?? 0;
+                    return (
+                      <article
+                        key={pkg.id}
+                        className="p-5 rounded-panel bg-surface border border-line flex flex-col justify-between gap-4 hover:border-amber-500/45 transition-colors"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span className="px-2.5 py-0.5 rounded-control text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 tabular-nums">
+                              {pkg.servings
+                                ? `Rekomendasi ${pkg.servings} Orang`
+                                : "Paket Hemat"}
+                            </span>
+                            <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                              Rp {Number(pkg.price).toLocaleString("id-ID")}
+                            </span>
+                          </div>
+
+                          <h4 className="text-base font-bold text-foreground">{pkg.name}</h4>
+                          {pkg.description && (
+                            <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
+                              {pkg.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="pt-3 border-t border-line flex items-center justify-between gap-2">
+                          <div className="inline-flex items-center rounded-control border border-line bg-background">
+                            <button
+                              type="button"
+                              aria-label={`Kurangi jumlah ${pkg.name}`}
+                              onClick={() => adjustCartQty(pkg.id, -1)}
+                              disabled={qty === 0}
+                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
+                            >
+                              -
+                            </button>
+                            <span className="w-8 text-center text-xs font-mono font-bold tabular-nums text-foreground">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Tambah jumlah ${pkg.name}`}
+                              onClick={() => adjustCartQty(pkg.id, 1)}
+                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted cursor-pointer"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOrderWithFacility(pkg.id)}
+                            className="px-3 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            Pesan Paket Ini
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Daftar Menu Satuan Kafe Mitra */}
+            <section className="space-y-4">
+              <div>
+                <h3 className="text-lg font-bold text-foreground">
+                  Daftar Menu Kafe &amp; Hidangan Tambahan
+                </h3>
+                <p className="text-xs sm:text-sm text-muted mt-0.5">
+                  Pesan minuman dan makanan favorit langsung dari dapur {workspace.shortName} untuk menemani sesi kerja Anda.
+                </p>
+              </div>
+
+              {menuItems.length === 0 ? (
+                <div className="p-6 rounded-panel bg-surface border border-line text-sm text-muted">
+                  Mitra belum menambahkan daftar menu satuan.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {menuItems.map((item) => {
+                    const qty = menuCartQtys[item.id] ?? 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-4 sm:p-5 rounded-panel bg-surface border border-line flex items-start justify-between gap-4"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="text-sm sm:text-base font-bold text-foreground">
+                              {item.name}
+                            </h4>
+                            <span className="px-2 py-0.5 rounded-control text-[11px] font-medium bg-background border border-line text-muted uppercase">
+                              Menu Satuan
+                            </span>
+                          </div>
+                          {item.description && (
+                            <p className="text-xs text-muted mt-1 leading-relaxed">
+                              {item.description}
+                            </p>
+                          )}
+                          <p className="text-sm font-bold font-mono text-amber-700 dark:text-amber-400 mt-2 tabular-nums">
+                            Rp {Number(item.price).toLocaleString("id-ID")}{" "}
+                            <span className="text-xs font-sans font-normal text-muted">
+                              / porsi
+                            </span>
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2 shrink-0">
+                          <div className="inline-flex items-center rounded-control border border-line bg-background">
+                            <button
+                              type="button"
+                              aria-label={`Kurangi ${item.name}`}
+                              onClick={() => adjustCartQty(item.id, -1)}
+                              disabled={qty === 0}
+                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
+                            >
+                              -
+                            </button>
+                            <span className="w-8 text-center text-xs font-mono font-bold tabular-nums text-foreground">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Tambah ${item.name}`}
+                              onClick={() => adjustCartQty(item.id, 1)}
+                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted cursor-pointer"
+                            >
+                              +
+                            </button>
+                          </div>
+                          {qty === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleOrderWithFacility(item.id)}
+                              className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                            >
+                              + Pesan dengan Ruang
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         )}
 
@@ -526,7 +801,12 @@ export function WorkspaceDetailClient({
                         <div className="text-xs text-muted mt-2 flex flex-wrap items-center gap-3 font-mono tabular-nums">
                           <span>{b.date}</span>
                           <span>
-                            {b.startTime} – {b.endTime} ({b.durationHours ?? 1} jam)
+                            {b.startTime} – {b.endTime} (
+                            {(Math.round((b.durationHours ?? 1) * 100) / 100).toLocaleString(
+                              "id-ID",
+                              { maximumFractionDigits: 2 },
+                            )}{" "}
+                            jam)
                           </span>
                         </div>
                       </div>
@@ -542,28 +822,46 @@ export function WorkspaceDetailClient({
           </div>
         )}
 
-        {/* TAB 3: FASILITAS TAMBAHAN */}
+        {/* TAB 4: FASILITAS PERALATAN & KENYAMANAN */}
         {activeTab === "facilities" && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {workspace.facilities.map((fac) => (
-              <div
-                key={fac.id}
-                className="p-5 rounded-panel bg-surface border border-line flex items-center justify-between gap-4"
-              >
-                <div>
-                  <span className="font-bold text-sm text-foreground block">{fac.name}</span>
-                  <span className="text-xs text-muted uppercase tracking-wider mt-0.5 block">
-                    {fac.category}
-                  </span>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="text-sm font-bold text-amber-700 dark:text-amber-400 tabular-nums block">
-                    +Rp {Number(fac.price).toLocaleString("id-ID")}
-                  </span>
-                  <span className="text-xs text-muted">per sesi</span>
-                </div>
+            {equipmentFacilities.length === 0 ? (
+              <div className="col-span-full p-6 rounded-panel bg-surface border border-line text-sm text-muted">
+                Tidak ada peralatan tambahan terpisah untuk workspace ini.
               </div>
-            ))}
+            ) : (
+              equipmentFacilities.map((fac) => (
+                <div
+                  key={fac.id}
+                  className="p-5 rounded-panel bg-surface border border-line flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="font-bold text-sm text-foreground">{fac.name}</span>
+                      <span className="text-sm font-bold text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
+                        +Rp {Number(fac.price).toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted uppercase tracking-wider mt-1 block">
+                      {fac.category} · per sesi
+                    </span>
+                    {fac.description && (
+                      <p className="text-xs text-muted mt-2 leading-relaxed">
+                        {fac.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOrderWithFacility(fac.id)}
+                    className="w-full py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                  >
+                    + Tambahkan ke Pesanan
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         )}
       </main>
@@ -579,6 +877,7 @@ export function WorkspaceDetailClient({
         initialDate={modalDate}
         initialStartTime={modalStartTime}
         initialEndTime={modalEndTime}
+        initialFacilityQtys={menuCartQtys}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         currentUser={currentUser}

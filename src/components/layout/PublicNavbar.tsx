@@ -10,6 +10,7 @@ interface PublicNavbarProps {
     id: string;
     name: string;
     role: Role;
+    unreadNotifications?: number;
   } | null;
 }
 
@@ -108,13 +109,20 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           {user ? (
             <Link
               href={homePathForRole(user.role)}
-              className="inline-flex min-h-11 items-center px-4 py-2 text-xs sm:text-sm font-semibold rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors whitespace-nowrap active:scale-[0.99]"
+              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors whitespace-nowrap active:scale-[0.99]"
             >
-              {user.role === "SUPER_ADMIN"
-                ? "Panel Super Admin"
-                : user.role === "ADMIN"
-                  ? "Panel Mitra"
-                  : "Profil & Total Sewa"}
+              <span>
+                {user.role === "SUPER_ADMIN"
+                  ? "Panel Super Admin"
+                  : user.role === "ADMIN"
+                    ? "Panel Mitra"
+                    : "Profil & Total Sewa"}
+              </span>
+              {user.role === "USER" && (user.unreadNotifications ?? 0) > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-status-cancelled text-white text-[11px] font-bold font-mono tabular-nums leading-none">
+                  {user.unreadNotifications}
+                </span>
+              )}
             </Link>
           ) : (
             <div className="flex items-center gap-2">
@@ -122,7 +130,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                 href="/login"
                 className="inline-flex min-h-11 items-center px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground hover:bg-surface-muted rounded-control border border-line bg-surface transition-colors whitespace-nowrap"
               >
-                Masuk Penyewa
+                Masuk
               </Link>
               <Link
                 href="/admin/login"

@@ -2,7 +2,7 @@
  * Klien Prisma tunggal untuk seluruh aplikasi.
  *
  * Prisma 7 mewajibkan driver adapter. Adapter dipilih otomatis dari bentuk
- * DATABASE_URL, jadi pindah dari SQLite lokal ke Supabase Postgres cukup
+ * DATABASE_URL, jadi pindah dari SQLite lokal ke MySQL/TiDB Cloud cukup
  * mengganti satu baris di .env — tidak ada kode yang berubah.
  */
 
@@ -14,6 +14,29 @@ import { PrismaClient } from "../generated/prisma/client";
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
+
+function buildMariaDbAdapter(url: string): PrismaMariaDb {
+  const parsed = new URL(url);
+  const sslParam = parsed.searchParams.get("ssl");
+  const sslAccept = parsed.searchParams.get("sslaccept");
+  const useSsl = sslParam === "true" || sslAccept === "strict" || parsed.hostname.includes("tidbcloud.com");
+
+  return new PrismaMariaDb({
+    host: parsed.hostname,
+    port: parsed.port ? Number(parsed.port) : 3306,
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.replace(/^\//, "") || undefined,
+    ssl: useSsl
+      ? { rejectUnauthorized: sslAccept === "strict" }
+      : undefined,
+    // Konfigurasi pool tangguh untuk serverless DB (TiDB Cloud / cloud MySQL):
+    // Bawaan mariadb connectTimeout hanya 1000ms yang sering timeout saat cold handshake TLS.
+    connectTimeout: 20000,
+    acquireTimeout: 30000,
+    connectionLimit: 5,
+  });
+}
 
 function buildClient(): PrismaClient {
   const url = process.env.DATABASE_URL;
@@ -29,7 +52,7 @@ function buildClient(): PrismaClient {
   }
 
   if (url.startsWith("mysql://") || url.startsWith("mariadb://")) {
-    return new PrismaClient({ adapter: new PrismaMariaDb(url) });
+    return new PrismaClient({ adapter: buildMariaDbAdapter(url) });
   }
 
   return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });

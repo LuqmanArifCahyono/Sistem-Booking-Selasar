@@ -55,7 +55,6 @@ export default async function WrappedPage() {
         id: true,
         organizationId: true,
         roomId: true,
-        durationHours: true,
         totalPrice: true,
       },
     }),
@@ -80,29 +79,25 @@ export default async function WrappedPage() {
     }),
   ]);
 
-  // Agregasi per workspace
-  const wsMap = new Map<string, { sessions: number; hours: number; revenue: number }>();
-  const roomMap = new Map<string, { sessions: number; hours: number }>();
+  const wsMap = new Map<string, { sessions: number; revenue: number }>();
+  const roomMap = new Map<string, { sessions: number }>();
 
   for (const b of bookingsRaw) {
-    const hours = b.durationHours ?? 1;
     const price = Number(b.totalPrice);
 
-    const w = wsMap.get(b.organizationId) ?? { sessions: 0, hours: 0, revenue: 0 };
+    const w = wsMap.get(b.organizationId) ?? { sessions: 0, revenue: 0 };
     w.sessions += 1;
-    w.hours += hours;
     w.revenue += price;
     wsMap.set(b.organizationId, w);
 
-    const r = roomMap.get(b.roomId) ?? { sessions: 0, hours: 0 };
+    const r = roomMap.get(b.roomId) ?? { sessions: 0 };
     r.sessions += 1;
-    r.hours += hours;
     roomMap.set(b.roomId, r);
   }
 
   const workspaces: WrappedWorkspaceStat[] = workspacesRaw
     .map((ws) => {
-      const st = wsMap.get(ws.id) ?? { sessions: 0, hours: 0, revenue: 0 };
+      const st = wsMap.get(ws.id) ?? { sessions: 0, revenue: 0 };
       return {
         id: ws.id,
         name: ws.name,
@@ -111,17 +106,16 @@ export default async function WrappedPage() {
         city: ws.city,
         faculty: ws.faculty,
         sessions: st.sessions,
-        hours: st.hours,
         revenue: st.revenue,
         rating: ws.rating,
       };
     })
-    .sort((a, b) => b.hours - a.hours || b.sessions - a.sessions || b.rating - a.rating);
+    .sort((a, b) => b.sessions - a.sessions || b.rating - a.rating);
 
   const rooms: WrappedRoomStat[] = workspacesRaw
     .flatMap((ws) =>
       ws.rooms.map((room) => {
-        const st = roomMap.get(room.id) ?? { sessions: 0, hours: 0 };
+        const st = roomMap.get(room.id) ?? { sessions: 0 };
         return {
           id: room.id,
           name: room.name,
@@ -130,11 +124,10 @@ export default async function WrappedPage() {
           capacity: room.capacity,
           pricePerHour: Number(room.pricePerHour),
           sessions: st.sessions,
-          hours: st.hours,
         };
       }),
     )
-    .sort((a, b) => b.hours - a.hours || b.sessions - a.sessions);
+    .sort((a, b) => b.sessions - a.sessions || a.pricePerHour - b.pricePerHour);
 
   const facCountMap = new Map<string, WrappedFacilityStat>();
   for (const bf of bookingFacilitiesRaw) {
@@ -151,7 +144,6 @@ export default async function WrappedPage() {
   const facilities = [...facCountMap.values()].sort((a, b) => b.count - a.count);
 
   const totalSessions = bookingsRaw.length;
-  const totalHours = bookingsRaw.reduce((sum, b) => sum + (b.durationHours ?? 1), 0);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -161,7 +153,6 @@ export default async function WrappedPage() {
         rooms={rooms}
         facilities={facilities}
         totalSessions={totalSessions}
-        totalHours={totalHours}
       />
     </div>
   );

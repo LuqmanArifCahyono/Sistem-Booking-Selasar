@@ -25,6 +25,7 @@ interface AdminSlotDetailModalProps {
   userRole?: string;
   onEditBooking?: (slot: AdminTimelineSlot) => void;
   onDeleteBooking?: (slot: AdminTimelineSlot) => void;
+  onCancelBooking?: (slot: AdminTimelineSlot) => void;
 }
 
 export function AdminSlotDetailModal({
@@ -33,6 +34,7 @@ export function AdminSlotDetailModal({
   userRole,
   onEditBooking,
   onDeleteBooking,
+  onCancelBooking,
 }: AdminSlotDetailModalProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -170,57 +172,54 @@ export function AdminSlotDetailModal({
               Keperluan Peminjaman
             </span>
             <p className="text-xs text-[#314158] dark:text-[#CBD5E1] leading-relaxed">
-              {slot.purpose || "Kegiatan rutin organisasi mahasiswa di area selasar kampus."}
+              {slot.purpose || "Pemesanan ruang kerja/meeting melalui sistem CampusSpace."}
             </p>
           </div>
 
-          {/* Info Audit / Super Admin Badge */}
-          {isSuperAdmin ? (
-            <div className="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-[11px] text-blue-900 dark:text-blue-200 flex items-start gap-2">
-              <span className="text-sm shrink-0">🛡️</span>
-              <span>
-                <strong>Kontrol Super Admin:</strong> Anda memiliki wewenang penuh untuk mengubah detail, memindahkan tanggal/jam kegiatan, atau menghapus jadwal ini langsung dari panel.
-              </span>
-            </div>
-          ) : (
-            <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
-              <span className="text-sm shrink-0">⚠️</span>
-              <span>
-                <strong>Ketentuan Sub-Admin:</strong> Pembatalan jadwal hanya dilakukan secara mandiri oleh akun ormawa yang bersangkutan melalui formulir pembatalan berlandaskan alasan valid.
-              </span>
-            </div>
-          )}
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-foreground">
+            <strong>Kontrol Pengelola:</strong> Anda dapat mengubah jadwal atau membatalkan pesanan ini. Jika dibatalkan, pesan alasan akan dikirim otomatis sebagai notifikasi ke akun penyewa.
+          </div>
         </div>
 
         {/* Footer Actions */}
         <div className="mt-5 pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-2 flex-wrap">
-          {/* Tombol Super Admin (Ubah & Hapus) */}
-          {isSuperAdmin && isDipesan ? (
-            <div className="flex items-center gap-2">
+          {isDipesan && (isSuperAdmin || userRole === "ADMIN") ? (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onEditBooking?.(slot);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors cursor-pointer"
               >
-                <span>✏️</span>
-                <span>Ubah / Pindah Jadwal</span>
+                Ubah Jadwal
               </button>
 
-              <button
-                type="button"
-                onClick={handleDeleteClick}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  confirmDelete
-                    ? "bg-[#DC2626] hover:bg-[#B91C1C] text-white animate-pulse"
-                    : "border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
-                }`}
-              >
-                <span>🗑️</span>
-                <span>{confirmDelete ? "Yakin Hapus Jadwal?" : "Hapus Jadwal"}</span>
-              </button>
+              {onCancelBooking ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onCancelBooking(slot);
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-red-400/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                >
+                  Batalkan & Kirim Pesan
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDeleteClick}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    confirmDelete
+                      ? "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
+                      : "border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                  }`}
+                >
+                  {confirmDelete ? "Yakin Hapus Jadwal?" : "Hapus Jadwal"}
+                </button>
+              )}
             </div>
           ) : (
             <div />

@@ -11,7 +11,6 @@ export interface WrappedWorkspaceStat {
   city: string;
   faculty: string;
   sessions: number;
-  hours: number;
   revenue: number;
   rating: number;
 }
@@ -24,7 +23,6 @@ export interface WrappedRoomStat {
   capacity: number;
   pricePerHour: number;
   sessions: number;
-  hours: number;
 }
 
 export interface WrappedFacilityStat {
@@ -39,7 +37,6 @@ interface CampusWrappedClientProps {
   rooms: WrappedRoomStat[];
   facilities: WrappedFacilityStat[];
   totalSessions: number;
-  totalHours: number;
 }
 
 export function CampusWrappedClient({
@@ -47,66 +44,55 @@ export function CampusWrappedClient({
   rooms,
   facilities,
   totalSessions,
-  totalHours,
 }: CampusWrappedClientProps) {
   const [activeSlide, setActiveSlide] = useState(0);
 
   const topWorkspace = workspaces[0] ?? null;
   const topRoom = rooms[0] ?? null;
   const topFacility = facilities[0] ?? null;
-  const maxWsHours = Math.max(1, ...workspaces.map((w) => w.hours));
-  const maxRoomHours = Math.max(1, ...rooms.map((r) => r.hours));
+  const maxWsSessions = Math.max(1, ...workspaces.map((w) => w.sessions));
+  const maxRoomSessions = Math.max(1, ...rooms.map((r) => r.sessions));
 
   const slides = [
     {
       eyebrow: "Slide 01 · Venue Paling Populer",
       title: topWorkspace ? topWorkspace.name : "NugasSpace Study & Work Lounge",
-      statValue: topWorkspace ? `${topWorkspace.hours} Jam` : "0 Jam",
+      statValue: topWorkspace ? `${topWorkspace.sessions} Sesi` : "0 Sesi",
       statSub: topWorkspace
-        ? `${topWorkspace.sessions} sesi pemesanan terkonfirmasi di ${topWorkspace.city}`
+        ? `Peringkat #1 pemesanan terbanyak di ${topWorkspace.city}`
         : "Belum ada transaksi tercatat",
       description:
-        "Menjadi tempat kerja dan belajar dengan total durasi sewa paling tinggi dibandingkan empat mitra lainnya di Surabaya.",
+        "Menjadi tempat kerja dan belajar dengan jumlah pemesanan paling tinggi dibandingkan empat mitra lainnya di Surabaya.",
       ctaHref: topWorkspace ? `/workspace/${topWorkspace.slug}` : "/#katalog",
       ctaLabel: "Kunjungi Halaman Venue #1",
     },
     {
       eyebrow: "Slide 02 · Ruangan Paling Banyak Dipesan",
       title: topRoom ? topRoom.name : "Ruangan Favorit",
-      statValue: topRoom ? `${topRoom.hours} Jam` : "0 Jam",
+      statValue: topRoom ? `${topRoom.sessions} Sesi` : "0 Sesi",
       statSub: topRoom
         ? `${topRoom.workspaceName} · Kapasitas ${topRoom.capacity} org`
         : "Belum ada data ruangan",
       description:
-        "Ruangan dengan jam pakai tertinggi di seluruh jaringan CampusSpace untuk kebutuhan fokus individu, diskusi, dan workshop.",
+        "Ruangan dengan frekuensi pemesanan tertinggi di seluruh jaringan CampusSpace untuk kebutuhan fokus individu, diskusi, dan workshop.",
       ctaHref: topRoom ? `/workspace/${topRoom.workspaceSlug}` : "/#katalog",
       ctaLabel: "Pesan Ruangan Ini",
     },
     {
-      eyebrow: "Slide 03 · Total Jam Produktif Komunitas",
-      title: `${totalHours} Jam Ruang Terpakai`,
-      statValue: `${totalSessions} Sesi`,
-      statSub: `Tersebar di ${workspaces.length} mitra workspace Surabaya`,
-      description:
-        "Akumulasi seluruh jam belajar, rapat organisasi, dan produksi kreatif mahasiswa tanpa perlu antre chat admin manual.",
-      ctaHref: "/kalender",
-      ctaLabel: "Lihat Jadwal Ketersediaan",
-    },
-    {
-      eyebrow: "Slide 04 · Add-On Fasilitas Favorit",
+      eyebrow: "Slide 03 · Add-On & Menu Favorit",
       title: topFacility ? topFacility.name : "Proyektor & Paket Kopi",
       statValue: topFacility ? `${topFacility.count}x Dipilih` : "0x",
       statSub: topFacility
         ? `Tersedia di ${topFacility.workspaceName} · Rp ${topFacility.price.toLocaleString("id-ID")}`
         : "Belum ada fasilitas add-on dipesan",
       description:
-        "Fasilitas tambahan yang paling sering dipasangkan bersama penyewaan ruangan untuk menunjang presentasi dan kenyamanan acara.",
+        "Fasilitas dan menu tambahan yang paling sering dipasangkan bersama penyewaan ruangan untuk menunjang kenyamanan acara.",
       ctaHref: "/#katalog",
-      ctaLabel: "Jelajahi Semua Fasilitas",
+      ctaLabel: "Jelajahi Semua Menu & Fasilitas",
     },
   ];
 
-  const current = slides[activeSlide];
+  const current = slides[activeSlide] ?? slides[0];
 
   return (
     <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
@@ -120,7 +106,7 @@ export function CampusWrappedClient({
             CampusSpace Wrapped
           </h1>
           <p className="text-sm text-muted mt-1.5 max-w-[65ch]">
-            Rekap tempat, ruangan, dan fasilitas yang paling sering disewa berdasarkan transaksi terkonfirmasi di database.
+            Rekap tempat, ruangan, dan layanan tambahan yang paling sering disewa berdasarkan transaksi terkonfirmasi di database.
           </p>
         </div>
 
@@ -132,10 +118,9 @@ export function CampusWrappedClient({
         </Link>
       </div>
 
-      {/* Interactive Story Deck (Spotify Wrapped Style) */}
+      {/* Interactive Story Deck (3 Slides) */}
       <section aria-label="Sorotan Interaktif CampusSpace Wrapped" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Main Story Card */}
-        <div className="lg:col-span-8 rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col justify-between min-h-[320px]">
+        <div className="lg:col-span-8 rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col justify-between min-h-[300px]">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
@@ -162,7 +147,6 @@ export function CampusWrappedClient({
             </div>
           </div>
 
-          {/* Controls */}
           <div className="pt-6 mt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <button
@@ -190,8 +174,7 @@ export function CampusWrappedClient({
           </div>
         </div>
 
-        {/* Slide Index Selector */}
-        <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-3">
+        <div className="lg:col-span-4 grid grid-cols-1 gap-3">
           {slides.map((slide, idx) => (
             <button
               key={slide.eyebrow}
@@ -220,20 +203,20 @@ export function CampusWrappedClient({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-foreground tracking-tight">
-              Grafik Okupansi 5 Mitra Workspace (Berdasarkan Total Jam Terpakai)
+              Grafik Popularitas 5 Mitra Workspace
             </h2>
             <p className="text-xs text-muted mt-1">
-              Menjawab tempat mana yang paling sering dipilih penyewa di Surabaya.
+              Menjawab tempat mana yang paling sering dipilih penyewa di Surabaya berdasarkan jumlah sesi.
             </p>
           </div>
           <span className="text-xs font-mono text-muted tabular-nums">
-            Total {totalSessions} sesi · {totalHours} jam
+            Total {totalSessions} sesi sewa
           </span>
         </div>
 
         <div className="space-y-4">
           {workspaces.map((ws, idx) => {
-            const pct = Math.round((ws.hours / maxWsHours) * 100);
+            const pct = Math.round((ws.sessions / maxWsSessions) * 100);
             return (
               <div key={ws.id} className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -257,8 +240,7 @@ export function CampusWrappedClient({
                   </div>
 
                   <div className="font-mono text-xs text-foreground tabular-nums shrink-0">
-                    <span className="font-bold">{ws.hours} jam</span>
-                    <span className="text-muted ml-2">({ws.sessions} sesi)</span>
+                    <span className="font-bold">{ws.sessions} sesi</span>
                   </div>
                 </div>
 
@@ -267,7 +249,7 @@ export function CampusWrappedClient({
                     className={`h-full rounded-full transition-all duration-500 ${
                       idx === 0 ? "bg-amber-500" : "bg-foreground/35"
                     }`}
-                    style={{ width: `${Math.max(6, pct)}%` }}
+                    style={{ width: `${ws.sessions > 0 ? Math.max(6, pct) : 4}%` }}
                   />
                 </div>
               </div>
@@ -278,20 +260,19 @@ export function CampusWrappedClient({
 
       {/* Peringkat Ruangan & Fasilitas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Grafik Ruangan Paling Sering Digunakan */}
         <section className="lg:col-span-8 rounded-panel border border-line bg-surface p-6 space-y-5">
           <div>
             <h2 className="text-lg font-bold text-foreground tracking-tight">
               Ruangan Paling Sering Disewa
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Perbandingan pemakaian seluruh ruangan dari 5 mitra workspace.
+              Perbandingan frekuensi pemesanan seluruh ruangan dari 5 mitra workspace.
             </p>
           </div>
 
           <div className="divide-y divide-line">
             {rooms.map((room, idx) => {
-              const barPct = Math.round((room.hours / maxRoomHours) * 100);
+              const barPct = Math.round((room.sessions / maxRoomSessions) * 100);
               return (
                 <div key={room.id} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -314,8 +295,7 @@ export function CampusWrappedClient({
                     </div>
 
                     <div className="text-right shrink-0 font-mono text-xs tabular-nums">
-                      <span className="font-bold text-foreground block">{room.hours} jam</span>
-                      <span className="text-muted">{room.sessions} sesi</span>
+                      <span className="font-bold text-foreground block">{room.sessions} sesi</span>
                     </div>
                   </div>
 
@@ -324,7 +304,7 @@ export function CampusWrappedClient({
                       className={`h-full rounded-full ${
                         idx === 0 ? "bg-amber-500" : "bg-foreground/25"
                       }`}
-                      style={{ width: `${Math.max(4, barPct)}%` }}
+                      style={{ width: `${room.sessions > 0 ? Math.max(4, barPct) : 2}%` }}
                     />
                   </div>
                 </div>
@@ -333,19 +313,18 @@ export function CampusWrappedClient({
           </div>
         </section>
 
-        {/* Fasilitas Terfavorit */}
         <section className="lg:col-span-4 rounded-panel border border-line bg-surface p-6 space-y-4 self-start">
           <div>
             <h2 className="text-lg font-bold text-foreground tracking-tight">
-              Add-On Terpopuler
+              Add-On &amp; Menu Terpopuler
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Fasilitas pendukung yang paling sering ditambahkan penyewa.
+              Fasilitas dan menu yang paling sering dipesan bersama ruangan.
             </p>
           </div>
 
           {facilities.length === 0 ? (
-            <p className="text-sm text-muted py-4">Belum ada fasilitas add-on yang dipesan.</p>
+            <p className="text-sm text-muted py-4">Belum ada add-on atau menu yang dipesan.</p>
           ) : (
             <div className="divide-y divide-line">
               {facilities.map((fac, idx) => (

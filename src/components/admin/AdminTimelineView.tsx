@@ -6,6 +6,7 @@ import { AdminTimelineSlot } from "@/types/admin";
 interface AdminTimelineViewProps {
   slots: AdminTimelineSlot[];
   dateFormatted: string; // e.g. "12/11/2026"
+  roomName?: string;
   onViewDetail: (slot: AdminTimelineSlot) => void;
   onManualFill: (slot: AdminTimelineSlot) => void;
   onLockSlot: (slot: AdminTimelineSlot) => void;
@@ -14,22 +15,25 @@ interface AdminTimelineViewProps {
 export function AdminTimelineView({
   slots,
   dateFormatted,
+  roomName,
   onViewDetail,
   onManualFill,
   onLockSlot,
 }: AdminTimelineViewProps) {
   return (
-    <div className="bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-xs transition-all flex flex-col h-full">
+    <div className="bg-surface border border-line rounded-panel p-5 sm:p-6 transition-all flex flex-col h-full">
       {/* Header Linimasa */}
       <div className="pb-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-foreground">
-            Linimasa Operasional Selasar (08:00 – 21:00 WIB)
+            {roomName
+              ? `Linimasa Operasional — ${roomName} (08:00 – 22:00 WIB)`
+              : "Linimasa Operasional Ruangan (08:00 – 22:00 WIB)"}
           </h2>
           <div className="flex items-center gap-2 text-xs text-muted mt-0.5 flex-wrap">
             <span>Jadwal tanggal {dateFormatted}</span>
             <span>•</span>
-            <span className="text-status-expired font-medium">
+            <span className="text-amber-700 dark:text-amber-400 font-medium">
               Manajemen slot waktu terintegrasi real-time
             </span>
           </div>

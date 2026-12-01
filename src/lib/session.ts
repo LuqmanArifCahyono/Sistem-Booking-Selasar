@@ -27,12 +27,18 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       id: true,
       email: true,
       name: true,
+      phone: true,
       role: true,
       position: true,
       organizationId: true,
       mustChangePassword: true,
       isActive: true,
       organization: { select: { name: true } },
+      _count: {
+        select: {
+          notifications: { where: { isRead: false } },
+        },
+      },
     },
   });
 
@@ -44,11 +50,13 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     id: record.id,
     email: record.email,
     name: record.name,
+    phone: record.phone,
     role: record.role as Role,
     position: (record.position as Position | null) ?? null,
     organizationId: record.organizationId,
     organizationName: record.organization?.name ?? null,
     mustChangePassword: record.mustChangePassword,
+    unreadNotifications: record._count.notifications,
   };
 }
 

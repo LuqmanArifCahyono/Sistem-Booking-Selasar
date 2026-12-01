@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 
 export interface UserBookingCardItem {
@@ -12,6 +13,7 @@ export interface UserBookingCardItem {
   endTime: string;
   durationHours: number;
   status: string;
+  cancelReason?: string | null;
   paymentMethod: string;
   invoiceNumber: string;
   basePrice: number;
@@ -27,7 +29,18 @@ export interface UserBookingCardItem {
   facilities: Array<{
     name: string;
     price: number;
+    quantity?: number;
   }>;
+}
+
+export interface UserNotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  bookingId?: string | null;
+  isRead: boolean;
+  createdAt: string;
 }
 
 interface UserProfileViewProps {
@@ -35,9 +48,11 @@ interface UserProfileViewProps {
     id: string;
     name: string;
     email: string;
+    phone: string;
     role: string;
   };
   bookings: UserBookingCardItem[];
+  initialNotifications: UserNotificationItem[];
 }
 
 const MONTH_SHORT = [
@@ -64,20 +79,32 @@ function formatFriendlyDate(iso: string): string {
   return `${DAY_NAMES[dt.getDay()]}, ${d} ${MONTH_SHORT[m - 1]} ${y}`;
 }
 
+function formatDateTimeShort(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}, ${String(
+    d.getHours(),
+  ).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 function formatPaymentLabel(method: string): string {
   if (method.includes("QRIS")) return "QRIS Instan";
   if (method.includes("VA")) return "Virtual Account";
   return method.replace(/_/g, " ");
 }
 
-function getStatusBadge(status: string): { label: string; className: string } {
+function formatDurationHours(hours: number): string {
+  const rounded = Math.round(hours * 100) / 100;
+  return rounded.toLocaleString("id-ID", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+function getStatusBadge(status: string): { label: string; className: string } | null {
   switch (status) {
     case "DIJADWALKAN":
-      return {
-        label: "Akan Datang",
-        className:
-          "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
-      };
+      return null;
     case "SELESAI":
       return {
         label: "Selesai",
@@ -97,9 +124,33 @@ function getStatusBadge(status: string): { label: string; className: string } {
   }
 }
 
-export function UserProfileView({ user, bookings }: UserProfileViewProps) {
+export function UserProfileView({
+  user,
+  bookings,
+  initialNotifications,
+}: UserProfileViewProps) {
+  const router = useRouter();
   const [filterTab, setFilterTab] = useState<"semua" | "aktif" | "riwayat">("semua");
   const [activeTicket, setActiveTicket] = useState<UserBookingCardItem | null>(null);
+
+  // Edit Profile State
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileName, setProfileName] = useState(user.name);
+  const [profilePhone, setProfilePhone] = useState(user.phone);
+  const [savedName, setSavedName] = useState(user.name);
+  const [savedPhone, setSavedPhone] = useState(user.phone);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null,
+  );
+
+  // Notifications State
+  const [notifications, setNotifications] =
+    useState<UserNotificationItem[]>(initialNotifications);
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.isRead).length,
+    [notifications],
+  );
 
   const nonCancelled = useMemo(
     () => bookings.filter((b) => b.status !== "DIBATALKAN"),
@@ -148,42 +199,162 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
     return bookings;
   }, [bookings, filterTab]);
 
-  const initials = user.name
+  const initials = savedName
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileNotice(null);
+    setSavingProfile(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: profileName,
+          phone: profilePhone,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setProfileNotice({ type: "err", text: json.error || "Gagal memperbarui profil." });
+        return;
+      }
+      setSavedName(json.data.name);
+      setSavedPhone(json.data.phone ?? "");
+      setIsEditingProfile(false);
+      setProfileNotice({ type: "ok", text: "Profil Anda berhasil diperbarui." });
+      router.refresh();
+    } catch {
+      setProfileNotice({ type: "err", text: "Kesalahan jaringan saat menyimpan profil." });
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handleMarkRead(id: string) {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    await fetch(`/api/notifications/${id}`, { method: "PATCH" }).catch(() => {});
+    router.refresh();
+  }
+
+  async function handleMarkAllRead() {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    await fetch("/api/notifications", { method: "POST" }).catch(() => {});
+    router.refresh();
+  }
+
   return (
     <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* KOLOM KIRI: PROFIL & PANEL TOTAL SEWA */}
+        {/* KOLOM KIRI: PROFIL (EDITABLE) & PANEL TOTAL SEWA */}
         <aside className="lg:col-span-4 space-y-5">
-          {/* Kartu Identitas Pengguna */}
+          {/* Kartu Identitas Pengguna + Ubah Profil */}
           <section className="rounded-panel border border-line bg-surface p-6 space-y-5">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-xl bg-amber-500 text-slate-950 font-bold text-lg flex items-center justify-center shrink-0">
                 {initials || "CS"}
               </div>
               <div className="min-w-0">
-                <h1 className="text-lg font-bold text-foreground truncate">{user.name}</h1>
+                <h1 className="text-lg font-bold text-foreground truncate">{savedName}</h1>
                 <p className="text-xs text-muted truncate">{user.email}</p>
-                <span className="inline-block mt-1.5 px-2 py-0.5 rounded-control text-xs font-medium bg-surface-muted text-foreground border border-line">
-                  Penyewa Terdaftar
-                </span>
+                {savedPhone && (
+                  <p className="text-xs text-muted font-mono tabular-nums mt-0.5">
+                    {savedPhone}
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2">
-              <Link
-                href="/ganti-sandi"
-                className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors"
+            {profileNotice && (
+              <div
+                role="status"
+                className={`p-3 rounded-control border text-xs font-medium ${
+                  profileNotice.type === "ok"
+                    ? "bg-status-done/10 border-status-done/30 text-status-done"
+                    : "bg-status-cancelled/10 border-status-cancelled/30 text-status-cancelled"
+                }`}
               >
-                Ganti Kata Sandi
-              </Link>
-              <SignOutButton />
-            </div>
+                {profileNotice.text}
+              </div>
+            )}
+
+            {isEditingProfile ? (
+              <form onSubmit={handleSaveProfile} className="space-y-3 pt-2 border-t border-line">
+                <div>
+                  <label htmlFor="profile-name" className="block text-xs font-semibold text-muted mb-1">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    required
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="profile-phone" className="block text-xs font-semibold text-muted mb-1">
+                    Nomor HP / WhatsApp
+                  </label>
+                  <input
+                    id="profile-phone"
+                    type="text"
+                    value={profilePhone}
+                    onChange={(e) => setProfilePhone(e.target.value)}
+                    placeholder="Contoh: 081234567890"
+                    className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-mono text-foreground"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {savingProfile ? "Menyimpan..." : "Simpan Profil"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditingProfile(false);
+                      setProfileName(savedName);
+                      setProfilePhone(savedPhone);
+                    }}
+                    className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="pt-4 border-t border-line flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileNotice(null);
+                    setIsEditingProfile(true);
+                  }}
+                  className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Ubah Profil
+                </button>
+                <Link
+                  href="/ganti-sandi"
+                  className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors"
+                >
+                  Ganti Sandi
+                </Link>
+                <SignOutButton />
+              </div>
+            )}
           </section>
 
           {/* Panel Total Sewa */}
@@ -199,7 +370,7 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
                 Rp {totalSpent.toLocaleString("id-ID")}
               </div>
               <p className="text-xs text-muted mt-1">
-                Akumulasi biaya pemesanan ruangan dan fasilitas Anda.
+                Akumulasi biaya pemesanan aktif & selesai Anda.
               </p>
             </div>
 
@@ -210,22 +381,20 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
                   {upcomingCount} sesi
                 </span>
               </div>
-              <div className="p-3 rounded-control bg-background border border-line">
+              <div className="p-3 rounded-control bg-background border border-line min-w-0">
                 <span className="text-xs text-muted block">Total Durasi</span>
-                <span className="text-lg font-bold font-mono tabular-nums text-foreground">
-                  {totalHours} jam
+                <span className="text-lg font-bold font-mono tabular-nums text-foreground block truncate">
+                  {formatDurationHours(totalHours)} jam
                 </span>
               </div>
             </div>
 
             {favoriteWorkspace && (
-              <div className="p-3.5 rounded-control bg-background border border-line flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="text-xs text-muted block">Tempat Langganan Anda</span>
-                  <span className="text-sm font-semibold text-foreground truncate block mt-0.5">
-                    {favoriteWorkspace}
-                  </span>
-                </div>
+              <div className="p-3.5 rounded-control bg-background border border-line">
+                <span className="text-xs text-muted block">Tempat Langganan Anda</span>
+                <span className="text-sm font-semibold text-foreground truncate block mt-0.5">
+                  {favoriteWorkspace}
+                </span>
               </div>
             )}
 
@@ -246,176 +415,249 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
           </section>
         </aside>
 
-        {/* KOLOM KANAN: DAFTAR PESANAN & E-TIKET RAMAH PENGGUNA */}
-        <section className="lg:col-span-8 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-bold text-foreground tracking-tight">
-                Pesanan & Tiket Saya
-              </h2>
-              <p className="text-xs text-muted mt-0.5">
-                Daftar seluruh reservasi ruangan Anda lengkap dengan rincian struk pembayaran.
-              </p>
-            </div>
-
-            {/* Tab Filter */}
-            <div className="inline-flex rounded-control border border-line bg-surface p-1 self-start">
-              <button
-                type="button"
-                onClick={() => setFilterTab("semua")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  filterTab === "semua"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                Semua ({bookings.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterTab("aktif")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  filterTab === "aktif"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                Akan Datang ({upcomingCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterTab("riwayat")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  filterTab === "riwayat"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                Riwayat ({bookings.length - upcomingCount})
-              </button>
-            </div>
-          </div>
-
-          {visibleBookings.length === 0 ? (
-            <div className="p-12 rounded-panel border border-line bg-surface text-center space-y-3">
-              <p className="text-base font-semibold text-foreground">
-                {filterTab === "aktif"
-                  ? "Belum ada jadwal sewa yang akan datang."
-                  : "Belum ada pesanan ruangan."}
-              </p>
-              <p className="text-sm text-muted max-w-md mx-auto">
-                Pilih salah satu dari lima mitra workspace di Surabaya dan pesan slot jam yang Anda butuhkan.
-              </p>
-              <Link
-                href="/#katalog"
-                className="inline-flex min-h-11 items-center px-5 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
-              >
-                Jelajahi 5 Workspace
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {visibleBookings.map((b) => {
-                const badge = getStatusBadge(b.status);
-                return (
-                  <article
-                    key={b.id}
-                    className="rounded-panel border border-line bg-surface overflow-hidden flex flex-col sm:flex-row"
+        {/* KOLOM KANAN: NOTIFIKASI PEMBATALAN + DAFTAR PESANAN & E-TIKET */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Panel Notifikasi / Pesan dari Pengelola Mitra */}
+          {notifications.length > 0 && (
+            <section
+              aria-label="Notifikasi dan Pesan"
+              className="rounded-panel border border-line bg-surface p-5 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-foreground">
+                    Notifikasi & Pesan Mitra
+                  </h2>
+                  {unreadCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-status-cancelled text-white text-xs font-bold tabular-nums">
+                      {unreadCount} baru
+                    </span>
+                  )}
+                </div>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
                   >
-                    {/* Thumbnail Workspace */}
-                    <div className="sm:w-44 h-36 sm:h-auto bg-surface-muted shrink-0 relative overflow-hidden">
-                      {b.workspaceImageUrl ? (
-                        <img
-                          src={b.workspaceImageUrl}
-                          alt={b.workspaceName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-muted">
-                          {b.workspaceName}
-                        </div>
-                      )}
+                    Tandai Semua Dibaca
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`p-3.5 rounded-control border transition-colors flex items-start justify-between gap-3 ${
+                      n.isRead
+                        ? "bg-background border-line text-muted"
+                        : "bg-status-cancelled/10 border-status-cancelled/35 text-foreground"
+                    }`}
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-foreground">{n.title}</span>
+                        <span className="text-[11px] font-mono text-muted">
+                          {formatDateTimeShort(n.createdAt)}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-foreground/90">{n.message}</p>
                     </div>
+                    {!n.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkRead(n.id)}
+                        className="px-2.5 py-1 rounded-control border border-line bg-surface hover:bg-surface-muted text-[11px] font-semibold text-foreground shrink-0 cursor-pointer"
+                      >
+                        Tandai Dibaca
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-                    {/* Isi Kartu Pesanan */}
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                      <div>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <Link
-                              href={`/workspace/${b.workspaceSlug}`}
-                              className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline"
-                            >
-                              {b.workspaceName}
-                            </Link>
-                            <h3 className="text-base font-bold text-foreground mt-0.5">
-                              {b.roomName} — {b.title}
-                            </h3>
-                          </div>
+          {/* Daftar Pesanan & Tiket */}
+          <section className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-foreground tracking-tight">
+                  Pesanan & Tiket Saya
+                </h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Daftar seluruh reservasi ruangan Anda lengkap dengan rincian struk pembayaran.
+                </p>
+              </div>
 
-                          <span
-                            className={`px-2.5 py-1 rounded-control text-xs font-semibold border shrink-0 ${badge.className}`}
-                          >
-                            {badge.label}
-                          </span>
-                        </div>
+              <div className="inline-flex rounded-control border border-line bg-surface p-1 self-start">
+                <button
+                  type="button"
+                  onClick={() => setFilterTab("semua")}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    filterTab === "semua"
+                      ? "bg-amber-500 text-slate-950"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  Semua ({bookings.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterTab("aktif")}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    filterTab === "aktif"
+                      ? "bg-amber-500 text-slate-950"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  Aktif ({upcomingCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterTab("riwayat")}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    filterTab === "riwayat"
+                      ? "bg-amber-500 text-slate-950"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  Riwayat ({bookings.length - upcomingCount})
+                </button>
+              </div>
+            </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
-                          <span className="font-medium text-foreground">
-                            {formatFriendlyDate(b.date)}
-                          </span>
-                          <span className="font-mono tabular-nums">
-                            {b.startTime} – {b.endTime} ({b.durationHours} jam)
-                          </span>
-                          <span>Lunas via {formatPaymentLabel(b.paymentMethod)}</span>
-                        </div>
-
-                        {b.facilities.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {b.facilities.map((f, idx) => (
-                              <span
-                                key={`${b.id}-fac-${idx}`}
-                                className="px-2 py-0.5 rounded-control bg-background border border-line text-xs text-muted"
-                              >
-                                + {f.name}
-                              </span>
-                            ))}
+            {visibleBookings.length === 0 ? (
+              <div className="p-12 rounded-panel border border-line bg-surface text-center space-y-3">
+                <p className="text-base font-semibold text-foreground">
+                  {filterTab === "aktif"
+                    ? "Belum ada jadwal sewa aktif."
+                    : "Belum ada pesanan ruangan."}
+                </p>
+                <p className="text-sm text-muted max-w-md mx-auto">
+                  Pilih workspace di Surabaya dan pesan slot jam yang Anda butuhkan.
+                </p>
+                <Link
+                  href="/#katalog"
+                  className="inline-flex min-h-11 items-center px-5 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                >
+                  Jelajahi 5 Workspace
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {visibleBookings.map((b) => {
+                  const badge = getStatusBadge(b.status);
+                  return (
+                    <article
+                      key={b.id}
+                      className="rounded-panel border border-line bg-surface overflow-hidden flex flex-col sm:flex-row"
+                    >
+                      <div className="sm:w-44 h-36 sm:h-auto bg-surface-muted shrink-0 relative overflow-hidden">
+                        {b.workspaceImageUrl ? (
+                          <img
+                            src={b.workspaceImageUrl}
+                            alt={b.workspaceName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-muted">
+                            {b.workspaceName}
                           </div>
                         )}
                       </div>
 
-                      {/* Footer Kartu */}
-                      <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                         <div>
-                          <span className="text-xs text-muted block">Total Dibayar</span>
-                          <span className="text-base font-bold font-mono tabular-nums text-foreground">
-                            Rp {b.totalPrice.toLocaleString("id-ID")}
-                          </span>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <Link
+                                href={`/workspace/${b.workspaceSlug}`}
+                                className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                              >
+                                {b.workspaceName}
+                              </Link>
+                              <h3 className="text-base font-bold text-foreground mt-0.5">
+                                {b.roomName} — {b.title}
+                              </h3>
+                            </div>
+
+                            {badge && (
+                              <span
+                                className={`px-2.5 py-1 rounded-control text-xs font-semibold border shrink-0 ${badge.className}`}
+                              >
+                                {badge.label}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+                            <span className="font-medium text-foreground">
+                              {formatFriendlyDate(b.date)}
+                            </span>
+                            <span className="font-mono tabular-nums">
+                              {b.startTime} – {b.endTime} ({formatDurationHours(b.durationHours)} jam)
+                            </span>
+                            <span>
+                              {b.status === "DIBATALKAN"
+                                ? "Dibatalkan"
+                                : `Lunas via ${formatPaymentLabel(b.paymentMethod)}`}
+                            </span>
+                          </div>
+
+                          {b.status === "DIBATALKAN" && b.cancelReason && (
+                            <div className="mt-3 p-2.5 rounded-control bg-status-cancelled/10 border border-status-cancelled/25 text-xs text-status-cancelled">
+                              <span className="font-semibold">Pesan Pembatalan:</span> {b.cancelReason}
+                            </div>
+                          )}
+
+                          {b.facilities.length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              {b.facilities.map((f, idx) => (
+                                <span
+                                  key={`${b.id}-fac-${idx}`}
+                                  className="px-2 py-0.5 rounded-control bg-background border border-line text-xs text-muted"
+                                >
+                                  + {f.quantity && f.quantity > 1 ? `${f.quantity}x ` : ""}{f.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setActiveTicket(b)}
-                            className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
-                          >
-                            Lihat E-Tiket
-                          </button>
-                          <Link
-                            href={`/workspace/${b.workspaceSlug}?room=${b.roomId}`}
-                            className="px-3.5 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
-                          >
-                            Pesan Lagi
-                          </Link>
+                        <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <span className="text-xs text-muted block">Total Biaya</span>
+                            <span className="text-base font-bold font-mono tabular-nums text-foreground">
+                              Rp {b.totalPrice.toLocaleString("id-ID")}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setActiveTicket(b)}
+                              className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                            >
+                              Lihat E-Tiket
+                            </button>
+                            <Link
+                              href={`/workspace/${b.workspaceSlug}?room=${b.roomId}`}
+                              className="px-3.5 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                            >
+                              Pesan Lagi
+                            </Link>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       {/* Modal E-Tiket & Struk Pembayaran */}
@@ -455,6 +697,13 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
               </p>
             </div>
 
+            {activeTicket.status === "DIBATALKAN" && activeTicket.cancelReason && (
+              <div className="p-3 rounded-control bg-status-cancelled/10 border border-status-cancelled/30 text-xs text-status-cancelled">
+                <span className="font-bold block">Pesanan Dibatalkan</span>
+                {activeTicket.cancelReason}
+              </div>
+            )}
+
             <dl className="space-y-2.5 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Kegiatan</dt>
@@ -469,7 +718,7 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Jam Pakai</dt>
                 <dd className="font-mono font-semibold text-foreground tabular-nums">
-                  {activeTicket.startTime} – {activeTicket.endTime} ({activeTicket.durationHours} jam)
+                  {activeTicket.startTime} – {activeTicket.endTime} ({formatDurationHours(activeTicket.durationHours)} jam)
                 </dd>
               </div>
               <div className="flex justify-between gap-3 pt-2 border-t border-line">
@@ -487,7 +736,11 @@ export function UserProfileView({ user, bookings }: UserProfileViewProps) {
                 </div>
               )}
               <div className="flex justify-between gap-3 pt-2 border-t border-line font-bold">
-                <dt className="text-foreground">Total Lunas ({formatPaymentLabel(activeTicket.paymentMethod)})</dt>
+                <dt className="text-foreground">
+                  {activeTicket.status === "DIBATALKAN"
+                    ? "Status: Dibatalkan"
+                    : `Total Lunas (${formatPaymentLabel(activeTicket.paymentMethod)})`}
+                </dt>
                 <dd className="font-mono text-amber-700 dark:text-amber-400 tabular-nums">
                   Rp {activeTicket.totalPrice.toLocaleString("id-ID")}
                 </dd>

@@ -52,6 +52,8 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
           category: true,
           price: true,
           icon: true,
+          description: true,
+          servings: true,
         },
       },
     },
@@ -119,16 +121,22 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
         bookings={formattedBookings}
         todayIso={todayIso}
         initialTab={
-          query.tab === "calendar"
-            ? "calendar"
-            : query.tab === "facilities"
-              ? "facilities"
-              : "rooms"
+          query.tab === "menu"
+            ? "menu"
+            : query.tab === "calendar"
+              ? "calendar"
+              : query.tab === "facilities"
+                ? "facilities"
+                : "rooms"
         }
         initialRoomId={query.room}
         initialDate={query.date}
         initialStartTime={query.start}
-        currentUser={user ? { id: user.id, name: user.name, email: user.email } : null}
+        currentUser={
+          user
+            ? { id: user.id, name: user.name, email: user.email, phone: user.phone ?? "" }
+            : null
+        }
       />
     </div>
   );

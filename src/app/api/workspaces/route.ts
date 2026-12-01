@@ -31,6 +31,8 @@ export async function GET() {
             category: true,
             price: true,
             icon: true,
+            description: true,
+            servings: true,
           },
         },
       },

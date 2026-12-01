@@ -614,7 +614,12 @@ export function CampusCalendarClient({
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Jam Pemakaian</dt>
                 <dd className="font-mono font-semibold text-foreground tabular-nums">
-                  {inspectBooking.startTime} – {inspectBooking.endTime} ({inspectBooking.durationHours} jam)
+                  {inspectBooking.startTime} – {inspectBooking.endTime} (
+                  {(Math.round(inspectBooking.durationHours * 100) / 100).toLocaleString(
+                    "id-ID",
+                    { maximumFractionDigits: 2 },
+                  )}{" "}
+                  jam)
                 </dd>
               </div>
               <div className="flex justify-between gap-3">

@@ -47,6 +47,8 @@ interface WorkspaceSeed {
     category: string;
     price: number;
     icon: string;
+    description?: string;
+    servings?: number;
   }[];
 }
 
@@ -100,9 +102,72 @@ const WORKSPACES: WorkspaceSeed[] = [
       },
     ],
     facilities: [
-      { name: "Proyektor Portable Full HD", category: "EQUIPMENT", price: 35000, icon: "projector" },
-      { name: "Paket Kopi Susu & Snack (5 Cup)", category: "BEVERAGE", price: 50000, icon: "coffee" },
-      { name: "Whiteboard Lebar & Spidol Warna", category: "EQUIPMENT", price: 15000, icon: "board" },
+      {
+        name: "Proyektor Portable Full HD",
+        category: "EQUIPMENT",
+        price: 35000,
+        icon: "projector",
+        description: "Proyektor mini resolusi 1080p lengkap dengan kabel HDMI & USB-C.",
+      },
+      {
+        name: "Whiteboard Lebar & Spidol Warna",
+        category: "EQUIPMENT",
+        price: 15000,
+        icon: "board",
+        description: "Papan tulis kaca beserta 4 spidol warna dan penghapus magnetik.",
+      },
+      {
+        name: "Es Kopi Susu Nugas",
+        category: "MENU",
+        price: 22000,
+        icon: "coffee",
+        description: "House blend arabika-robusta dengan gula aren organik dan susu segar.",
+      },
+      {
+        name: "Matcha Oat Latte",
+        category: "MENU",
+        price: 28000,
+        icon: "coffee",
+        description: "Pure Uji matcha dengan susu oat creamy, cocok untuk begadang tugas.",
+      },
+      {
+        name: "Chicken Katsu Rice Bowl",
+        category: "MENU",
+        price: 35000,
+        icon: "utensils",
+        description: "Nasi hangat dengan chicken katsu renyah, saus teriyaki, dan telur orak-arik.",
+      },
+      {
+        name: "Mix Platter Kentang & Sosis",
+        category: "MENU",
+        price: 32000,
+        icon: "utensils",
+        description: "Camilan berbagi isi french fries, sosis bratwurst, dan saus keju.",
+      },
+      {
+        name: "Paket Duo Nugas Hemat",
+        category: "MENU_PACKAGE",
+        price: 75000,
+        icon: "package",
+        servings: 2,
+        description: "2 Es Kopi Susu Nugas + 1 Mix Platter Kentang & Sosis untuk 2 orang.",
+      },
+      {
+        name: "Paket Diskusi Kelompok (6 Orang)",
+        category: "MENU_PACKAGE",
+        price: 195000,
+        icon: "package",
+        servings: 6,
+        description: "6 Es Kopi Susu Nugas / Teh + 6 Snack Pastry + 2 Porsi French Fries.",
+      },
+      {
+        name: "Paket Workshop & Mentoring (15 Orang)",
+        category: "MENU_PACKAGE",
+        price: 540000,
+        icon: "package",
+        servings: 15,
+        description: "15 Chicken Katsu Rice Bowl + 15 Minuman Coffee/Non-Coffee + Air Mineral.",
+      },
     ],
   },
   {
@@ -144,9 +209,64 @@ const WORKSPACES: WorkspaceSeed[] = [
       },
     ],
     facilities: [
-      { name: "Wireless Mic & Speaker Active", category: "EQUIPMENT", price: 100000, icon: "mic" },
-      { name: "Proyektor Laser 4K & Screen", category: "EQUIPMENT", price: 75000, icon: "projector" },
-      { name: "Tambahan Kursi Ergonomis (20 pcs)", category: "COMFORT", price: 50000, icon: "chair" },
+      {
+        name: "Wireless Mic & Speaker Active",
+        category: "EQUIPMENT",
+        price: 100000,
+        icon: "mic",
+        description: "Sepasang mikrofon wireless UHF jernih beserta speaker aktif 500W.",
+      },
+      {
+        name: "Proyektor Laser 4K & Screen",
+        category: "EQUIPMENT",
+        price: 75000,
+        icon: "projector",
+        description: "Proyektor laser terang 4000 lumens dengan layar tarik otomatis 100 inch.",
+      },
+      {
+        name: "Tambahan Kursi Ergonomis (20 pcs)",
+        category: "COMFORT",
+        price: 50000,
+        icon: "chair",
+        description: "Set 20 kursi tambahan lengkap dengan penataan baris seminar.",
+      },
+      {
+        name: "Cold Brew Citrus Tonic",
+        category: "MENU",
+        price: 26000,
+        icon: "coffee",
+        description: "Ekstraksi kopi dingin 14 jam dipadukan tonic water dan irisan jeruk.",
+      },
+      {
+        name: "Nasi Ayam Sambal Matah",
+        category: "MENU",
+        price: 38000,
+        icon: "utensils",
+        description: "Ayam suwir panggang dengan sambal matah Bali segar dan nasi pandan.",
+      },
+      {
+        name: "Croissant Butter Almond",
+        category: "MENU",
+        price: 24000,
+        icon: "utensils",
+        description: "Pastry renyah berlapis mentega Prancis dengan taburan almond panggang.",
+      },
+      {
+        name: "Paket Ideation Sprint (6 Orang)",
+        category: "MENU_PACKAGE",
+        price: 210000,
+        icon: "package",
+        servings: 6,
+        description: "6 Artisan Coffee/Tea + 6 Croissant Butter Almond + Infused Water Pitcher.",
+      },
+      {
+        name: "Paket Seminar & Townhall (20 Orang)",
+        category: "MENU_PACKAGE",
+        price: 780000,
+        icon: "package",
+        servings: 20,
+        description: "20 Nasi Ayam Sambal Matah Box + 20 Es Kopi / Teh + Free Flow Air Mineral.",
+      },
     ],
   },
   {
@@ -188,9 +308,57 @@ const WORKSPACES: WorkspaceSeed[] = [
       },
     ],
     facilities: [
-      { name: "Smart TV Presentation 65 Inch", category: "EQUIPMENT", price: 50000, icon: "tv" },
-      { name: "Soundbar Conference Mic Array", category: "EQUIPMENT", price: 40000, icon: "mic" },
-      { name: "Air Purifier HEPA Standby", category: "COMFORT", price: 25000, icon: "ac" },
+      {
+        name: "Smart TV Presentation 65 Inch",
+        category: "EQUIPMENT",
+        price: 50000,
+        icon: "tv",
+        description: "Layar 4K UHD dengan dukungan AirPlay, Chromecast, dan HDMI.",
+      },
+      {
+        name: "Soundbar Conference Mic Array",
+        category: "EQUIPMENT",
+        price: 40000,
+        icon: "mic",
+        description: "Speaker konferensi 360 derajat untuk rapat hybrid Zoom/Meet.",
+      },
+      {
+        name: "Air Purifier HEPA Standby",
+        category: "COMFORT",
+        price: 25000,
+        icon: "ac",
+        description: "Penjernih udara filter HEPA13 untuk kenyamanan ruang tertutup.",
+      },
+      {
+        name: "Americano Hot / Iced",
+        category: "MENU",
+        price: 20000,
+        icon: "coffee",
+        description: "Double shot espresso 100% arabika Jawa Timur.",
+      },
+      {
+        name: "Beef Teriyaki Bento",
+        category: "MENU",
+        price: 42000,
+        icon: "utensils",
+        description: "Irisan daging sapi saus teriyaki manis gurih dengan salad kol wijen.",
+      },
+      {
+        name: "Paket Diskusi Ringkas (4 Orang)",
+        category: "MENU_PACKAGE",
+        price: 135000,
+        icon: "package",
+        servings: 4,
+        description: "4 Americano / Lychee Tea + 4 Mini Sandwich untuk rapat cepat.",
+      },
+      {
+        name: "Paket Presentasi Tim (12 Orang)",
+        category: "MENU_PACKAGE",
+        price: 495000,
+        icon: "package",
+        servings: 12,
+        description: "12 Beef Teriyaki Bento + 12 Minuman Signature + 2 Porsi Snack Platter.",
+      },
     ],
   },
   {
@@ -232,9 +400,51 @@ const WORKSPACES: WorkspaceSeed[] = [
       },
     ],
     facilities: [
-      { name: "Executive Coffee Break & Pastry", category: "BEVERAGE", price: 75000, icon: "coffee" },
-      { name: "Camera PTZ 4K Video Conference", category: "EQUIPMENT", price: 100000, icon: "video" },
-      { name: "Paket VIP Catering Bento Box (4 Pax)", category: "BEVERAGE", price: 150000, icon: "utensils" },
+      {
+        name: "Camera PTZ 4K Video Conference",
+        category: "EQUIPMENT",
+        price: 100000,
+        icon: "video",
+        description: "Kamera conference auto-tracking dengan zoom optik 12x.",
+      },
+      {
+        name: "Artisan Pour Over V60",
+        category: "MENU",
+        price: 35000,
+        icon: "coffee",
+        description: "Single origin Gayo Wine / Toraja Sapan diseduh manual per cangkir.",
+      },
+      {
+        name: "Salmon Teriyaki Executive Bowl",
+        category: "MENU",
+        price: 68000,
+        icon: "utensils",
+        description: "Fillet salmon panggang, edamame, tamago, dan nasi jepang hangat.",
+      },
+      {
+        name: "Executive Coffee Break & Pastry",
+        category: "MENU_PACKAGE",
+        price: 165000,
+        icon: "package",
+        servings: 4,
+        description: "4 Artisan Coffee / English Breakfast Tea + 4 Assorted French Pastries.",
+      },
+      {
+        name: "Paket VIP Catering Bento Box (4 Pax)",
+        category: "MENU_PACKAGE",
+        price: 260000,
+        icon: "package",
+        servings: 4,
+        description: "4 Paket Bento Premium (Salmon/Beef) + 4 Cold Pressed Juice + Buah Potong.",
+      },
+      {
+        name: "Paket Boardroom Executive (12 Orang)",
+        category: "MENU_PACKAGE",
+        price: 720000,
+        icon: "package",
+        servings: 12,
+        description: "12 Executive Lunch Box + 12 Artisan Coffee Break + Air Mineral Botol Kaca.",
+      },
     ],
   },
   {
@@ -276,9 +486,57 @@ const WORKSPACES: WorkspaceSeed[] = [
       },
     ],
     facilities: [
-      { name: "Paket 4x Shure SM7B Mic + Audio Interface", category: "EQUIPMENT", price: 120000, icon: "mic" },
-      { name: "Lighting Softbox & Ring Light Setup", category: "EQUIPMENT", price: 60000, icon: "camera" },
-      { name: "Live Production Video Switcher", category: "EQUIPMENT", price: 150000, icon: "video" },
+      {
+        name: "Paket 4x Shure SM7B Mic + Audio Interface",
+        category: "EQUIPMENT",
+        price: 120000,
+        icon: "mic",
+        description: "4 Mikrofon siaran broadcast dengan preamp dan headphone monitoring.",
+      },
+      {
+        name: "Lighting Softbox & Ring Light Setup",
+        category: "EQUIPMENT",
+        price: 60000,
+        icon: "camera",
+        description: "2 Studio softbox LED bi-color + stand untuk produksi video.",
+      },
+      {
+        name: "Live Production Video Switcher",
+        category: "EQUIPMENT",
+        price: 150000,
+        icon: "video",
+        description: "ATEM Mini Pro multi-cam switcher siap rekam & livestream.",
+      },
+      {
+        name: "Matcha Lemonade Sparkling",
+        category: "MENU",
+        price: 29000,
+        icon: "coffee",
+        description: "Minuman penyegar pita suara untuk host podcast dan pengisi suara.",
+      },
+      {
+        name: "Club Sandwich & Truffle Fries",
+        category: "MENU",
+        price: 45000,
+        icon: "utensils",
+        description: "Roti panggang isi dada ayam asap, keju cheddar, dan kentang truffle.",
+      },
+      {
+        name: "Paket Podcast Crew (4 Orang)",
+        category: "MENU_PACKAGE",
+        price: 160000,
+        icon: "package",
+        servings: 4,
+        description: "4 Club Sandwich / Snack Box + 4 Signature Iced Drink + Air Mineral.",
+      },
+      {
+        name: "Paket VIP Meeting & Production (10 Orang)",
+        category: "MENU_PACKAGE",
+        price: 420000,
+        icon: "package",
+        servings: 10,
+        description: "10 Rice Bowl Pilihan + 10 Kopi/Non-Kopi + 2 Platter Pastry.",
+      },
     ],
   },
 ];
@@ -456,14 +714,24 @@ async function main() {
       seededRooms[room.slug] = r.id;
     }
 
-    // Facilities for this workspace
+    // Facilities, Menus & Menu Packages for this workspace
     for (const fac of ws.facilities) {
-      // Find or create facility
       const existing = await prisma.facility.findFirst({
         where: { name: fac.name, organizationId: org.id },
       });
       if (existing) {
-        seededFacilities[`${ws.slug}:${fac.name}`] = existing.id;
+        const updated = await prisma.facility.update({
+          where: { id: existing.id },
+          data: {
+            category: fac.category,
+            price: fac.price,
+            icon: fac.icon,
+            description: fac.description ?? null,
+            servings: fac.servings ?? null,
+            isAvailable: true,
+          },
+        });
+        seededFacilities[`${ws.slug}:${fac.name}`] = updated.id;
       } else {
         const f = await prisma.facility.create({
           data: {
@@ -471,6 +739,8 @@ async function main() {
             category: fac.category,
             price: fac.price,
             icon: fac.icon,
+            description: fac.description ?? null,
+            servings: fac.servings ?? null,
             organizationId: org.id,
           },
         });
@@ -520,7 +790,7 @@ async function main() {
       pjName: "Raka Pratama",
       pjContact: "082345678901",
       purpose: "Fokus analisis data dan pembuatan grafik skripsi",
-      addonName: "Paket Kopi Susu & Snack (5 Cup)",
+      addonName: "Paket Duo Nugas Hemat",
       method: "QRIS_SIMULASI",
       inv: "INV-202611-0002",
     },

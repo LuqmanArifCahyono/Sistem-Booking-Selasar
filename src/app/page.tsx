@@ -77,7 +77,6 @@ export default async function HomePage() {
   });
 
   const totalBookings = activeBookings.length;
-  const totalHours = activeBookings.reduce((sum, b) => sum + (b.durationHours ?? 1), 0);
   const topThree = workspaces.slice(0, 3);
   const maxSessions = Math.max(
     1,
@@ -295,7 +294,7 @@ export default async function HomePage() {
                             {idx + 1}. {ws.name}
                           </Link>
                           <span className="text-muted font-mono tabular-nums shrink-0 ml-2">
-                            {stats.sessions} sesi · {stats.hours} jam
+                            {stats.sessions} sesi
                           </span>
                         </div>
                         <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden">
@@ -312,7 +311,7 @@ export default async function HomePage() {
                 </div>
 
                 {/* Angka Ringkasan Nyata */}
-                <div className="grid grid-cols-3 gap-3 pt-3 border-t border-line text-center">
+                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-line text-center">
                   <div className="p-2.5 rounded-control bg-surface border border-line">
                     <div className="text-lg font-bold font-mono tabular-nums text-foreground">
                       {workspaces.length}
@@ -324,12 +323,6 @@ export default async function HomePage() {
                       {totalBookings}
                     </div>
                     <div className="text-xs text-muted">Sesi Sewa</div>
-                  </div>
-                  <div className="p-2.5 rounded-control bg-surface border border-line">
-                    <div className="text-lg font-bold font-mono tabular-nums text-foreground">
-                      {totalHours}
-                    </div>
-                    <div className="text-xs text-muted">Jam Terpakai</div>
                   </div>
                 </div>
 
@@ -402,7 +395,7 @@ export default async function HomePage() {
               Kalender Ketersediaan
             </Link>
             <Link href="/login" className="hover:text-foreground transition-colors">
-              Masuk Penyewa
+              Masuk
             </Link>
             <Link href="/admin/login" className="hover:text-foreground transition-colors">
               Portal Mitra & Admin

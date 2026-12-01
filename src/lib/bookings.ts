@@ -63,6 +63,7 @@ export interface BookingInput {
   pjContact: string;
   purpose?: string;
   facilityIds?: string[];
+  facilityItems?: Array<{ id: string; quantity: number }>;
   paymentMethod?: string;
 }
 
@@ -317,16 +318,46 @@ export async function createBooking(
   const basePrice = Math.round(durationHours * pricePerHour);
 
   let addonPrice = 0;
-  const selectedFacilities: { id: string; price: number }[] = [];
+  const selectedFacilities: {
+    id: string;
+    quantity: number;
+    price: number;
+    totalPrice: number;
+  }[] = [];
 
-  if (input.facilityIds && input.facilityIds.length > 0) {
+  // Gabungkan input berbasis kuantitas (facilityItems) atau daftar ID sederhana (facilityIds)
+  const qtyByFacilityId = new Map<string, number>();
+  if (input.facilityItems && input.facilityItems.length > 0) {
+    for (const item of input.facilityItems) {
+      const qty = Math.max(1, Math.min(100, Math.round(item.quantity)));
+      qtyByFacilityId.set(item.id, (qtyByFacilityId.get(item.id) ?? 0) + qty);
+    }
+  } else if (input.facilityIds && input.facilityIds.length > 0) {
+    for (const fid of input.facilityIds) {
+      qtyByFacilityId.set(fid, (qtyByFacilityId.get(fid) ?? 0) + 1);
+    }
+  }
+
+  if (qtyByFacilityId.size > 0) {
+    const requestedIds = Array.from(qtyByFacilityId.keys());
     const facilities = await prisma.facility.findMany({
-      where: { id: { in: input.facilityIds }, isAvailable: true },
+      where: {
+        id: { in: requestedIds },
+        isAvailable: true,
+        OR: [{ organizationId: input.organizationId }, { organizationId: null }],
+      },
     });
     for (const f of facilities) {
-      const p = Number(f.price) || 0;
-      addonPrice += p;
-      selectedFacilities.push({ id: f.id, price: p });
+      const unitPrice = Number(f.price) || 0;
+      const quantity = qtyByFacilityId.get(f.id) ?? 1;
+      const lineTotal = unitPrice * quantity;
+      addonPrice += lineTotal;
+      selectedFacilities.push({
+        id: f.id,
+        quantity,
+        price: unitPrice,
+        totalPrice: lineTotal,
+      });
     }
   }
 
@@ -362,9 +393,9 @@ export async function createBooking(
       facilities: {
         create: selectedFacilities.map((f) => ({
           facilityId: f.id,
-          quantity: 1,
+          quantity: f.quantity,
           price: f.price,
-          totalPrice: f.price,
+          totalPrice: f.totalPrice,
         })),
       },
     },
@@ -479,6 +510,7 @@ export async function deleteBooking(
 ): Promise<void> {
   const existing = await prisma.booking.findFirst({
     where: { id, deletedAt: null },
+    include: includeRelations,
   });
   if (!existing) throw new BookingError("Jadwal tidak ditemukan.", 404);
 
@@ -486,8 +518,29 @@ export async function deleteBooking(
 
   await prisma.booking.update({
     where: { id },
-    data: { deletedAt: new Date() },
+    data: {
+      deletedAt: new Date(),
+      status: "DIBATALKAN",
+      paymentStatus: "CANCELLED",
+      cancelledAt: new Date(),
+      cancelReason: "Dihapus oleh pengelola workspace.",
+    },
   });
+
+  if (
+    (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") &&
+    existing.createdById !== actor.id
+  ) {
+    await prisma.notification.create({
+      data: {
+        userId: existing.createdById,
+        bookingId: existing.id,
+        type: "BOOKING_CANCELLED",
+        title: `Pemesanan di ${existing.organization.name} Dibatalkan`,
+        message: `Jadwal "${existing.title}" untuk ruang ${existing.room.name} pada ${existing.date} (${existing.startTime}–${existing.endTime}) dibatalkan oleh pengelola.`,
+      },
+    });
+  }
 
   await recordAudit({
     actorId: actor.id,
@@ -530,9 +583,33 @@ export async function setBookingStatus(
     data:
       status === "SELESAI"
         ? { status: "SELESAI", completedAt: new Date() }
-        : { status: "DIBATALKAN", cancelledAt: new Date(), cancelReason: reason ?? null },
+        : {
+            status: "DIBATALKAN",
+            paymentStatus: "CANCELLED",
+            cancelledAt: new Date(),
+            cancelReason: reason?.trim() || "Dibatalkan oleh pengelola workspace.",
+          },
     include: includeRelations,
   });
+
+  if (
+    status === "DIBATALKAN" &&
+    (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") &&
+    existing.createdById !== actor.id
+  ) {
+    const cleanReason = reason?.trim();
+    await prisma.notification.create({
+      data: {
+        userId: existing.createdById,
+        bookingId: existing.id,
+        type: "BOOKING_CANCELLED",
+        title: `Pesanan di ${existing.organization.name} Dibatalkan Pengelola`,
+        message: `Reservasi ruang ${existing.room.name} (${existing.title}) pada ${existing.date} pukul ${existing.startTime}–${existing.endTime} telah dibatalkan.${
+          cleanReason ? ` Alasan: ${cleanReason}` : ""
+        }`,
+      },
+    });
+  }
 
   await recordAudit({
     actorId: actor.id,

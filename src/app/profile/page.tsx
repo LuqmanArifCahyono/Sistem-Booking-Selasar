@@ -4,11 +4,16 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
-import { UserProfileView, type UserBookingCardItem } from "@/components/user/UserProfileView";
+import {
+  UserProfileView,
+  type UserBookingCardItem,
+  type UserNotificationItem,
+} from "@/components/user/UserProfileView";
 
 export const metadata: Metadata = {
   title: "Profil & Total Sewa Saya — CampusSpace",
-  description: "Kelola profil penyewa, cek panel total sewa, dan lihat e-tiket pemesanan ruangan.",
+  description:
+    "Ubah profil penyewa, cek notifikasi pembatalan, panel total sewa, dan e-tiket pemesanan ruangan.",
 };
 
 export const instant = false;
@@ -18,31 +23,38 @@ export default async function ProfilePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login?callbackUrl=/profile");
 
-  const rawBookings = await prisma.booking.findMany({
-    where: {
-      createdById: user.id,
-      deletedAt: null,
-      organization: { isActive: true },
-    },
-    include: {
-      organization: {
-        select: {
-          name: true,
-          slug: true,
-          address: true,
-          city: true,
-          imageUrl: true,
+  const [rawBookings, rawNotifications] = await Promise.all([
+    prisma.booking.findMany({
+      where: {
+        createdById: user.id,
+        deletedAt: null,
+        organization: { isActive: true },
+      },
+      include: {
+        organization: {
+          select: {
+            name: true,
+            slug: true,
+            address: true,
+            city: true,
+            imageUrl: true,
+          },
+        },
+        room: { select: { id: true, name: true } },
+        facilities: {
+          include: {
+            facility: { select: { name: true } },
+          },
         },
       },
-      room: { select: { id: true, name: true } },
-      facilities: {
-        include: {
-          facility: { select: { name: true } },
-        },
-      },
-    },
-    orderBy: [{ date: "desc" }, { startTime: "desc" }],
-  });
+      orderBy: [{ date: "desc" }, { startTime: "desc" }],
+    }),
+    prisma.notification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+    }),
+  ]);
 
   const bookings: UserBookingCardItem[] = rawBookings.map((b) => ({
     id: b.id,
@@ -50,8 +62,9 @@ export default async function ProfilePage() {
     date: b.date,
     startTime: b.startTime,
     endTime: b.endTime,
-    durationHours: b.durationHours ?? 1,
+    durationHours: Math.round((b.durationHours ?? 1) * 100) / 100,
     status: b.status,
+    cancelReason: b.cancelReason,
     paymentMethod: b.paymentMethod ?? "QRIS_SIMULASI",
     invoiceNumber: b.invoiceNumber ?? "INV-CAMPUS",
     basePrice: Number(b.basePrice),
@@ -67,7 +80,18 @@ export default async function ProfilePage() {
     facilities: b.facilities.map((f) => ({
       name: f.facility.name,
       price: Number(f.price),
+      quantity: f.quantity ?? 1,
     })),
+  }));
+
+  const notifications: UserNotificationItem[] = rawNotifications.map((n) => ({
+    id: n.id,
+    title: n.title,
+    message: n.message,
+    type: n.type,
+    bookingId: n.bookingId,
+    isRead: n.isRead,
+    createdAt: n.createdAt.toISOString(),
   }));
 
   return (
@@ -78,9 +102,11 @@ export default async function ProfilePage() {
           id: user.id,
           name: user.name,
           email: user.email,
+          phone: user.phone ?? "",
           role: user.role,
         }}
         bookings={bookings}
+        initialNotifications={notifications}
       />
     </div>
   );

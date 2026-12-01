@@ -166,9 +166,11 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string;
+  phone?: string | null;
   role: Role;
   position: Position | null;
   organizationId: string | null;
   organizationName: string | null;
   mustChangePassword: boolean;
+  unreadNotifications?: number;
 }

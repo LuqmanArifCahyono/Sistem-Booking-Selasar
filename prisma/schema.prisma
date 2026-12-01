@@ -19,6 +19,7 @@ model User {
   id           String  @id @default(cuid())
   email        String  @unique
   name         String
+  phone        String?
   passwordHash String
 
   // USER (Customer/Penyewa) | ADMIN (Admin Mitra Workspace) | SUPER_ADMIN (Platform Owner)
@@ -36,10 +37,11 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  bookingsCreated  Booking[]  @relation("BookingCreator")
-  bookingsApproved Booking[]  @relation("BookingApprover")
+  bookingsCreated  Booking[]      @relation("BookingCreator")
+  bookingsApproved Booking[]      @relation("BookingApprover")
   slotLocks        SlotLock[]
   auditLogs        AuditLog[]
+  notifications    Notification[]
 
   @@index([organizationId])
   @@index([role])
@@ -126,9 +128,11 @@ model Room {
 model Facility {
   id          String   @id @default(cuid())
   name        String
-  category    String   @default("EQUIPMENT") // EQUIPMENT | BEVERAGE | COMFORT
+  category    String   @default("EQUIPMENT") // EQUIPMENT | COMFORT | MENU | MENU_PACKAGE | BEVERAGE
   price       Decimal  @default(25000)
-  icon        String?  // lucide icon identifier: projector, mic, coffee, chair, ac
+  icon        String?  // lucide icon identifier: projector, mic, coffee, chair, ac, utensils, package
+  description String?  @db.Text
+  servings    Int?     // rekomendasi porsi / jumlah orang (khusus MENU_PACKAGE)
   isAvailable Boolean  @default(true)
 
   organizationId String?
@@ -265,4 +269,24 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([createdAt])
   @@map("auditlog")
+}
+
+// ---------------------------------------------------------------------------
+// Notifikasi & Pesan ke Pengguna
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String   @db.Text
+  type      String   @default("BOOKING_CANCELLED") // BOOKING_CANCELLED | INFO
+  bookingId String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notification")
 }

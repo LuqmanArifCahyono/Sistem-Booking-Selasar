@@ -124,3 +124,90 @@ body {
 .dashboard-shell [aria-disabled="true"] {
   cursor: not-allowed;
 }
+
+/* Splash screen animations (GPU transform & opacity only) */
+@keyframes splashLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(18px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes splashSheenSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(180%) skewX(-20deg);
+  }
+}
+
+@keyframes splashWordReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(105%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splashSubReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-splash-logo {
+  animation: splashLogoPop 680ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.animate-splash-sheen {
+  animation: splashSheenSweep 900ms cubic-bezier(0.25, 1, 0.5, 1) 420ms both;
+}
+
+.animate-splash-word {
+  animation: splashWordReveal 650ms cubic-bezier(0.32, 0.72, 0, 1) 360ms both;
+}
+
+.animate-splash-sub {
+  animation: splashSubReveal 500ms cubic-bezier(0.32, 0.72, 0, 1) 680ms both;
+}
+
+/* Sembunyikan scrollbar di seluruh halaman, modal, dan kontainer scrollable */
+*,
+html,
+body,
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
