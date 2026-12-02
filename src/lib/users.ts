@@ -68,7 +68,7 @@ export async function listAccounts(actor: Actor): Promise<AccountRow[]> {
 
 export interface CreateAdminInput {
   organizationId: string;
-  position: "KETUA" | "SEKRETARIS" | "BENDAHARA";
+  position: "MANAGER" | "OPERASIONAL" | "FINANCE";
   name: string;
   email: string;
   password: string;

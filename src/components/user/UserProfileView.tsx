@@ -144,6 +144,44 @@ export function UserProfileView({
     null,
   );
 
+  // Pembatalan mandiri oleh penyewa
+  const [cancelTarget, setCancelTarget] = useState<UserBookingCardItem | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNotice, setCancelNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null,
+  );
+
+  async function handleCancelBooking(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cancelTarget) return;
+    setCancelling(true);
+    setCancelNotice(null);
+    try {
+      const res = await fetch(`/api/bookings/${cancelTarget.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "DIBATALKAN",
+          reason: cancelReason.trim() || "Dibatalkan oleh penyewa.",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setCancelNotice({ type: "err", text: json.error || "Gagal membatalkan pesanan." });
+        return;
+      }
+      setCancelTarget(null);
+      setCancelReason("");
+      setCancelNotice({ type: "ok", text: "Pesanan berhasil dibatalkan." });
+      router.refresh();
+    } catch {
+      setCancelNotice({ type: "err", text: "Kesalahan jaringan saat membatalkan pesanan." });
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   // Notifications State
   const [notifications, setNotifications] =
     useState<UserNotificationItem[]>(initialNotifications);
@@ -642,6 +680,19 @@ export function UserProfileView({
                             >
                               Lihat E-Tiket
                             </button>
+                            {b.status !== "DIBATALKAN" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCancelNotice(null);
+                                  setCancelReason("");
+                                  setCancelTarget(b);
+                                }}
+                                className="px-3.5 py-2 rounded-control border border-status-cancelled/35 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold transition-colors cursor-pointer"
+                              >
+                                Batalkan
+                              </button>
+                            )}
                             <Link
                               href={`/workspace/${b.workspaceSlug}?room=${b.roomId}`}
                               className="px-3.5 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
@@ -756,6 +807,74 @@ export function UserProfileView({
               </Link>
             </div>
           </div>
+        </div>
+      )}
+
+      {cancelTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-own-booking-title"
+        >
+          <form
+            onSubmit={handleCancelBooking}
+            className="w-full max-w-md space-y-4 rounded-panel border border-line bg-surface p-6 shadow-xl"
+          >
+            <div className="border-b border-line pb-3">
+              <span className="text-xs font-semibold uppercase text-status-cancelled">
+                Pembatalan Pesanan
+              </span>
+              <h3 id="cancel-own-booking-title" className="mt-0.5 text-lg font-bold text-foreground">
+                Batalkan {cancelTarget.title}
+              </h3>
+              <p className="mt-1 text-xs text-muted">
+                {cancelTarget.workspaceName} · {cancelTarget.roomName} · {cancelTarget.date} ·{" "}
+                {cancelTarget.startTime}–{cancelTarget.endTime}
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="cancel-own-reason" className="mb-1.5 block text-xs font-semibold text-muted">
+                Alasan Pembatalan (opsional)
+              </label>
+              <textarea
+                id="cancel-own-reason"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                rows={3}
+                placeholder="Contoh: agenda berubah, peserta kurang, dsb."
+                className="w-full rounded-control border border-line bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+              />
+            </div>
+
+            {cancelNotice && (
+              <p
+                className={`text-xs font-semibold ${
+                  cancelNotice.type === "ok" ? "text-status-done" : "text-status-cancelled"
+                }`}
+              >
+                {cancelNotice.text}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCancelTarget(null)}
+                className="rounded-control border border-line px-3 py-2 text-xs font-semibold text-foreground"
+              >
+                Kembali
+              </button>
+              <button
+                type="submit"
+                disabled={cancelling}
+                className="rounded-control bg-status-cancelled px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                {cancelling ? "Membatalkan..." : "Ya, Batalkan Pesanan"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </main>

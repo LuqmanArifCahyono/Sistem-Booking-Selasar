@@ -1,5 +1,7 @@
 "use client";
 
+import { SHOW_DEMO_ACCOUNTS } from "@/lib/demo-mode";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -126,7 +128,8 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
           : "Sewa ruang meeting, focus pod nugas, dan studio kreatif terbaik di Surabaya secara instan."}
       </p>
 
-      {/* Preset Cepat untuk Kemudahan Pengujian / Demo */}
+      {/* Preset Cepat untuk Kemudahan Pengujian / Demo — hilang di build produksi */}
+      {SHOW_DEMO_ACCOUNTS && (
       <div className="mt-4 p-3.5 rounded-control bg-surface-muted/70 border border-line text-xs">
         <span className="font-semibold block text-muted mb-2">
           Akun Pengujian Cepat (klik untuk mengisi):
@@ -204,6 +207,7 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
           )}
         </div>
       </div>
+      )}
 
       {notice && (
         <div

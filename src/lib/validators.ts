@@ -180,8 +180,8 @@ export const slotLockSchema = z
   });
 
 export const createAdminAccountSchema = z.object({
-  organizationId: z.string().trim().min(1, "Himpunan wajib dipilih."),
-  position: z.enum(["KETUA", "SEKRETARIS", "BENDAHARA"]),
+  organizationId: z.string().trim().min(1, "Workspace wajib dipilih."),
+  position: z.enum(["MANAGER", "OPERASIONAL", "FINANCE"]),
   name: z.string().trim().min(3, "Nama minimal 3 karakter.").max(100),
   email: emailSchema,
   password: passwordSchema,

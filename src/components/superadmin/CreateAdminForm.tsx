@@ -14,9 +14,9 @@ interface CreateAdminFormProps {
 }
 
 const POSITIONS = [
-  { value: "KETUA", label: "Manajer", prefix: "kahim" },
-  { value: "SEKRETARIS", label: "Sekretaris", prefix: "sekre" },
-  { value: "BENDAHARA", label: "Bendahara", prefix: "bendahara" },
+  { value: "MANAGER", label: "Manajer", prefix: "manager" },
+  { value: "OPERASIONAL", label: "Operasional", prefix: "ops" },
+  { value: "FINANCE", label: "Keuangan", prefix: "finance" },
 ] as const;
 
 /** "Himasifo" -> "asifo", "BEM FISIP" -> "bemfisip". */
@@ -28,7 +28,7 @@ function accountCode(shortName: string): string {
 export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
   const router = useRouter();
   const [organizationId, setOrganizationId] = useState(organizations[0]?.id ?? "");
-  const [position, setPosition] = useState<(typeof POSITIONS)[number]["value"]>("KETUA");
+  const [position, setPosition] = useState<(typeof POSITIONS)[number]["value"]>("MANAGER");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -1,5 +1,7 @@
 "use client";
 
+import { SHOW_DEMO_ACCOUNTS } from "@/lib/demo-mode";
+
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -366,7 +368,8 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     Masuk menggunakan akun penyewa, pengelola mitra, atau super admin. Sistem akan menyesuaikan tampilan secara otomatis sesuai peran akun Anda.
                   </p>
 
-                  {/* Preset Uji Cepat */}
+                  {/* Preset Uji Cepat — hilang di build produksi */}
+                  {SHOW_DEMO_ACCOUNTS && (
                   <div className="p-3 rounded-control bg-background border border-line text-xs">
                     <span className="font-semibold block text-muted mb-2">
                       Akun Pengujian Cepat:
@@ -402,6 +405,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       </button>
                     </div>
                   </div>
+                  )}
 
                   <form onSubmit={handleLoginSubmit} className="space-y-3.5">
                     <div>

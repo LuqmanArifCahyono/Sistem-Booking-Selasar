@@ -15,13 +15,13 @@
 export const ROLES = ["USER", "ADMIN", "SUPER_ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const POSITIONS = ["KETUA", "SEKRETARIS", "BENDAHARA"] as const;
+export const POSITIONS = ["MANAGER", "OPERASIONAL", "FINANCE"] as const;
 export type Position = (typeof POSITIONS)[number];
 
 export const POSITION_LABELS: Record<Position, string> = {
-  KETUA: "Manajer",
-  SEKRETARIS: "Sekretaris",
-  BENDAHARA: "Bendahara",
+  MANAGER: "Manajer",
+  OPERASIONAL: "Operasional",
+  FINANCE: "Keuangan",
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
