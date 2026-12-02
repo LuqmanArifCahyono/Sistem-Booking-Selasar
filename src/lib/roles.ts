@@ -14,7 +14,7 @@ export const ROLE_HOME: Record<Role, string> = {
 };
 
 export function homePathForRole(role: Role | null | undefined): string {
-  if (!role) return "/login";
+  if (!role) return "/";
   return ROLE_HOME[role] ?? "/profile";
 }
 

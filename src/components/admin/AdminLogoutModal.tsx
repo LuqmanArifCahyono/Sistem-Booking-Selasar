@@ -20,7 +20,7 @@ export function AdminLogoutModal({
   const handleConfirmLogout = async () => {
     try {
       setLoading(true);
-      await signOut({ callbackUrl: "/login" });
+      await signOut({ redirectTo: "/" });
     } finally {
       setLoading(false);
       onClose();

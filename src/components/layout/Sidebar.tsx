@@ -151,7 +151,7 @@ export function Sidebar({
               </div>
               <button
                 type="button"
-                onClick={() => signOut({ redirectTo: "/login" })}
+                onClick={() => signOut({ redirectTo: "/" })}
                 className="text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 hover:underline px-1.5 py-0.5 cursor-pointer shrink-0"
                 title="Keluar dari akun"
               >

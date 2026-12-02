@@ -21,7 +21,7 @@ export const instant = false;
 export default async function ProfilePage() {
   await connection();
   const user = await getSessionUser();
-  if (!user) redirect("/login?callbackUrl=/profile");
+  if (!user) redirect("/?auth=login");
 
   const [rawBookings, rawNotifications] = await Promise.all([
     prisma.booking.findMany({

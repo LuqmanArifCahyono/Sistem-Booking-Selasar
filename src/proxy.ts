@@ -31,13 +31,22 @@ export const proxy = auth((request) => {
   const { pathname } = request.nextUrl;
   const user = request.auth?.user;
 
+  if (pathname === "/login" || pathname === "/admin/login") {
+    return NextResponse.redirect(
+      new URL(user ? homePathForRole(user.role as Role) : "/", request.nextUrl.origin),
+    );
+  }
+  if (pathname === "/register") {
+    return NextResponse.redirect(
+      new URL(user ? homePathForRole(user.role as Role) : "/?auth=register", request.nextUrl.origin),
+    );
+  }
+
   if (!isProtected(pathname)) return NextResponse.next();
 
   if (!user) {
-    const isManagementRoute = pathname.startsWith("/admin") || pathname.startsWith("/super-admin");
-    const targetLogin = isManagementRoute ? "/admin/login" : "/login";
-    const loginUrl = new URL(targetLogin, request.nextUrl.origin);
-    loginUrl.searchParams.set("callbackUrl", pathname);
+    const loginUrl = new URL("/", request.nextUrl.origin);
+    loginUrl.searchParams.set("auth", "login");
     return NextResponse.redirect(loginUrl);
   }
 

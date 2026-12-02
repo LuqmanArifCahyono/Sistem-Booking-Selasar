@@ -61,6 +61,21 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
+  // Buka popup otomatis jika diarahkan dari rute terproteksi (mis. /?auth=login)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const authParam = params.get("auth");
+    if (authParam === "login" || authParam === "register") {
+      setActiveTab(authParam);
+      setIsOpen(true);
+      params.delete("auth");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {

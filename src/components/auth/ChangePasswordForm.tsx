@@ -47,7 +47,7 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
       const payload = await response.json();
 
       if (response.status === 401) {
-        await signOut({ redirectTo: "/login?sesi=habis" });
+        await signOut({ redirectTo: "/" });
         return;
       }
 
@@ -59,7 +59,7 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
 
       setDone(true);
       setTimeout(async () => {
-        await signOut({ redirectTo: "/login?ganti=1" });
+        await signOut({ redirectTo: "/" });
       }, 1200);
     } catch {
       setError("Tidak bisa menghubungi server. Coba lagi.");

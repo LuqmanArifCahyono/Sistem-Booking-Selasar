@@ -16,7 +16,7 @@ export const instant = false;
 export default async function ChangePasswordPage() {
   await connection();
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/?auth=login");
 
   return (
     <main className="flex min-h-screen flex-col bg-background px-4 py-8 sm:px-6 lg:px-8">
