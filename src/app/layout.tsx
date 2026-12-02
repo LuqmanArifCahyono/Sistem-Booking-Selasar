@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SplashScreen } from "@/components/ui/SplashScreen";
 import { AuthModalProvider } from "@/components/auth/AuthModalProvider";
@@ -37,19 +38,17 @@ export default function RootLayout({
     >
       <head>
         {/* Inisialisasi tema terang/gelap sebelum React mount agar tidak berkedip */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (localStorage.getItem('selasar_theme') === 'dark') {
-                  document.documentElement.classList.add('dark');
-                } else {
-                  document.documentElement.classList.remove('dark');
-                }
-              } catch (_) {}
-            `,
-          }}
-        />
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`
+            try {
+              if (localStorage.getItem('selasar_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+              } else {
+                document.documentElement.classList.remove('dark');
+              }
+            } catch (_) {}
+          `}
+        </Script>
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-200">
         <SplashScreen />

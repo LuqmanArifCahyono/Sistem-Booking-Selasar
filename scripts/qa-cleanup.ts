@@ -8,11 +8,11 @@ import "dotenv/config";
 import { prisma } from "../src/lib/db";
 
 const APPLY = process.argv.includes("--apply");
-const QA_BOOKING_PREFIX = "QA TEST";
+const QA_BOOKING_PREFIXES = ["QA TEST", "QA AUDIT"];
 
 async function main() {
   const qaBookings = await prisma.booking.findMany({
-    where: { title: { startsWith: QA_BOOKING_PREFIX } },
+    where: { OR: QA_BOOKING_PREFIXES.map((p) => ({ title: { startsWith: p } })) },
     select: { id: true, title: true, date: true, organization: { select: { slug: true } } },
   });
 
@@ -69,7 +69,7 @@ async function main() {
     return;
   }
 
-  const delBookings = await prisma.booking.deleteMany({ where: { title: { startsWith: QA_BOOKING_PREFIX } } });
+  const delBookings = await prisma.booking.deleteMany({ where: { OR: QA_BOOKING_PREFIXES.map((p) => ({ title: { startsWith: p } })) } });
   const delFacilities = await prisma.facility.deleteMany({ where: { name: { startsWith: "QA Test" } } });
   const delRooms = await prisma.room.deleteMany({ where: { name: { startsWith: "QA Test" } } });
   const delUsers = await prisma.user.deleteMany({ where: { email: { startsWith: "qa." } } });
