@@ -136,7 +136,7 @@ export const QUICK_ACCOUNTS: QuickAccount[] = [
   {
     id: "customer-1",
     name: "Luqman Customer",
-    shortName: "Mahasiswa",
+    shortName: "Penyewa",
     identifier: "mahasiswa@campusspace.id",
     passwordDemo: "user12345",
   },

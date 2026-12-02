@@ -631,6 +631,13 @@ async function main() {
   const seededFacilities: Record<string, string> = {};
 
   for (const ws of WORKSPACES) {
+    const now = new Date();
+    const isSoonExpiring = ws.slug === "selasar-koridor";
+    const expiresAt = new Date(now);
+    expiresAt.setDate(expiresAt.getDate() + (isSoonExpiring ? 5 : 90));
+    const planId = isSoonExpiring ? "1_MONTH" : "6_MONTHS";
+    const status = isSoonExpiring ? "EXPIRING_SOON" : "ACTIVE";
+
     const org = await prisma.organization.upsert({
       where: { slug: ws.slug },
       update: {
@@ -643,9 +650,15 @@ async function main() {
         rating: ws.rating,
         imageUrl: ws.imageUrl,
         colorHex: ws.colorHex,
+        approvalStatus: "APPROVED",
+        approvedAt: now,
+        subscriptionPlan: planId,
         subscriptionFee: ws.subscriptionFee,
-        subscriptionStatus: "ACTIVE",
-        subscriptionPaidAt: new Date(),
+        subscriptionStatus: status,
+        subscriptionPaidAt: now,
+        subscriptionExpiresAt: expiresAt,
+        suspendedAt: null,
+        deletionStatus: "NONE",
       },
       create: {
         name: ws.name,
@@ -658,9 +671,14 @@ async function main() {
         rating: ws.rating,
         imageUrl: ws.imageUrl,
         colorHex: ws.colorHex,
+        approvalStatus: "APPROVED",
+        approvedAt: now,
+        subscriptionPlan: planId,
         subscriptionFee: ws.subscriptionFee,
-        subscriptionStatus: "ACTIVE",
-        subscriptionPaidAt: new Date(),
+        subscriptionStatus: status,
+        subscriptionPaidAt: now,
+        subscriptionExpiresAt: expiresAt,
+        deletionStatus: "NONE",
       },
     });
 

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 import {
   CampusCalendarClient,
   type CalendarBooking,
@@ -10,7 +11,7 @@ import {
 } from "@/components/workspace/CampusCalendarClient";
 
 export const metadata: Metadata = {
-  title: "Kalender Ketersediaan — CampusSpace",
+  title: "Kalender Ketersediaan — VeteranSpace",
   description:
     "Jadwal real-time ruangan kerja, meeting room, dan studio kreatif pada lima mitra workspace Surabaya.",
 };
@@ -27,14 +28,12 @@ function localTodayIso(): string {
 
 export default async function KalenderPage() {
   await connection();
+  await syncWorkspaceSubscriptions();
   const user = await getSessionUser();
 
   const [workspaceRows, bookingRows] = await Promise.all([
     prisma.organization.findMany({
-      where: {
-        isActive: true,
-        rooms: { some: { isActive: true } },
-      },
+      where: PUBLIC_ACTIVE_ORG_WHERE,
       include: {
         rooms: {
           where: { isActive: true },
@@ -52,16 +51,12 @@ export default async function KalenderPage() {
         },
       },
       orderBy: [{ rating: "desc" }, { name: "asc" }],
-      take: 5,
     }),
     prisma.booking.findMany({
       where: {
         deletedAt: null,
         status: { not: "DIBATALKAN" },
-        organization: {
-          isActive: true,
-          rooms: { some: { isActive: true } },
-        },
+        organization: PUBLIC_ACTIVE_ORG_WHERE,
       },
       include: {
         organization: { select: { name: true, slug: true } },

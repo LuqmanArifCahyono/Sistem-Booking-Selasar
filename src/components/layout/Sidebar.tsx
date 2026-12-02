@@ -65,14 +65,14 @@ export function Sidebar({
               <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                 <Image
                   src="/hanni.jpg"
-                  alt="Logo SelasarSpace"
+                  alt="Logo VeteranSpace"
                   fill
                   className="object-cover"
                 />
               </div>
               <div>
                 <h1 className="text-base font-bold text-foreground tracking-tight leading-none">
-                  SelasarSpace
+                  VeteranSpace
                 </h1>
                 <p className="text-xs font-medium text-muted mt-1 leading-none">
                   Fasilitas Selasar Utama
@@ -142,9 +142,9 @@ export function Sidebar({
                   </p>
                   <p className="text-[11px] text-muted truncate leading-tight mt-0.5">
                     {user.role === "USER"
-                      ? "Mahasiswa"
+                      ? "Penyewa"
                       : user.role === "ADMIN"
-                      ? "Admin Himpunan"
+                      ? "Admin Mitra"
                       : "Super Admin"}
                   </p>
                 </div>
@@ -170,7 +170,7 @@ export function Sidebar({
               Hubungi pengelola fasilitas ↗
             </button>
             <div className="text-[11px] text-muted pt-1">
-              SelasarSpace · Layanan Kampus
+              VeteranSpace · Layanan Kampus
             </div>
           </div>
         </div>

@@ -86,7 +86,7 @@ export function QuickPanelModal({
             <h2 id="quick-panel-title" className="text-lg font-bold tracking-tight text-foreground">
               {titles[type]}
             </h2>
-            <p className="mt-0.5 text-xs text-muted">CampusSpace • Marketplace Ruang Kerja</p>
+            <p className="mt-0.5 text-xs text-muted">VeteranSpace • Marketplace Ruang Kerja</p>
           </div>
           <button
             type="button"
@@ -112,7 +112,7 @@ export function QuickPanelModal({
                     {user?.name || "Pengguna"}
                   </p>
                   <p className="text-xs text-muted truncate">
-                    {user?.email || "Akun CampusSpace"}
+                    {user?.email || "Akun VeteranSpace"}
                   </p>
                   <div className="mt-1.5">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-accent/10 border border-accent/25 text-accent">
@@ -123,7 +123,7 @@ export function QuickPanelModal({
                         ? "Pengelola Mitra"
                         : user?.role === "SUPER_ADMIN"
                         ? "Super Admin"
-                        : "Mahasiswa"}
+                        : "Penyewa"}
                     </span>
                   </div>
                 </div>
@@ -241,7 +241,7 @@ export function QuickPanelModal({
         {type === "help" && (
           <div className="mt-5 space-y-4">
             <p className="text-xs text-muted">
-              Tata cara dan aturan penggunaan selasar kampus:
+              Tata cara dan aturan penggunaan workspace:
             </p>
             <div className="space-y-2.5">
               {GUIDANCE_ITEMS.map((item) => (

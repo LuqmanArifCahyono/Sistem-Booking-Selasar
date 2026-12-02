@@ -99,7 +99,8 @@ export function WorkspaceDetailClient({
   const [activeTab, setActiveTab] = useState<"rooms" | "menu" | "calendar" | "facilities">(
     initialTab,
   );
-  const [isModalOpen, setIsModalOpen] = useState(Boolean(initialStartTime && initialRoomId));
+  // Cukup ?room=... untuk membuka modal (dipakai tombol "Pesan Lagi").
+  const [isModalOpen, setIsModalOpen] = useState(Boolean(initialRoomId));
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
     initialRoomId || workspace.rooms[0]?.id || "",
   );

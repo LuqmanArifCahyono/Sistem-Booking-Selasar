@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuthModal } from "@/components/auth/AuthModalProvider";
 
 interface RoomOption {
   id: string;
@@ -74,6 +75,7 @@ export function WorkspaceBookingModal({
   currentUser,
 }: WorkspaceBookingModalProps) {
   const router = useRouter();
+  const { openAuthModal } = useAuthModal();
 
   const [selectedRoomId, setSelectedRoomId] = useState(initialRoomId || rooms[0]?.id || "");
   const [date, setDate] = useState(() => {
@@ -130,6 +132,10 @@ export function WorkspaceBookingModal({
 
   const [startHour, startMin] = startTime.split(":").map(Number);
   const [endHour, endMin] = endTime.split(":").map(Number);
+
+  // Validasi awal: jangan pernah menampilkan total harga untuk rentang waktu terbalik.
+  const timeRangeInvalid =
+    endHour * 60 + endMin <= startHour * 60 + startMin;
   const durationHours = Math.max(
     0.5,
     (endHour * 60 + endMin - (startHour * 60 + startMin)) / 60,
@@ -434,12 +440,13 @@ export function WorkspaceBookingModal({
                   <span className="text-foreground font-medium">
                     Masuk terlebih dahulu untuk menyelesaikan pemesanan ruangan.
                   </span>
-                  <Link
-                    href="/login"
-                    className="px-3 py-1.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shrink-0 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal("login")}
+                    className="px-3 py-1.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shrink-0 transition-colors cursor-pointer"
                   >
                     Masuk
-                  </Link>
+                  </button>
                 </div>
               )}
 
@@ -883,9 +890,15 @@ export function WorkspaceBookingModal({
                 </div>
               )}
 
+              {timeRangeInvalid && (
+                <p className="text-xs font-semibold text-status-cancelled">
+                  Jam selesai harus setelah jam mulai.
+                </p>
+              )}
+
               <button
                 type="submit"
-                disabled={isSubmitting || !currentUser}
+                disabled={isSubmitting || !currentUser || timeRangeInvalid}
                 className="w-full min-h-12 py-3 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
               >
                 {isSubmitting

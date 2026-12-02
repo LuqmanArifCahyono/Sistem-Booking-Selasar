@@ -20,11 +20,15 @@ interface AccountTableProps {
 
 const ROLE_TEXT: Record<string, string> = {
   SUPER_ADMIN: "Super Admin",
-  ADMIN: "Admin Himpunan",
-  USER: "Mahasiswa",
+  ADMIN: "Admin Mitra",
+  USER: "Penyewa",
 };
 
 const POSITION_TEXT: Record<string, string> = {
+  MANAGER: "Manajer",
+  OPERASIONAL: "Operasional",
+  FINANCE: "Keuangan",
+  // Nilai warisan dari data lama
   KETUA: "Ketua",
   SEKRETARIS: "Sekretaris",
   BENDAHARA: "Bendahara",
@@ -35,19 +39,25 @@ export function AccountTable({ accounts }: AccountTableProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resetTarget, setResetTarget] = useState<AccountRowData | null>(null);
+  const [newPassword, setNewPassword] = useState("");
 
-  async function resetPassword(account: AccountRowData) {
-    const newPassword = window.prompt(
-      `Sandi baru untuk ${account.email}\n(minimal 8 karakter)\n\nAkun ini akan diminta memperbarui sandi saat login berikutnya.`,
-      "",
-    );
-    if (!newPassword) return;
+  function resetPassword(account: AccountRowData) {
+    setError(null);
+    setNotice(null);
+    setNewPassword("");
+    setResetTarget(account);
+  }
 
+  async function submitResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetTarget) return;
     if (newPassword.length < 8) {
       setError("Sandi minimal 8 karakter.");
       return;
     }
 
+    const account = resetTarget;
     setBusyId(account.id);
     setError(null);
     setNotice(null);
@@ -64,6 +74,8 @@ export function AccountTable({ accounts }: AccountTableProps) {
         setError(payload?.error ?? "Gagal mereset sandi.");
       } else {
         setNotice(`Sandi untuk ${account.email} berhasil direset.`);
+        setResetTarget(null);
+        setNewPassword("");
         router.refresh();
       }
     } catch {
@@ -172,6 +184,67 @@ export function AccountTable({ accounts }: AccountTableProps) {
           </tbody>
         </table>
       </div>
+
+      {resetTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-password-title"
+        >
+          <form
+            onSubmit={submitResetPassword}
+            className="w-full max-w-md space-y-4 rounded-panel border border-line bg-surface p-6 shadow-xl"
+          >
+            <div className="border-b border-line pb-3">
+              <span className="text-xs font-semibold uppercase text-status-cancelled">
+                Reset Sandi Akun
+              </span>
+              <h3 id="reset-password-title" className="mt-0.5 text-lg font-bold text-foreground">
+                {resetTarget.email}
+              </h3>
+              <p className="mt-1 text-xs text-muted">
+                Akun ini akan diminta memperbarui sandi saat login berikutnya.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="reset-password-input" className="mb-1.5 block text-xs font-semibold text-muted">
+                Sandi Baru (minimal 8 karakter)
+              </label>
+              <input
+                id="reset-password-input"
+                type="text"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+                autoComplete="off"
+                className="w-full rounded-control border border-line bg-background px-3 py-2 font-mono text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+              />
+            </div>
+
+            {error && <p className="text-xs font-semibold text-status-cancelled">{error}</p>}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="rounded-control border border-line px-3 py-2 text-xs font-semibold text-foreground"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={busyId !== null}
+                className="rounded-control bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 disabled:opacity-50"
+              >
+                {busyId ? "Menyimpan..." : "Simpan Sandi Baru"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

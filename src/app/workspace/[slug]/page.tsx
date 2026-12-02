@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { syncWorkspaceSubscriptions } from "@/lib/subscription";
 import { WorkspaceDetailClient } from "@/components/workspace/WorkspaceDetailClient";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
 
@@ -19,6 +21,7 @@ interface WorkspacePageProps {
 
 export default async function WorkspacePage(props: WorkspacePageProps) {
   await connection();
+  await syncWorkspaceSubscriptions();
   const [{ slug }, query, user] = await Promise.all([
     props.params,
     props.searchParams,
@@ -59,7 +62,42 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
     },
   });
 
-  if (!ws || !ws.isActive || ws.rooms.length === 0) notFound();
+  if (!ws || !ws.isActive || ws.approvalStatus !== "APPROVED" || ws.rooms.length === 0) {
+    notFound();
+  }
+
+  if (!["ACTIVE", "EXPIRING_SOON"].includes(ws.subscriptionStatus)) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col">
+        <PublicNavbar activePath="/workspace" user={user} />
+        <main className="flex-1 max-w-2xl mx-auto px-4 py-16 flex items-center justify-center">
+          <div className="w-full p-8 rounded-panel border border-line bg-surface text-center space-y-4">
+            <span className="inline-block px-3 py-1 rounded-control text-xs font-semibold bg-status-cancelled/10 text-status-cancelled border border-status-cancelled/25">
+              Mitra Sedang Ditangguhkan
+            </span>
+            <h1 className="text-2xl font-bold text-foreground">{ws.name}</h1>
+            <p className="text-sm text-muted leading-relaxed">
+              Halaman penyewaan workspace ini sedang ditangguhkan sementara karena masa langganan kemitraan telah berakhir. Pengelola dapat mengaktifkan kembali melalui Panel Mitra.
+            </p>
+            <div className="pt-2 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/"
+                className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+              >
+                Kembali ke Katalog Workspace
+              </Link>
+              <Link
+                href="/kalender"
+                className="px-4 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-foreground text-xs font-semibold transition-colors"
+              >
+                Lihat Workspace Lain
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const bookings = await prisma.booking.findMany({
     where: {

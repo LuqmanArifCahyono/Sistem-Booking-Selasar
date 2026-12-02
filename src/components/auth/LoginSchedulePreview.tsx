@@ -1,4 +1,4 @@
-// [FRONTEND CHANGE START: Pratinjau Ketersediaan & Jadwal Selasar Sebelum Login]
+// [FRONTEND CHANGE START: Pratinjau Ketersediaan Workspace Sebelum Login]
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
@@ -128,7 +128,7 @@ export function LoginSchedulePreview() {
 
   const hasAgendas = occupiedAgendas.length > 0;
 
-  // Rentang jam operasional selasar kampus: 08:00 (480 menit) s.d. 21:00 (1260 menit) = 780 menit total
+  // Rentang jam operasional workspace: 08:00 (480 menit) s.d. 21:00 (1260 menit) = 780 menit total
   const DAY_START_MIN = 8 * 60; // 480
   const DAY_END_MIN = 21 * 60; // 1260
   const TOTAL_DAY_MIN = DAY_END_MIN - DAY_START_MIN; // 780
@@ -267,7 +267,7 @@ export function LoginSchedulePreview() {
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-foreground">
-                  Pratinjau Ketersediaan Selasar
+                  Pratinjau Ketersediaan Workspace
                 </h2>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="relative flex h-2 w-2">
@@ -279,7 +279,7 @@ export function LoginSchedulePreview() {
                       ? `Sinkronisasi database · ${freeSlots.length} slot kosong & ${occupiedAgendas.length} agenda terisi ${
                           isHariIni ? "hari ini" : isBesok ? "besok" : ""
                         }`
-                      : `Sinkronisasi database · Selasar 100% bebas sepanjang hari`}
+                      : `Sinkronisasi database · Semua ruangan bebas sepanjang hari`}
                   </p>
                 </div>
               </div>
@@ -386,7 +386,7 @@ export function LoginSchedulePreview() {
               {hasAgendas ? `${occupiedAgendas.length} Kegiatan` : "0 Kegiatan"}
             </span>
             <span className="text-xs text-muted mt-0.5 truncate">
-              {hasAgendas ? "Terjadwal di selasar" : "Selasar kosong"}
+              {hasAgendas ? "Sudah terjadwal" : "Semua slot kosong"}
             </span>
           </div>
 
@@ -453,7 +453,7 @@ export function LoginSchedulePreview() {
                     </div>
 
                     <p className="text-xs text-foreground/80 truncate">
-                      Waktu Bebas Selasar • {slot.durationLabel} ({slot.subtext})
+                      Waktu Bebas • {slot.durationLabel} ({slot.subtext})
                     </p>
                   </div>
 
@@ -582,11 +582,11 @@ export function LoginSchedulePreview() {
       {/* Footer Branding Line */}
       <div className="pt-2 text-xs text-muted border-t border-line flex items-center justify-between">
         <p>
-          <span className="font-semibold text-foreground">CampusSpace</span> • Marketplace Ruang Kerja & Venue Surabaya
+          <span className="font-semibold text-foreground">VeteranSpace</span> • Marketplace Ruang Kerja & Venue Surabaya
         </p>
         <span className="text-muted/70">v2.0 Marketplace</span>
       </div>
     </div>
   );
 }
-// [FRONTEND CHANGE END: Pratinjau Ketersediaan & Jadwal Selasar Sebelum Login]
+// [FRONTEND CHANGE END: Pratinjau Ketersediaan Workspace Sebelum Login]

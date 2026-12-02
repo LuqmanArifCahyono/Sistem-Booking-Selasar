@@ -1,13 +1,12 @@
 import { prisma } from "@/lib/db";
 import { ok, toErrorResponse } from "@/lib/http";
+import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 
 export async function GET() {
   try {
+    await syncWorkspaceSubscriptions();
     const workspaces = await prisma.organization.findMany({
-      where: {
-        isActive: true,
-        rooms: { some: { isActive: true } },
-      },
+      where: PUBLIC_ACTIVE_ORG_WHERE,
       include: {
         rooms: {
           where: { isActive: true },

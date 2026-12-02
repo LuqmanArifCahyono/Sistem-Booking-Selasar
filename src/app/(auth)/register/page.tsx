@@ -9,8 +9,8 @@ import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
-  title: "Daftar Akun Penyewa — CampusSpace",
-  description: "Pendaftaran akun penyewa untuk memesan ruangan workspace di CampusSpace",
+  title: "Daftar Akun Penyewa — VeteranSpace",
+  description: "Pendaftaran akun penyewa untuk memesan ruangan workspace di VeteranSpace",
 };
 
 export const instant = false;
@@ -29,14 +29,14 @@ export default async function RegisterPage() {
               <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                 <Image
                   src="/hanni.jpg"
-                  alt="Logo CampusSpace"
+                  alt="Logo VeteranSpace"
                   fill
                   className="object-cover"
                   priority
                 />
               </div>
               <span className="text-xl font-bold tracking-tight text-foreground">
-                CampusSpace
+                VeteranSpace
               </span>
             </Link>
             <p className="mt-1 text-xs font-medium text-muted tracking-wide">

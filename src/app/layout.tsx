@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SplashScreen } from "@/components/ui/SplashScreen";
+import { AuthModalProvider } from "@/components/auth/AuthModalProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CampusSpace — Sewa Workspace & Venue Kampus Surabaya",
+  title: "VeteranSpace — Sewa Workspace & Venue Surabaya",
   description:
     "Platform marketplace booking ruang kerja, focus pod, meeting room, dan studio kreatif di Surabaya dengan ketersediaan real-time.",
   icons: {
@@ -52,7 +53,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-200">
         <SplashScreen />
-        {children}
+        <AuthModalProvider>{children}</AuthModalProvider>
       </body>
     </html>
   );

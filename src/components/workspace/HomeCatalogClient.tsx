@@ -1,0 +1,316 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+
+export interface HomeWorkspaceCardData {
+  id: string;
+  name: string;
+  shortName: string;
+  slug: string;
+  faculty: string;
+  description: string | null;
+  address: string | null;
+  city: string;
+  rating: number;
+  imageUrl: string | null;
+  sessions: number;
+  rooms: Array<{
+    id: string;
+    name: string;
+    pricePerHour: number;
+    type: string;
+    capacity: number;
+  }>;
+  facilities: Array<{
+    id: string;
+    name: string;
+    price: number;
+  }>;
+}
+
+const CATEGORY_FILTERS = [
+  { id: "ALL", label: "Semua Kategori" },
+  { id: "STUDY_CAFE", label: "Study Cafe" },
+  { id: "COWORKING", label: "Coworking" },
+  { id: "CREATIVE_HUB", label: "Creative Hub" },
+  { id: "EXECUTIVE_LOUNGE", label: "Executive Lounge" },
+];
+
+function formatCurrency(amount: number) {
+  return `Rp ${amount.toLocaleString("id-ID")}`;
+}
+
+export function HomeCatalogClient({
+  workspaces,
+}: {
+  workspaces: HomeWorkspaceCardData[];
+}) {
+  const [query, setQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return workspaces.filter((ws) => {
+      if (selectedCategory !== "ALL" && ws.faculty !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+
+      const haystack = [
+        ws.name,
+        ws.shortName,
+        ws.address ?? "",
+        ws.city,
+        ws.description ?? "",
+        ws.faculty.replace(/_/g, " "),
+        ...ws.rooms.map((r) => `${r.name} ${r.type} ${r.capacity} org`),
+        ...ws.facilities.map((f) => f.name),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(q);
+    });
+  }, [workspaces, query, selectedCategory]);
+
+  const isUnfiltered = !query.trim() && selectedCategory === "ALL";
+  const featuredTwo = isUnfiltered ? filtered.slice(0, 2) : [];
+  const remaining = isUnfiltered ? filtered.slice(2) : filtered;
+
+  const renderWorkspaceCard = (
+    ws: HomeWorkspaceCardData,
+    featured: boolean,
+    rankIndex: number,
+  ) => {
+    const prices = ws.rooms.map((r) => r.pricePerHour);
+    const minPrice = prices.length ? Math.min(...prices) : 0;
+    const maxPrice = prices.length ? Math.max(...prices) : 0;
+
+    return (
+      <article
+        key={ws.id}
+        className="group rounded-panel border border-line bg-surface overflow-hidden flex flex-col transition-colors hover:border-amber-500/50"
+      >
+        <div
+          className={`relative w-full overflow-hidden bg-surface-muted ${
+            featured ? "h-56 sm:h-64" : "h-48"
+          }`}
+        >
+          {ws.imageUrl ? (
+            <img
+              src={ws.imageUrl}
+              alt={ws.name}
+              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-muted font-semibold text-sm">
+              {ws.shortName}
+            </div>
+          )}
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/10 pointer-events-none" />
+
+          {rankIndex === 0 && ws.sessions > 0 && isUnfiltered && (
+            <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 text-xs font-bold tracking-tight">
+              #1 Terpopuler
+            </div>
+          )}
+
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-black/75 border border-white/15 text-xs font-semibold text-amber-300 flex items-center gap-1 tabular-nums">
+            <svg
+              aria-hidden="true"
+              className="w-3.5 h-3.5 text-amber-400 fill-amber-400"
+              viewBox="0 0 20 20"
+            >
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+            <span>{ws.rating.toFixed(1)}</span>
+          </div>
+
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs text-white">
+            <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 font-semibold uppercase tracking-wider text-[11px]">
+              {ws.faculty.replace(/_/g, " ")}
+            </span>
+            <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 font-medium tabular-nums">
+              {ws.rooms.length} ruangan
+            </span>
+          </div>
+        </div>
+
+        <div className="p-5 sm:p-6 flex-1 flex flex-col">
+          <div className="flex-1">
+            <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
+              {ws.name}
+            </h3>
+
+            <p className="text-xs text-muted mt-1.5 flex items-center gap-1.5">
+              <svg
+                aria-hidden="true"
+                className="w-3.5 h-3.5 shrink-0 text-muted"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
+                />
+              </svg>
+              <span className="truncate">
+                {ws.address || "Area Surabaya"}, {ws.city}
+              </span>
+            </p>
+
+            <p className="text-sm text-muted mt-3 line-clamp-2 leading-relaxed">
+              {ws.description}
+            </p>
+
+            <div className="mt-4 pt-3.5 border-t border-line flex flex-wrap gap-1.5">
+              {ws.rooms.map((r) => (
+                <span
+                  key={r.id}
+                  className="px-2.5 py-1 rounded-control text-xs bg-surface-muted text-foreground/90 border border-line tabular-nums"
+                >
+                  {r.name} ({r.capacity} org)
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-line flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-medium text-muted block">Tarif per jam</span>
+              <span className="text-sm sm:text-base font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                {minPrice === maxPrice
+                  ? `${formatCurrency(minPrice)}/jam`
+                  : `${formatCurrency(minPrice)} – ${formatCurrency(maxPrice)}`}
+              </span>
+            </div>
+
+            <Link
+              href={`/workspace/${ws.slug}`}
+              className="inline-flex min-h-11 items-center justify-center px-4 py-2 text-xs sm:text-sm font-semibold rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors whitespace-nowrap active:scale-[0.99]"
+            >
+              Lihat Ruangan
+            </Link>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Bar Pencarian & Filter Kategori */}
+      <div className="p-4 sm:p-5 rounded-panel border border-line bg-surface space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="relative flex-1">
+            <svg
+              aria-hidden="true"
+              className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
+            </svg>
+            <input
+              type="search"
+              aria-label="Cari workspace, ruangan, area Surabaya, atau menu"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari nama tempat, lokasi (mis. Tunjungan, Sukolilo), tipe ruangan, atau menu..."
+              className="w-full pl-10 pr-10 py-2.5 rounded-control border border-line bg-background text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Hapus kata kunci pencarian"
+                onClick={() => setQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          <span className="text-xs font-medium text-muted tabular-nums shrink-0">
+            Menampilkan <strong className="text-foreground">{filtered.length}</strong> dari{" "}
+            {workspaces.length} mitra aktif
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {CATEGORY_FILTERS.map((cat) => {
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? "bg-amber-500 text-slate-950"
+                    : "border border-line bg-background text-muted hover:text-foreground hover:bg-surface-muted"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Hasil Katalog */}
+      {filtered.length === 0 ? (
+        <div className="p-12 rounded-panel border border-line bg-surface text-center space-y-3">
+          <p className="text-base font-semibold text-foreground">
+            Tidak ada workspace yang cocok dengan pencarian Anda.
+          </p>
+          <p className="text-sm text-muted">
+            Coba ubah kata kunci atau pilih &quot;Semua Kategori&quot; untuk melihat seluruh mitra aktif VeteranSpace.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setSelectedCategory("ALL");
+            }}
+            className="inline-flex min-h-10 items-center px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Tampilkan Semua Workspace
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6 sm:space-y-8">
+          {featuredTwo.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+              {featuredTwo.map((ws, idx) => renderWorkspaceCard(ws, true, idx))}
+            </div>
+          )}
+
+          {remaining.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+              {remaining.map((ws, idx) =>
+                renderWorkspaceCard(ws, false, isUnfiltered ? idx + 2 : idx),
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

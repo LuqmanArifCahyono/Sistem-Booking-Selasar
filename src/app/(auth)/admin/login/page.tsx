@@ -9,8 +9,8 @@ import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
-  title: "Portal Pengelola Mitra — CampusSpace",
-  description: "Portal masuk eksklusif pengelola mitra workspace & super admin",
+  title: "Portal Pengelola Mitra — VeteranSpace",
+  description: "Portal masuk eksklusif pengelola mitra workspace & super admin VeteranSpace",
 };
 
 export const instant = false;
@@ -31,7 +31,7 @@ export default async function AdminLoginPage() {
             <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-line shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
                 src="/hanni.jpg"
-                alt="Logo CampusSpace"
+                alt="Logo VeteranSpace"
                 fill
                 className="object-cover"
                 priority
@@ -40,7 +40,7 @@ export default async function AdminLoginPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-bold tracking-tight text-foreground">
-                  CampusSpace
+                  VeteranSpace
                 </span>
                 <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                   Portal Mitra

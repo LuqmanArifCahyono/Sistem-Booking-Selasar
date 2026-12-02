@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/db";
 import { ok, fail, toErrorResponse } from "@/lib/http";
+import { syncWorkspaceSubscriptions } from "@/lib/subscription";
 
 export async function GET(
   _request: Request,
   props: { params: Promise<{ slug: string }> },
 ) {
   try {
+    await syncWorkspaceSubscriptions();
     const { slug } = await props.params;
 
     const ws = await prisma.organization.findUnique({
@@ -41,7 +43,14 @@ export async function GET(
       },
     });
 
-    if (!ws) return fail("Workspace tidak ditemukan.", 404);
+    if (
+      !ws ||
+      !ws.isActive ||
+      ws.approvalStatus !== "APPROVED" ||
+      !["ACTIVE", "EXPIRING_SOON"].includes(ws.subscriptionStatus)
+    ) {
+      return fail("Workspace tidak ditemukan atau sedang ditangguhkan.", 404);
+    }
 
     const formatted = {
       id: ws.id,

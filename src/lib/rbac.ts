@@ -1,5 +1,5 @@
 /**
- * Aturan otorisasi SelasarSpace — satu tempat, tanpa ketergantungan framework.
+ * Aturan otorisasi VeteranSpace — satu tempat, tanpa ketergantungan framework.
  *
  * Semua keputusan "boleh atau tidak" HARUS lewat file ini, baik dari route
  * handler maupun dari server component. Tidak ada pemeriksaan izin yang

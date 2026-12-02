@@ -74,7 +74,7 @@ export function CampusWrappedClient({
         ? `${topRoom.workspaceName} · Kapasitas ${topRoom.capacity} org`
         : "Belum ada data ruangan",
       description:
-        "Ruangan dengan frekuensi pemesanan tertinggi di seluruh jaringan CampusSpace untuk kebutuhan fokus individu, diskusi, dan workshop.",
+        "Ruangan dengan frekuensi pemesanan tertinggi di seluruh jaringan VeteranSpace untuk kebutuhan fokus individu, diskusi, dan workshop.",
       ctaHref: topRoom ? `/workspace/${topRoom.workspaceSlug}` : "/#katalog",
       ctaLabel: "Pesan Ruangan Ini",
     },
@@ -103,7 +103,7 @@ export function CampusWrappedClient({
             Kilas Balik Data Nyata 2026
           </span>
           <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight mt-1">
-            CampusSpace Wrapped
+            VeteranSpace Wrapped
           </h1>
           <p className="text-sm text-muted mt-1.5 max-w-[65ch]">
             Rekap tempat, ruangan, dan layanan tambahan yang paling sering disewa berdasarkan transaksi terkonfirmasi di database.
@@ -119,7 +119,7 @@ export function CampusWrappedClient({
       </div>
 
       {/* Interactive Story Deck (3 Slides) */}
-      <section aria-label="Sorotan Interaktif CampusSpace Wrapped" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section aria-label="Sorotan Interaktif VeteranSpace Wrapped" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-8 rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col justify-between min-h-[300px]">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">

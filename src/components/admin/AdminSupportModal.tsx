@@ -42,7 +42,7 @@ export function AdminSupportModal({
 
           <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B] space-y-2">
             <span className="font-bold text-[#0F172B] dark:text-[#F8FAFC] block text-sm">
-              Layanan Terpadu Fasilitas Selasar
+              Layanan Terpadu Fasilitas Workspace
             </span>
             <p className="text-[#314158] dark:text-[#CBD5E1]">
               WhatsApp Helpdesk: <strong className="text-[#2563EB] dark:text-[#93C5FD]">0812-8890-2026</strong>

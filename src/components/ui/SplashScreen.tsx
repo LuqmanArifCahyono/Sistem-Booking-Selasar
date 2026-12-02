@@ -28,7 +28,7 @@ export function SplashScreen() {
   return (
     <div
       role="status"
-      aria-label="Memuat CampusSpace"
+      aria-label="Memuat VeteranSpace"
       onClick={() => setPhase("done")}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-background px-6 select-none transition-all duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] ${
         phase === "exiting"
@@ -42,7 +42,7 @@ export function SplashScreen() {
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-amber-500/50 bg-surface shadow-lg">
             <Image
               src="/hanni.jpg"
-              alt="Logo CampusSpace"
+              alt="Logo VeteranSpace"
               fill
               className="object-cover"
               priority
@@ -55,11 +55,11 @@ export function SplashScreen() {
           </div>
         </div>
 
-        {/* Animasi Tipografi CampusSpace */}
+        {/* Animasi Tipografi VeteranSpace */}
         <div className="text-center space-y-1.5">
           <div className="overflow-hidden py-1">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight animate-splash-word">
-              <span className="text-foreground">Campus</span>
+              <span className="text-foreground">Veteran</span>
               <span className="text-amber-600 dark:text-amber-400">Space</span>
             </p>
           </div>

@@ -21,7 +21,11 @@ export async function getAdminTimeline(
 ): Promise<AdminTimelineData> {
   const room = roomId
     ? await prisma.room.findUnique({ where: { id: roomId } })
-    : await prisma.room.findFirst({ where: { isActive: true } });
+    : // Jangan pernah jatuh ke ruangan yatim (organizationId null) seperti data legacy.
+      await prisma.room.findFirst({
+        where: { isActive: true, organization: { isActive: true } },
+        orderBy: { createdAt: "desc" },
+      });
 
   const activeRoom = room ?? {
     id: "default-room",
@@ -49,9 +53,14 @@ export async function getAdminTimeline(
 
   // 2. Ambil seluruh slot yang dikunci pada tanggal ini
   const locks = await prisma.slotLock.findMany({
-    where: { date: dateISO },
+    where: {
+      date: dateISO,
+      // Kunci baru selalu per ruangan; kunci lama (roomId null) tetap dihormati.
+      ...(room ? { OR: [{ roomId: room.id }, { roomId: null }] } : {}),
+    },
     include: {
       lockedBy: { select: { id: true, name: true } },
+      room: { select: { id: true, name: true } },
     },
     orderBy: { startTime: "asc" },
   });
@@ -73,7 +82,7 @@ export async function getAdminTimeline(
       organizationName: b.organization.name,
       personInCharge: b.pjName,
       contactPJ: b.pjContact,
-      purpose: b.purpose ?? "Kegiatan organisasi di area selasar kampus.",
+      purpose: b.purpose ?? "Kegiatan di workspace.",
       date: dateDMY,
       isManual: b.source === "SUPER_ADMIN" || b.source === "ADMIN",
     };
@@ -86,11 +95,11 @@ export async function getAdminTimeline(
     rawTime: `${l.startTime} - ${l.endTime}`,
     status: "dikunci",
     eventName: l.reason ? `Slot Dikunci (${l.reason})` : "Slot Dikunci oleh Pengelola",
-    organizationId: "",
-    organizationName: "Pengelola Selasar",
+    organizationId: l.roomId ?? "",
+    organizationName: l.room?.name ?? "Pengelola",
     personInCharge: l.lockedBy?.name || "Pengelola",
     contactPJ: "-",
-    purpose: l.reason ?? "Penutupan sementara area selasar oleh pengelola kampus.",
+    purpose: l.reason ?? "Penutupan sementara oleh pengelola workspace.",
     date: dateDMY,
   }));
 
@@ -181,17 +190,25 @@ export async function getAdminTimeline(
   const monthIdx = Number(monthStr) - 1;
   const monthLabel = `${MONTH_NAMES_ID[monthIdx] || ""} ${yearStr}`;
 
+  // Statistik WAJIB diskopkan ke workspace ini saja — sebelumnya menghitung
+  // seluruh platform sehingga mitra melihat angka mitra lain.
+  const scope = room?.organizationId
+    ? { organizationId: room.organizationId }
+    : { roomId: activeRoom.id };
+
   const [cancelledCount, totalMonthBookings] = await Promise.all([
     prisma.booking.count({
       where: {
         date: { startsWith: monthPrefix },
         status: "DIBATALKAN",
+        ...scope,
       },
     }),
     prisma.booking.count({
       where: {
         date: { startsWith: monthPrefix },
         deletedAt: null,
+        ...scope,
       },
     }),
   ]);

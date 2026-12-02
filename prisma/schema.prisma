@@ -70,10 +70,18 @@ model Organization {
   colorHex String  @default("#2563EB")
   isActive Boolean @default(true)
 
-  // Skema Monetisasi SaaS: Biaya langganan bulanan mitra ke platform (Rp 250.000/bln)
-  subscriptionFee    Decimal   @default(250000)
-  subscriptionStatus String    @default("ACTIVE") // ACTIVE | DUE | SUSPENDED
-  subscriptionPaidAt DateTime?
+  // Persetujuan Mitra Baru & Skema Monetisasi SaaS (Rate Card VeteranSpace)
+  approvalStatus       String    @default("APPROVED") // PENDING | APPROVED | REJECTED
+  approvedAt           DateTime?
+  subscriptionPlan     String    @default("1_MONTH") // 1_MONTH | 3_MONTHS | 6_MONTHS | 12_MONTHS
+  subscriptionFee      Decimal   @default(250000)
+  subscriptionStatus   String    @default("ACTIVE") // PENDING_APPROVAL | ACTIVE | EXPIRING_SOON | SUSPENDED | TERMINATION_REQUESTED | PENDING_DELETION
+  subscriptionPaidAt   DateTime?
+  subscriptionExpiresAt DateTime?
+  suspendedAt          DateTime?
+  contractTerminatedAt DateTime?
+  deletionStatus       String    @default("NONE") // NONE | CONTRACT_TERMINATED | AUTO_EXPIRED_30D
+  deletionRequestedAt  DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -114,7 +122,8 @@ model Room {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  bookings Booking[]
+  bookings  Booking[]
+  slotLocks SlotLock[]
 
   @@index([organizationId])
   @@index([slug])
@@ -238,12 +247,17 @@ model SlotLock {
   endTime   String // HH:mm
   reason    String?
 
+  // Kunci terikat ke satu ruangan. Null hanya untuk data lama (kunci global warisan).
+  roomId String?
+  room   Room?   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
   lockedById String
   lockedBy   User   @relation(fields: [lockedById], references: [id])
 
   createdAt DateTime @default(now())
 
   @@index([date])
+  @@index([roomId, date])
   @@map("slotlock")
 }
 

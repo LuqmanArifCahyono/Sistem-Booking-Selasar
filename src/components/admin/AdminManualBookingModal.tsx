@@ -289,7 +289,7 @@ export function AdminManualBookingModal({
               rows={2}
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              placeholder="Kegiatan organisasi di area selasar kampus..."
+              placeholder="Kegiatan di workspace..."
               className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>

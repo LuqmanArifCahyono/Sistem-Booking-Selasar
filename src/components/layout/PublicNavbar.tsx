@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { AuthTriggerButton } from "@/components/auth/AuthTriggerButton";
 import { homePathForRole } from "@/lib/roles";
 import type { Role } from "@/types/domain";
 
 interface PublicNavbarProps {
-  activePath?: "/" | "/kalender" | "/wrapped" | "/workspace" | "/profile" | "/dashboard";
+  activePath?: "/" | "/kalender" | "/wrapped" | "/workspace" | "/profile" | "/dashboard" | "/mitra";
   user?: {
     id: string;
     name: string;
@@ -23,7 +24,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-line shrink-0">
             <Image
               src="/hanni.jpg"
-              alt="Logo CampusSpace"
+              alt="Logo VeteranSpace"
               fill
               className="object-cover"
               priority
@@ -32,14 +33,14 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           <div className="leading-tight">
             <div className="flex items-center gap-2">
               <span className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                CampusSpace
+                VeteranSpace
               </span>
               <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                 Surabaya
               </span>
             </div>
             <p className="text-xs text-muted hidden sm:block">
-              Marketplace Workspace & Venue
+              Marketplace Workspace &amp; Venue
             </p>
           </div>
         </Link>
@@ -67,7 +68,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                 : "text-muted hover:text-foreground hover:bg-surface-muted/60"
             }`}
           >
-            Campus Wrapped
+            Veteran Wrapped
           </Link>
           <Link
             href="/kalender"
@@ -78,6 +79,16 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
             }`}
           >
             Kalender Ketersediaan
+          </Link>
+          <Link
+            href="/mitra/daftar"
+            className={`px-3 py-2 rounded-control transition-colors ${
+              activePath === "/mitra"
+                ? "text-foreground font-semibold bg-surface-muted"
+                : "text-muted hover:text-foreground hover:bg-surface-muted/60"
+            }`}
+          >
+            Gabung Mitra
           </Link>
         </nav>
 
@@ -125,20 +136,12 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
               )}
             </Link>
           ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="inline-flex min-h-11 items-center px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground hover:bg-surface-muted rounded-control border border-line bg-surface transition-colors whitespace-nowrap"
-              >
-                Masuk
-              </Link>
-              <Link
-                href="/admin/login"
-                className="hidden sm:inline-flex min-h-11 items-center px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors whitespace-nowrap active:scale-[0.99]"
-              >
-                Portal Mitra
-              </Link>
-            </div>
+            <AuthTriggerButton
+              tab="login"
+              className="inline-flex min-h-11 items-center px-4 py-2 text-xs sm:text-sm font-semibold rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors whitespace-nowrap active:scale-[0.99] cursor-pointer"
+            >
+              Masuk
+            </AuthTriggerButton>
           )}
         </div>
       </div>

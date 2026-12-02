@@ -118,7 +118,7 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
       </div>
 
       <h1 className="text-2xl font-bold tracking-tight text-foreground">
-        {isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke CampusSpace"}
+        {isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke VeteranSpace"}
       </h1>
       <p className="mt-2 text-sm text-muted leading-relaxed">
         {isAdmin
@@ -307,7 +307,7 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
               Memverifikasi kredensial...
             </span>
           ) : (
-            isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke CampusSpace"
+            isAdmin ? "Masuk ke Panel Pengelola" : "Masuk ke VeteranSpace"
           )}
         </button>
       </form>

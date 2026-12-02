@@ -14,7 +14,7 @@ interface CreateAdminFormProps {
 }
 
 const POSITIONS = [
-  { value: "KETUA", label: "Ketua Himpunan", prefix: "kahim" },
+  { value: "KETUA", label: "Manajer", prefix: "kahim" },
   { value: "SEKRETARIS", label: "Sekretaris", prefix: "sekre" },
   { value: "BENDAHARA", label: "Bendahara", prefix: "bendahara" },
 ] as const;

@@ -90,7 +90,7 @@ export function AdminSidebar({
               <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
                 src="/hanni.jpg"
-                alt="Logo CampusSpace"
+                alt="Logo VeteranSpace"
                 fill
                 className="object-cover"
               />
@@ -100,7 +100,7 @@ export function AdminSidebar({
                 href="/admin"
                 className="text-lg font-bold tracking-tight text-foreground hover:opacity-90 transition-opacity"
               >
-                CampusSpace
+                VeteranSpace
               </Link>
               <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-accent/10 text-accent border border-accent/25">
                 Panel Mitra
@@ -166,7 +166,7 @@ export function AdminSidebar({
               <svg className="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <span>Buka Kalender Selasar</span>
+              <span>Buka Kalender Ketersediaan</span>
             </div>
             <span className="text-xs text-muted font-bold">›</span>
           </Link>
@@ -342,7 +342,7 @@ export function AdminSidebar({
                   ? `${user.organizationName}`
                   : user?.role === "SUPER_ADMIN"
                   ? "Super Admin"
-                  : "Admin Himpunan"}
+                  : "Admin Mitra"}
               </span>
             </div>
           </div>

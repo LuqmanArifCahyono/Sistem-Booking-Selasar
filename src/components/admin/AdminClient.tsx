@@ -128,7 +128,7 @@ export function AdminClient({
           try { if (log.after) afterObj = JSON.parse(log.after); } catch {}
 
           const isBooking = log.action === "BOOKING_CREATE";
-          const title = (afterObj.title as string) || (beforeObj.title as string) || "Peminjaman Selasar";
+          const title = (afterObj.title as string) || (beforeObj.title as string) || "Pemesanan Ruangan";
           const rawDate = (afterObj.date as string) || (beforeObj.date as string) || log.createdAt.slice(0, 10);
           const start = (afterObj.startTime as string) || (beforeObj.startTime as string) || "08:00";
           const end = (afterObj.endTime as string) || (beforeObj.endTime as string) || "10:00";
@@ -386,7 +386,7 @@ export function AdminClient({
                 Monitoring & Kelola Mitra Workspace
               </h2>
               <p className="text-xs text-[#62748E] dark:text-[#94A3B8] mt-1 max-w-md mx-auto">
-                Tersedia {organizations.length} mitra workspace aktif terdaftar di platform CampusSpace.
+                Tersedia {organizations.length} mitra workspace aktif terdaftar di platform VeteranSpace.
               </p>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
                 {organizations.map((org) => (

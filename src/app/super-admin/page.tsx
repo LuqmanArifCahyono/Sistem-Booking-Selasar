@@ -7,12 +7,22 @@ import { getSessionUser } from "@/lib/session";
 import { AccountTable, type AccountRowData } from "@/components/superadmin/AccountTable";
 import { CreateAdminForm } from "@/components/superadmin/CreateAdminForm";
 import { SuperAdminWrappedFinancials } from "@/components/superadmin/SuperAdminWrappedFinancials";
+import {
+  SuperAdminPartnersPanel,
+  type SuperAdminPartnerRow,
+} from "@/components/superadmin/SuperAdminPartnersPanel";
+import { RevenueReportSection } from "@/components/analytics/RevenueReportSection";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { DefaultPasswordBanner } from "@/components/auth/DefaultPasswordBanner";
+import {
+  computeDaysExpired,
+  computeDaysRemaining,
+  syncWorkspaceSubscriptions,
+} from "@/lib/subscription";
 
 export const metadata: Metadata = {
-  title: "Panel Super Admin — CampusSpace",
+  title: "Panel Super Admin — VeteranSpace",
 };
 
 export const instant = false;
@@ -31,6 +41,15 @@ const ACTION_TEXT: Record<string, string> = {
   USER_DEACTIVATE: "Menonaktifkan akun",
   USER_REGISTER: "Pendaftaran mahasiswa",
   USER_CHANGE_PASSWORD: "Mengganti sandi",
+  PARTNER_REGISTER: "Pengajuan mitra baru",
+  PARTNER_APPROVED: "Menyetujui mitra baru",
+  PARTNER_REJECTED: "Menolak pengajuan mitra",
+  PARTNER_SUBSCRIPTION_RENEW: "Perpanjangan paket mitra",
+  PARTNER_SUBSCRIPTION_EXTEND: "SuperAdmin perpanjang paket",
+  PARTNER_SUSPENDED: "Menangguhkan mitra",
+  PARTNER_CONTRACT_TERMINATED: "Mitra memutus kontrak",
+  PARTNER_DELETION_CANCELLED: "Memulihkan kontrak mitra",
+  PARTNER_DELETED_PERMANENT: "Menghapus mitra permanen",
 };
 
 function formatDateTime(value: Date): string {
@@ -41,6 +60,7 @@ function formatDateTime(value: Date): string {
 
 export default async function SuperAdminPage() {
   await connection();
+  await syncWorkspaceSubscriptions();
   const user = await getSessionUser();
 
   const [accounts, organizations, activeBookings, totalBookings, mustChange, auditLogs, allWorkspaces, allBookings] =
@@ -60,13 +80,13 @@ export default async function SuperAdminPage() {
         orderBy: [{ role: "asc" }, { email: "asc" }],
       }),
       prisma.organization.findMany({
-        where: { isActive: true, rooms: { some: { isActive: true } } },
+        where: { isActive: true, approvalStatus: "APPROVED", rooms: { some: { isActive: true } } },
         select: { id: true, shortName: true, faculty: true },
         orderBy: [{ faculty: "asc" }, { name: "asc" }],
       }),
       prisma.booking.count({ where: { deletedAt: null, status: "DIJADWALKAN" } }),
       prisma.booking.count({ where: { deletedAt: null } }),
-      prisma.user.count({ where: { mustChangePassword: true } }),
+      prisma.user.count({ where: { mustChangePassword: true, isActive: true } }),
       prisma.auditLog.findMany({
         take: 15,
         orderBy: { createdAt: "desc" },
@@ -79,11 +99,22 @@ export default async function SuperAdminPage() {
         },
       }),
       prisma.organization.findMany({
-        where: { isActive: true, rooms: { some: { isActive: true } } },
+        where: {
+          // Sembunyikan organisasi legacy (nonaktif) dari kontrol rate card,
+          // tetapi pengajuan mitra baru (PENDING) tetap tampil untuk disetujui.
+          approvalStatus: { in: ["PENDING", "APPROVED"] },
+          OR: [{ approvalStatus: "PENDING" }, { isActive: true }],
+        },
         include: {
+          rooms: { where: { isActive: true }, select: { id: true } },
+          users: {
+            where: { role: "ADMIN" },
+            select: { name: true, email: true },
+            take: 1,
+          },
           bookings: { where: { deletedAt: null } },
         },
-        orderBy: [{ rating: "desc" }, { name: "asc" }],
+        orderBy: [{ approvalStatus: "desc" }, { rating: "desc" }, { name: "asc" }],
       }),
       prisma.booking.findMany({
         where: { deletedAt: null },
@@ -97,17 +128,39 @@ export default async function SuperAdminPage() {
   let totalGrossTurnover = 0;
   let totalPlatformCommission = 0;
   let totalProductiveHours = 0;
+  const wsCounter = new Map<string, number>();
+  const roomCounter = new Map<string, number>();
 
   allBookings.forEach((b) => {
     totalGrossTurnover += Number(b.totalPrice);
     totalPlatformCommission += Number(b.platformFee) || Math.round(Number(b.totalPrice) * 0.1);
     totalProductiveHours += b.durationHours ?? 1;
+    wsCounter.set(b.organization.name, (wsCounter.get(b.organization.name) ?? 0) + 1);
+    const roomKey = `${b.room.name} (${b.organization.name})`;
+    roomCounter.set(roomKey, (roomCounter.get(roomKey) ?? 0) + 1);
   });
+
+  const topEntry = (counter: Map<string, number>): string =>
+    [...counter.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Belum ada data";
   totalProductiveHours = Math.round(totalProductiveHours * 100) / 100;
 
-  const totalMonthlySubscription = allWorkspaces.length * 250000;
+  // Hanya mitra yang benar-benar beroperasi (aktif + punya ruangan aktif).
+  // Organisasi legacy hasil migrasi (isActive=false, tanpa ruangan) tidak boleh
+  // ikut dihitung sebagai mitra berbayar.
+  const approvedWorkspaces = allWorkspaces.filter(
+    (w) =>
+      w.approvalStatus === "APPROVED" &&
+      w.isActive &&
+      w.rooms.length > 0 &&
+      // Samakan dengan katalog publik: mitra ditangguhkan tidak dihitung aktif.
+      (w.subscriptionStatus === "ACTIVE" || w.subscriptionStatus === "EXPIRING_SOON"),
+  );
+  const totalMonthlySubscription = approvedWorkspaces.reduce(
+    (sum, ws) => sum + (Number(ws.subscriptionFee) || 250000),
+    0,
+  );
 
-  const workspacesBreakdown = allWorkspaces.map((ws) => {
+  const workspacesBreakdown = approvedWorkspaces.map((ws) => {
     const wsGross = ws.bookings.reduce((sum, b) => sum + Number(b.totalPrice), 0);
     const wsCommission = Math.round(wsGross * 0.1);
     const wsNet = wsGross - wsCommission;
@@ -126,6 +179,27 @@ export default async function SuperAdminPage() {
     };
   });
 
+  const partnerRows: SuperAdminPartnerRow[] = allWorkspaces.map((ws) => ({
+    id: ws.id,
+    name: ws.name,
+    shortName: ws.shortName,
+    slug: ws.slug,
+    city: ws.city || "Surabaya",
+    address: ws.address,
+    faculty: ws.faculty,
+    approvalStatus: ws.approvalStatus,
+    subscriptionPlan: ws.subscriptionPlan || "1_MONTH",
+    subscriptionFee: Number(ws.subscriptionFee) || 250000,
+    subscriptionStatus: ws.subscriptionStatus || "ACTIVE",
+    subscriptionExpiresAt: ws.subscriptionExpiresAt?.toISOString() ?? null,
+    daysRemaining: computeDaysRemaining(ws.subscriptionExpiresAt),
+    daysExpired: computeDaysExpired(ws.subscriptionExpiresAt),
+    deletionStatus: ws.deletionStatus || "NONE",
+    roomsCount: ws.rooms.length,
+    adminName: ws.users[0]?.name ?? null,
+    adminEmail: ws.users[0]?.email ?? null,
+  }));
+
   const rows: AccountRowData[] = accounts.map((account) => ({
     id: account.id,
     name: account.name,
@@ -140,7 +214,7 @@ export default async function SuperAdminPage() {
   const stats = [
     { label: "Jadwal Aktif", value: activeBookings, hint: "Sesi booking terkonfirmasi" },
     { label: "Total Transaksi", value: totalBookings, hint: "Seluruh riwayat jadwal tercatat" },
-    { label: "Workspace Mitra", value: organizations.length, hint: "Mitra aktif terdaftar" },
+    { label: "Workspace Mitra", value: approvedWorkspaces.length, hint: "Mitra aktif & beroperasi" },
     { label: "Password Default", value: mustChange, hint: `Dari total ${rows.length} akun terdaftar` },
   ];
 
@@ -153,7 +227,7 @@ export default async function SuperAdminPage() {
             <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
                 src="/hanni.jpg"
-                alt="Logo CampusSpace"
+                alt="Logo VeteranSpace"
                 fill
                 className="object-cover"
               />
@@ -211,14 +285,34 @@ export default async function SuperAdminPage() {
           ))}
         </section>
 
-        {/* FINANCIAL REPORT 10% COMMISSION + SPOTIFY WRAPPED ANALYTICS */}
+        {/* GRAFIK & UNDUH LAPORAN PENGHASILAN FLEKSIBEL (HARI/MINGGU/BULAN/TAHUN) */}
+        <RevenueReportSection
+          mode="superadmin"
+          entityName="Platform VeteranSpace"
+          bookings={allBookings.map((b) => ({
+            id: b.id,
+            title: b.title,
+            date: b.date,
+            roomName: b.room.name,
+            workspaceName: b.organization.name,
+            totalPrice: Number(b.totalPrice),
+            platformFee: Number(b.platformFee) || Math.round(Number(b.totalPrice) * 0.1),
+            vendorNet: Number(b.vendorNet) || Math.round(Number(b.totalPrice) * 0.9),
+            status: b.status,
+          }))}
+        />
+
+        {/* PERSETUJUAN MITRA BARU, PERINGATAN LANGGANAN & ANTREAN HAPUS */}
+        <SuperAdminPartnersPanel partners={partnerRows} />
+
+        {/* FINANCIAL REPORT 10% COMMISSION + WRAPPED ANALYTICS */}
         <SuperAdminWrappedFinancials
           totalPlatformCommission={totalPlatformCommission}
           totalMonthlySubscription={totalMonthlySubscription}
           totalGrossTurnover={totalGrossTurnover}
           totalProductiveHours={totalProductiveHours}
-          mostPopularWorkspace="NugasSpace Study & Work Lounge"
-          mostPopularRoom="Quiet Focus Pod (NugasSpace)"
+          mostPopularWorkspace={topEntry(wsCounter)}
+          mostPopularRoom={topEntry(roomCounter)}
           workspacesBreakdown={workspacesBreakdown}
         />
 

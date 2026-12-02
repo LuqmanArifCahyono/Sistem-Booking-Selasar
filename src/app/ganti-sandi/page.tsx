@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
-  title: "Ganti Sandi — CampusSpace",
+  title: "Ganti Sandi — VeteranSpace",
 };
 
 export const instant = false;
@@ -26,12 +26,12 @@ export default async function ChangePasswordPage() {
             <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
                 src="/hanni.jpg"
-                alt="Logo CampusSpace"
+                alt="Logo VeteranSpace"
                 fill
                 className="object-cover"
               />
             </div>
-            <span className="text-lg font-bold tracking-tight text-foreground">CampusSpace</span>
+            <span className="text-lg font-bold tracking-tight text-foreground">VeteranSpace</span>
           </div>
           <ThemeToggle />
         </header>

@@ -79,7 +79,7 @@ export function AdminSlotDetailModal({
             </div>
             <div>
               <h3 id="modal-slot-title" className="text-base font-bold text-[#0F172B] dark:text-[#F8FAFC]">
-                Detail Jadwal Selasar
+                Detail Jadwal Ruangan
               </h3>
               <p className="text-xs text-[#62748E] dark:text-[#94A3B8]">
                 Informasi lengkap slot dan peminjam ormawa
@@ -116,7 +116,7 @@ export function AdminSlotDetailModal({
                 Organisasi Penyelenggara
               </span>
               <span className="text-xs font-bold text-[#0F172B] dark:text-[#F8FAFC] mt-1 block">
-                {slot.organizationName || "Selasar Umum"}
+                {slot.organizationName || "Workspace"}
               </span>
             </div>
 
@@ -172,7 +172,7 @@ export function AdminSlotDetailModal({
               Keperluan Peminjaman
             </span>
             <p className="text-xs text-[#314158] dark:text-[#CBD5E1] leading-relaxed">
-              {slot.purpose || "Pemesanan ruang kerja/meeting melalui sistem CampusSpace."}
+              {slot.purpose || "Pemesanan ruang kerja/meeting melalui sistem VeteranSpace."}
             </p>
           </div>
 

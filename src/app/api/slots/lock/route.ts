@@ -3,22 +3,34 @@ import { recordAudit } from "@/lib/audit";
 import { canLockSlot, ForbiddenError } from "@/lib/rbac";
 import { slotLockSchema, rangesOverlap, validateTimeRange } from "@/lib/validators";
 import { ok, fail, toErrorResponse, readJson, requireActor } from "@/lib/http";
-import { resolveBookingStatus } from "@/lib/booking-status";
 
-/** Slot yang ditutup pengelola pada satu tanggal. */
+/**
+ * Slot yang ditutup pengelola.
+ *
+ * Kunci SELALU terikat ke satu ruangan (`roomId`). Kunci warisan tanpa `roomId`
+ * tetap dibaca sebagai kunci global agar data lama tidak hilang, tetapi semua
+ * kunci baru wajib menyebut ruangan.
+ */
+
+/** GET /api/slots/lock?date=YYYY-MM-DD&roomId=... */
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const date = searchParams.get("date");
+    const roomId = searchParams.get("roomId");
 
     const locks = await prisma.slotLock.findMany({
-      where: date ? { date } : {},
+      where: {
+        ...(date ? { date } : {}),
+        ...(roomId ? { OR: [{ roomId }, { roomId: null }] } : {}),
+      },
       select: {
         id: true,
         date: true,
         startTime: true,
         endTime: true,
         reason: true,
+        roomId: true,
         createdAt: true,
         lockedBy: { select: { id: true, name: true } },
       },
@@ -31,7 +43,7 @@ export async function GET(request: Request) {
   }
 }
 
-/** Tutup sebuah rentang waktu. Admin dan Super Admin saja. */
+/** POST — tutup satu rentang waktu pada satu ruangan. */
 export async function POST(request: Request) {
   try {
     const actor = await requireActor();
@@ -43,48 +55,57 @@ export async function POST(request: Request) {
       return fail(parsed.error.issues[0]?.message ?? "Data tidak valid.", 422);
     }
 
-    // Slot yang ditutup tidak boleh menabrak jadwal yang masih aktif.
-    const [sameDay, room] = await Promise.all([
+    const { roomId, date, startTime, endTime, reason } = parsed.data;
+
+    const room = await prisma.room.findUnique({
+      where: { id: roomId },
+      select: { id: true, name: true, openTime: true, closeTime: true, organizationId: true },
+    });
+    if (!room) return fail("Ruangan tidak ditemukan.", 404);
+    if (actor.role === "ADMIN" && room.organizationId !== actor.organizationId) {
+      return fail("Anda hanya boleh menutup slot pada ruangan milik workspace Anda.", 403);
+    }
+
+    const timeError = validateTimeRange(startTime, endTime, {
+      open: room.openTime,
+      close: room.closeTime,
+    });
+    if (timeError) return fail(timeError, 422);
+
+    const [sameRoomBookings, sameRoomLocks] = await Promise.all([
       prisma.booking.findMany({
-        where: { date: parsed.data.date, deletedAt: null, status: { not: "DIBATALKAN" } },
-        select: { id: true, title: true, date: true, startTime: true, endTime: true, status: true },
+        where: { date, roomId, deletedAt: null, status: { not: "DIBATALKAN" } },
+        select: { id: true, title: true, startTime: true, endTime: true },
       }),
-      prisma.room.findFirst({
-        where: { isActive: true },
-        select: { openTime: true, closeTime: true },
+      prisma.slotLock.findMany({
+        where: { date, OR: [{ roomId }, { roomId: null }] },
+        select: { id: true, startTime: true, endTime: true },
       }),
     ]);
 
-    if (room) {
-      const timeError = validateTimeRange(parsed.data.startTime, parsed.data.endTime, {
-        open: room.openTime,
-        close: room.closeTime,
-      });
-      if (timeError) return fail(timeError, 422);
-    }
-
-    const clash = sameDay.find(
-      (booking) =>
-        resolveBookingStatus(booking) !== "DIBATALKAN" &&
-        rangesOverlap(parsed.data, booking),
-    );
-
+    const clash = sameRoomBookings.find((b) => rangesOverlap(parsed.data, b));
     if (clash) {
       return fail(
-        `Tidak bisa menutup slot: masih ada jadwal "${clash.title}" (${clash.startTime}–${clash.endTime}). Batalkan jadwal itu lebih dulu.`,
+        `Tidak bisa menutup slot: masih ada jadwal "${clash.title}" (${clash.startTime}–${clash.endTime}) di ${room.name}. Batalkan jadwal itu lebih dulu.`,
         409,
       );
     }
 
+    const alreadyLocked = sameRoomLocks.find((l) => rangesOverlap(parsed.data, l));
+    if (alreadyLocked) {
+      return fail(`Slot ${startTime}–${endTime} di ${room.name} sudah dikunci sebelumnya.`, 409);
+    }
+
     const lock = await prisma.slotLock.create({
       data: {
-        date: parsed.data.date,
-        startTime: parsed.data.startTime,
-        endTime: parsed.data.endTime,
-        reason: parsed.data.reason?.trim() || null,
+        roomId,
+        date,
+        startTime,
+        endTime,
+        reason: reason?.trim() || null,
         lockedById: actor.id,
       },
-      select: { id: true, date: true, startTime: true, endTime: true, reason: true },
+      select: { id: true, roomId: true, date: true, startTime: true, endTime: true, reason: true },
     });
 
     await recordAudit({
@@ -102,21 +123,71 @@ export async function POST(request: Request) {
   }
 }
 
-/** Buka kembali slot. Pembuat kunci atau Super Admin. */
+/**
+ * DELETE — buka kembali slot.
+ * Menerima `?id=<lockId>` (disarankan) atau, untuk kompatibilitas klien lama,
+ * body `{ roomId, date, startTime, endTime }`.
+ */
 export async function DELETE(request: Request) {
   try {
     const actor = await requireActor();
     if (!canLockSlot(actor)) throw new ForbiddenError("Hanya pengelola yang boleh membuka slot.");
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
-    if (!id) return fail("Parameter id wajib diisi.", 422);
+    let id = searchParams.get("id");
 
-    const lock = await prisma.slotLock.findUnique({ where: { id } });
+    if (!id) {
+      const body = (await request.json().catch(() => null)) as
+        | { roomId?: string; date?: string; startTime?: string; endTime?: string }
+        | null;
+
+      if (body?.date && body?.startTime && body?.endTime) {
+        const found = await prisma.slotLock.findFirst({
+          where: {
+            date: body.date,
+            startTime: body.startTime,
+            endTime: body.endTime,
+            ...(body.roomId ? { OR: [{ roomId: body.roomId }, { roomId: null }] } : {}),
+          },
+          select: { id: true },
+        });
+        id = found?.id ?? null;
+      }
+    }
+
+    if (!id) {
+      return fail("Parameter id (atau roomId + date + startTime + endTime) wajib diisi.", 422);
+    }
+
+    const lock = await prisma.slotLock.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        date: true,
+        startTime: true,
+        endTime: true,
+        reason: true,
+        roomId: true,
+        lockedById: true,
+      },
+    });
     if (!lock) return fail("Kunci slot tidak ditemukan.", 404);
 
-    if (actor.role !== "SUPER_ADMIN" && lock.lockedById !== actor.id) {
-      throw new ForbiddenError("Slot ini ditutup oleh akun lain. Hanya pembuatnya atau Super Admin yang boleh membukanya.");
+    const room = lock.roomId
+      ? await prisma.room.findUnique({
+          where: { id: lock.roomId },
+          select: { organizationId: true },
+        })
+      : null;
+
+    const ownsRoom =
+      actor.role === "ADMIN" && !!room?.organizationId && room.organizationId === actor.organizationId;
+    const isCreator = lock.lockedById === actor.id;
+
+    if (actor.role !== "SUPER_ADMIN" && !isCreator && !ownsRoom) {
+      throw new ForbiddenError(
+        "Slot ini ditutup oleh akun lain. Hanya pembuatnya, pengelola ruangan, atau Super Admin yang boleh membukanya.",
+      );
     }
 
     await prisma.slotLock.delete({ where: { id } });

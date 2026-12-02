@@ -84,7 +84,7 @@ export function SuperAdminWrappedFinancials({
               Rp {totalMonthlySubscription.toLocaleString("id-ID")}
             </div>
             <p className="text-[11px] text-muted mt-1">
-              {workspacesBreakdown.length} Mitra × Rp 250.000 / bulan
+              {workspacesBreakdown.length} mitra aktif · akumulasi biaya lisensi
             </p>
           </div>
 
@@ -106,7 +106,7 @@ export function SuperAdminWrappedFinancials({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
           <div>
             <span className="inline-block px-2.5 py-0.5 rounded-control bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 text-xs font-semibold uppercase tracking-wider mb-2">
-              CampusSpace Wrapped 2026
+              VeteranSpace Wrapped 2026
             </span>
             <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               Analitik Penggunaan Workspace & Ruangan
@@ -148,7 +148,8 @@ export function SuperAdminWrappedFinancials({
               Jam Produktif
             </span>
             <div className="text-2xl font-bold font-mono tabular-nums text-white">
-              {totalProductiveHours} <span className="text-sm font-normal text-slate-400">Jam</span>
+              {totalProductiveHours.toLocaleString("id-ID")}{" "}
+              <span className="text-sm font-normal text-slate-400">Jam</span>
             </div>
             <p className="text-xs text-slate-400">
               Total jam sewa ruang kerja, diskusi, dan studio.
@@ -172,14 +173,14 @@ export function SuperAdminWrappedFinancials({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-4 border-b border-line">
           <div>
             <h3 className="text-base font-bold text-foreground">
-              Rekapitulasi Finansial 5 Mitra Workspace
+              Rekapitulasi Finansial {workspacesBreakdown.length} Mitra Workspace
             </h3>
             <p className="text-xs text-muted mt-0.5">
               Rincian komisi 10% platform dan hak bersih 90% per perusahaan mitra.
             </p>
           </div>
           <span className="text-xs font-semibold text-muted">
-            5 Mitra Terverifikasi Aktif
+            {workspacesBreakdown.length} Mitra Terverifikasi Aktif
           </span>
         </div>
 

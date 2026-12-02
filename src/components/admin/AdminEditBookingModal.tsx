@@ -134,7 +134,7 @@ export function AdminEditBookingModal({
             </div>
             <div>
               <h3 id="modal-edit-booking-title" className="text-base font-bold text-[#0F172B] dark:text-[#F8FAFC]">
-                Ubah & Pindahkan Jadwal Selasar
+                Ubah & Pindahkan Jadwal
               </h3>
               <p className="text-xs text-[#62748E] dark:text-[#94A3B8]">
                 Kontrol Penuh Super Admin — Sesuaikan waktu, tanggal, atau rincian agenda

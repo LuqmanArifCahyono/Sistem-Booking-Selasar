@@ -233,7 +233,7 @@ export async function collectOccupants(
       orderBy: { createdAt: "asc" },
     }),
     prisma.slotLock.findMany({
-      where: { date },
+      where: { date, ...(roomId ? { OR: [{ roomId }, { roomId: null }] } : {}) },
       select: {
         id: true,
         reason: true,
@@ -641,7 +641,7 @@ export async function getAvailability(
   const room = await prisma.room.findFirst({ where: { id: roomId, isActive: true } });
   if (!room) throw new BookingError("Ruang tidak ditemukan.", 404);
 
-  const occupants = await collectOccupants(date);
+  const occupants = await collectOccupants(date, roomId);
   const sorted = [...occupants].sort(
     (a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime),
   );

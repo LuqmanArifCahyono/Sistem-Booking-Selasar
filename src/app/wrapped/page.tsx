@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 import {
   CampusWrappedClient,
   type WrappedFacilityStat,
@@ -11,23 +12,21 @@ import {
 } from "@/components/workspace/CampusWrappedClient";
 
 export const metadata: Metadata = {
-  title: "CampusSpace Wrapped 2026 — Statistik Venue & Ruangan Terpopuler",
+  title: "VeteranSpace Wrapped 2026 — Statistik Venue & Ruangan Terpopuler",
   description:
-    "Kilas balik data nyata venue, ruangan, dan fasilitas tambahan paling sering disewa di CampusSpace Surabaya.",
+    "Kilas balik data nyata venue, ruangan, dan fasilitas tambahan paling sering disewa di VeteranSpace Surabaya.",
 };
 
 export const instant = false;
 
 export default async function WrappedPage() {
   await connection();
+  await syncWorkspaceSubscriptions();
   const user = await getSessionUser();
 
   const [workspacesRaw, bookingsRaw, bookingFacilitiesRaw] = await Promise.all([
     prisma.organization.findMany({
-      where: {
-        isActive: true,
-        rooms: { some: { isActive: true } },
-      },
+      where: PUBLIC_ACTIVE_ORG_WHERE,
       include: {
         rooms: {
           where: { isActive: true },
@@ -40,16 +39,12 @@ export default async function WrappedPage() {
         },
       },
       orderBy: [{ rating: "desc" }, { name: "asc" }],
-      take: 5,
     }),
     prisma.booking.findMany({
       where: {
         deletedAt: null,
         status: { not: "DIBATALKAN" },
-        organization: {
-          isActive: true,
-          rooms: { some: { isActive: true } },
-        },
+        organization: PUBLIC_ACTIVE_ORG_WHERE,
       },
       select: {
         id: true,
@@ -63,7 +58,7 @@ export default async function WrappedPage() {
         booking: {
           deletedAt: null,
           status: { not: "DIBATALKAN" },
-          organization: { isActive: true, rooms: { some: { isActive: true } } },
+          organization: PUBLIC_ACTIVE_ORG_WHERE,
         },
       },
       include: {
@@ -143,7 +138,9 @@ export default async function WrappedPage() {
   }
   const facilities = [...facCountMap.values()].sort((a, b) => b.count - a.count);
 
-  const totalSessions = bookingsRaw.length;
+  // Total harus sama dengan jumlah sesi pada daftar mitra yang dirender,
+  // supaya angka "Total N sesi" tidak bertentangan dengan rinciannya.
+  const totalSessions = [...wsMap.values()].reduce((sum, w) => sum + w.sessions, 0);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">

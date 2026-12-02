@@ -128,7 +128,7 @@ export function BookingFormModal({
             </div>
             <div>
               <h2 id="booking-form-title" className="text-lg font-bold tracking-tight text-foreground">
-                Tambah Peminjaman Selasar
+                Tambah Pemesanan Ruangan
               </h2>
               <p className="text-xs text-muted">Ajukan jadwal kegiatan untuk organisasi atau himpunan Anda</p>
             </div>

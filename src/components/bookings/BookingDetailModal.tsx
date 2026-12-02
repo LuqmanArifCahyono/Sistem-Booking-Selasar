@@ -92,7 +92,7 @@ export function BookingDetailModal({
             </div>
             <div>
               <h2 id="booking-detail-title" className="text-lg font-bold tracking-tight text-foreground">
-                Detail Jadwal Selasar
+                Detail Jadwal Ruangan
               </h2>
               <p className="text-xs text-muted">Informasi lengkap kegiatan peminjaman ruangan</p>
             </div>

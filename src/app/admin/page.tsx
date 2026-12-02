@@ -5,6 +5,11 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/guard";
 import { getAdminTimeline, toISO } from "@/lib/admin-timeline";
 import {
+  computeDaysExpired,
+  computeDaysRemaining,
+  syncWorkspaceSubscriptions,
+} from "@/lib/subscription";
+import {
   MitraPanelClient,
   type MitraFacilityItem,
   type MitraRoomItem,
@@ -16,7 +21,7 @@ import type {
 } from "@/components/admin/MitraFinancialRecap";
 
 export const metadata: Metadata = {
-  title: "Panel Pengelola Mitra — CampusSpace",
+  title: "Panel Pengelola Mitra — VeteranSpace",
 };
 
 export const instant = false;
@@ -27,6 +32,7 @@ interface AdminPageProps {
 
 export default async function AdminPage(props: AdminPageProps) {
   await connection();
+  await syncWorkspaceSubscriptions();
   const [user, query] = await Promise.all([
     requireRole(["ADMIN", "SUPER_ADMIN"], "/admin"),
     props.searchParams,
@@ -51,8 +57,8 @@ export default async function AdminPage(props: AdminPageProps) {
       where: { id: user.organizationId },
       include: {
         rooms: {
-          where: { isActive: true },
-          orderBy: { pricePerHour: "asc" },
+          // Ruangan nonaktif tetap diambil supaya pengelola bisa mengaktifkannya lagi.
+          orderBy: [{ isActive: "desc" }, { pricePerHour: "asc" }],
         },
         facilities: {
           where: { isAvailable: true },
@@ -116,6 +122,7 @@ export default async function AdminPage(props: AdminPageProps) {
     closeTime: r.closeTime,
     description: r.description,
     imageUrl: r.imageUrl,
+    isActive: r.isActive,
   }));
 
   const facilities: MitraFacilityItem[] = targetOrg.facilities.map((f) => ({
@@ -187,6 +194,9 @@ export default async function AdminPage(props: AdminPageProps) {
     slug: w.slug,
   }));
 
+  const daysRemaining = computeDaysRemaining(targetOrg.subscriptionExpiresAt);
+  const daysExpired = computeDaysExpired(targetOrg.subscriptionExpiresAt);
+
   return (
     <MitraPanelClient
       workspace={{
@@ -199,8 +209,13 @@ export default async function AdminPage(props: AdminPageProps) {
         address: targetOrg.address,
         imageUrl: targetOrg.imageUrl,
         rating: targetOrg.rating,
+        subscriptionPlan: targetOrg.subscriptionPlan || "1_MONTH",
         subscriptionFee: Number(targetOrg.subscriptionFee) || 250000,
         subscriptionStatus: targetOrg.subscriptionStatus || "ACTIVE",
+        subscriptionExpiresAt: targetOrg.subscriptionExpiresAt?.toISOString() ?? null,
+        deletionStatus: targetOrg.deletionStatus || "NONE",
+        daysRemaining,
+        daysExpired,
       }}
       allWorkspacesForSuperAdmin={
         user.role === "SUPER_ADMIN" ? superAdminOptions : undefined

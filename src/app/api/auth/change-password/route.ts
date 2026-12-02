@@ -26,7 +26,8 @@ export async function POST(request: Request) {
     if (!user) return fail("Akun tidak ditemukan.", 404);
 
     const matches = await verifyPassword(parsed.data.currentPassword, user.passwordHash);
-    if (!matches) return fail("Sandi saat ini salah.", 401);
+    // 422 (bukan 401) supaya klien tidak mengira sesi berakhir lalu memaksa logout.
+    if (!matches) return fail("Sandi saat ini salah.", 422);
 
     await prisma.user.update({
       where: { id: actor.id },

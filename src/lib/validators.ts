@@ -166,6 +166,7 @@ export const bookingStatusUpdateSchema = z.object({
 
 export const slotLockSchema = z
   .object({
+    roomId: z.string().trim().min(1, "Ruangan wajib dipilih."),
     date: dateSchema,
     startTime: timeSchema,
     endTime: timeSchema,

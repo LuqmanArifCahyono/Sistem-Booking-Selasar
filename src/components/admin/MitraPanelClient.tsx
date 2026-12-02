@@ -14,11 +14,11 @@ import {
 } from "@/components/admin/MitraFinancialRecap";
 import { AdminTimelineView } from "@/components/admin/AdminTimelineView";
 import { AdminSlotDetailModal } from "@/components/admin/AdminSlotDetailModal";
-import {
-  AdminManualBookingModal,
-  type AdminManualBookingSubmitData,
-} from "@/components/admin/AdminManualBookingModal";
+import { AdminManualBookingModal, type AdminManualBookingSubmitData } from "@/components/admin/AdminManualBookingModal";
 import { AdminEditBookingModal } from "@/components/admin/AdminEditBookingModal";
+import { RevenueReportSection } from "@/components/analytics/RevenueReportSection";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { RATE_CARD_PLANS, getRateCardPlan } from "@/lib/rate-cards";
 import { formatDateDMY, formatDateIndonesian } from "@/constants/admin";
 import { toISO } from "@/lib/date-format";
 import type {
@@ -38,6 +38,7 @@ export interface MitraRoomItem {
   closeTime: string;
   description: string | null;
   imageUrl?: string | null;
+  isActive?: boolean;
 }
 
 export interface MitraFacilityItem {
@@ -67,8 +68,13 @@ interface MitraPanelClientProps {
     address: string | null;
     imageUrl: string | null;
     rating: number;
+    subscriptionPlan: string;
     subscriptionFee: number;
     subscriptionStatus: string;
+    subscriptionExpiresAt: string | null;
+    deletionStatus: string;
+    daysRemaining: number | null;
+    daysExpired: number;
   };
   allWorkspacesForSuperAdmin?: MitraWorkspaceOption[];
   rooms: MitraRoomItem[];
@@ -117,7 +123,10 @@ export function MitraPanelClient({
   user,
 }: MitraPanelClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"keuangan" | "jadwal" | "katalog">("keuangan");
+  const [activeTab, setActiveTab] = useState<"keuangan" | "jadwal" | "katalog" | "langganan">("keuangan");
+  const [selectedRenewPlan, setSelectedRenewPlan] = useState(workspace.subscriptionPlan || "6_MONTHS");
+  const [submittingSub, setSubmittingSub] = useState(false);
+  const [confirmTerminate, setConfirmTerminate] = useState(false);
   const [rooms, setRooms] = useState<MitraRoomItem[]>(initialRooms);
   const [facilities, setFacilities] = useState<MitraFacilityItem[]>(initialFacilities);
   const [activeRoomId, setActiveRoomId] = useState<string>(initialActiveRoomId);
@@ -260,16 +269,22 @@ export function MitraPanelClient({
 
     startTransition(async () => {
       try {
-        const res = await fetch("/api/slots/lock", {
+        // Buka kunci wajib menyertakan id kunci; kunci baru wajib menyertakan roomId.
+        const endpoint = isLocked
+          ? `/api/slots/lock?id=${encodeURIComponent(slot.id)}`
+          : "/api/slots/lock";
+        const res = await fetch(endpoint, {
           method: isLocked ? "DELETE" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            roomId: activeRoom.id,
-            date: selectedDateISO,
-            startTime,
-            endTime,
-            reason: isLocked ? undefined : "Pemeliharaan / Tutup Sementara oleh Pengelola",
-          }),
+          body: isLocked
+            ? undefined
+            : JSON.stringify({
+                roomId: activeRoom.id,
+                date: selectedDateISO,
+                startTime,
+                endTime,
+                reason: "Pemeliharaan / Tutup Sementara oleh Pengelola",
+              }),
         });
         const json = await res.json();
         if (!res.ok) {
@@ -489,6 +504,32 @@ export function MitraPanelClient({
     }
   };
 
+  const handleToggleRoomActive = async (rm: MitraRoomItem, nextActive: boolean) => {
+    try {
+      const res = await fetch(`/api/admin/rooms/${rm.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: nextActive }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal memperbarui status ruangan.");
+        return;
+      }
+      setRooms((prev) =>
+        prev.map((r) => (r.id === rm.id ? { ...r, isActive: nextActive } : r)),
+      );
+      router.refresh();
+      showToast(
+        nextActive
+          ? `Ruangan "${rm.name}" diaktifkan kembali dan tampil di katalog.`
+          : `Ruangan "${rm.name}" dinonaktifkan dari katalog penyewa.`,
+      );
+    } catch {
+      showToast("Kesalahan jaringan saat memperbarui status ruangan.");
+    }
+  };
+
   const handleDeactivateRoom = async (rm: MitraRoomItem) => {
     if (rooms.length <= 1) {
       showToast("Minimal harus menyisakan 1 ruangan aktif pada tempat Anda.");
@@ -501,9 +542,13 @@ export function MitraPanelClient({
         showToast(json.error || "Gagal menonaktifkan ruangan.");
         return;
       }
-      setRooms((prev) => prev.filter((r) => r.id !== rm.id));
+      // Tandai nonaktif (jangan dihapus dari daftar) supaya pengelola bisa
+      // mengaktifkannya kembali kapan saja.
+      setRooms((prev) =>
+        prev.map((r) => (r.id === rm.id ? { ...r, isActive: false } : r)),
+      );
       if (activeRoomId === rm.id) {
-        const next = rooms.find((r) => r.id !== rm.id);
+        const next = rooms.find((r) => r.id !== rm.id && r.isActive !== false);
         if (next) setActiveRoomId(next.id);
       }
       router.refresh();
@@ -596,6 +641,38 @@ export function MitraPanelClient({
     }
   };
 
+  const handleSubscriptionAction = async (action: "RENEW" | "TERMINATE_CONTRACT") => {
+    setSubmittingSub(true);
+    try {
+      const res = await fetch("/api/admin/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: workspace.id,
+          action,
+          planId: action === "RENEW" ? selectedRenewPlan : undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal memperbarui status langganan.");
+        return;
+      }
+      if (action === "RENEW") {
+        const plan = getRateCardPlan(selectedRenewPlan);
+        showToast(`Perpanjangan ${plan.label} berhasil. Mitra Anda aktif kembali di VeteranSpace.`);
+      } else {
+        setConfirmTerminate(false);
+        showToast("Permintaan pemutusan kontrak dikirim. Menunggu persetujuan penghapusan Super Admin.");
+      }
+      router.refresh();
+    } catch {
+      showToast("Kesalahan jaringan saat memproses langganan.");
+    } finally {
+      setSubmittingSub(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <DefaultPasswordBanner mustChange={user.mustChangePassword} />
@@ -608,7 +685,7 @@ export function MitraPanelClient({
               href="/"
               className="relative w-9 h-9 rounded-control overflow-hidden border border-line shrink-0"
             >
-              <Image src="/hanni.jpg" alt="Logo CampusSpace" fill className="object-cover" />
+              <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
             </Link>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -704,35 +781,123 @@ export function MitraPanelClient({
                 : "border-transparent text-muted hover:text-foreground"
             }`}
           >
-            Kelola Tempat, Ruangan & Fasilitas
+            Kelola Tempat, Ruangan &amp; Menu
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("langganan")}
+            className={`px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === "langganan"
+                ? "border-amber-500 text-foreground"
+                : "border-transparent text-muted hover:text-foreground"
+            }`}
+          >
+            Langganan &amp; Rate Card
+            {(workspace.subscriptionStatus === "EXPIRING_SOON" ||
+              workspace.subscriptionStatus === "SUSPENDED" ||
+              workspace.subscriptionStatus === "TERMINATION_REQUESTED" ||
+              workspace.subscriptionStatus === "PENDING_DELETION") && (
+              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-status-cancelled text-white text-[10px] font-bold">
+                !
+              </span>
+            )}
           </button>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {/* TAB 1: KEUANGAN & REKAP PEMINJAMAN (DENGAN AKSI BATALKAN) */}
+        {/* Peringatan Masa Langganan (H-7, Ditangguhkan, atau Putus Kontrak) */}
+        {workspace.subscriptionStatus === "EXPIRING_SOON" && (
+          <div className="p-4 sm:p-5 rounded-panel border border-amber-500/45 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                Peringatan Batas Langganan (H-{workspace.daysRemaining ?? 7})
+              </span>
+              <p className="text-sm font-semibold text-foreground mt-0.5">
+                Paket langganan {wsName} berakhir dalam{" "}
+                <span className="font-mono">{workspace.daysRemaining} hari</span> (
+                {workspace.subscriptionExpiresAt?.slice(0, 10)}). Perpanjang sebelum tampilan mitra ditangguhkan otomatis dari website utama.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("langganan")}
+              className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0 cursor-pointer"
+            >
+              Perpanjang Langganan
+            </button>
+          </div>
+        )}
+
+        {(workspace.subscriptionStatus === "SUSPENDED" ||
+          workspace.subscriptionStatus === "TERMINATION_REQUESTED" ||
+          workspace.subscriptionStatus === "PENDING_DELETION") && (
+          <div className="p-4 sm:p-5 rounded-panel border border-status-cancelled/45 bg-status-cancelled/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-status-cancelled">
+                {workspace.deletionStatus === "CONTRACT_TERMINATED"
+                  ? "Kontrak Diputus · Menunggu Persetujuan Hapus Super Admin"
+                  : workspace.deletionStatus === "AUTO_EXPIRED_30D"
+                    ? "Kedaluwarsa > 1 Bulan · Dijadwalkan Hapus Permanen"
+                    : "Mitra Ditangguhkan Sementara di Web Utama"}
+              </span>
+              <p className="text-sm font-medium text-foreground mt-0.5">
+                {workspace.deletionStatus === "NONE"
+                  ? `Masa aktif paket Anda telah habis ${workspace.daysExpired} hari lalu. Mitra disembunyikan dari publik sampai Anda memperpanjang paket. Jika tidak diperpanjang hingga 1 bulan ke depan, mitra akan masuk antrean penghapusan otomatis (dengan persetujuan Super Admin).`
+                  : "Anda masih dapat mengaktifkan kembali kemitraan dengan memilih paket perpanjangan sebelum Super Admin menyetujui penghapusan permanen."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("langganan")}
+              className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0 cursor-pointer"
+            >
+              Kelola &amp; Perpanjang
+            </button>
+          </div>
+        )}
+
+        {/* TAB 1: KEUANGAN & REKAP PEMINJAMAN (DENGAN GRAFIK + DOWNLOAD + AKSI BATALKAN) */}
         {activeTab === "keuangan" && (
-          <MitraFinancialRecap
-            workspaceName={wsName}
-            grossRevenue={grossRevenue}
-            platformFeeCut={platformFeeCut}
-            netRevenue={netRevenue}
-            subscriptionFee={workspace.subscriptionFee}
-            subscriptionStatus={workspace.subscriptionStatus}
-            roomBreakdown={roomBreakdown}
-            bookingRecap={bookingRecap}
-            onCancelBooking={(item) => {
-              setCancelReason("");
-              setCancelTarget({
-                id: item.id,
-                title: item.title,
-                roomName: item.roomName,
-                date: `${item.date} (${item.startTime}–${item.endTime})`,
-                customerName: item.customerName,
-              });
-            }}
-          />
+          <div className="space-y-6">
+            <RevenueReportSection
+              mode="admin"
+              entityName={wsName}
+              bookings={bookingRecap.map((b) => ({
+                id: b.id,
+                title: b.title,
+                date: b.date,
+                roomName: b.roomName,
+                workspaceName: wsName,
+                totalPrice: b.totalPrice,
+                platformFee: b.platformFee,
+                vendorNet: b.vendorNet,
+                status: b.status,
+              }))}
+            />
+
+            <MitraFinancialRecap
+              workspaceName={wsName}
+              grossRevenue={grossRevenue}
+              platformFeeCut={platformFeeCut}
+              netRevenue={netRevenue}
+              subscriptionFee={workspace.subscriptionFee}
+              subscriptionStatus={workspace.subscriptionStatus}
+              roomBreakdown={roomBreakdown}
+              bookingRecap={bookingRecap}
+              onCancelBooking={(item) => {
+                setCancelReason("");
+                setCancelTarget({
+                  id: item.id,
+                  title: item.title,
+                  roomName: item.roomName,
+                  date: `${item.date} (${item.startTime}–${item.endTime})`,
+                  customerName: item.customerName,
+                });
+              }}
+            />
+          </div>
         )}
 
         {/* TAB 2: KONTROL SLOT & JADWAL PER RUANGAN */}
@@ -930,17 +1095,11 @@ export function MitraPanelClient({
                       className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="ws-img" className="block text-xs font-semibold text-muted mb-1">
-                      URL Foto Sampul
-                    </label>
-                    <input
-                      id="ws-img"
-                      type="text"
+                  <div className="md:col-span-2">
+                    <ImageUploadField
+                      label="Foto Sampul Tempat (Upload dari Perangkat atau URL)"
                       value={wsImageUrl}
-                      onChange={(e) => setWsImageUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                      onChange={setWsImageUrl}
                     />
                   </div>
                 </div>
@@ -962,7 +1121,12 @@ export function MitraPanelClient({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-foreground">
-                    Ruangan yang Disewakan ({rooms.length})
+                    Ruangan yang Disewakan ({rooms.filter((r) => r.isActive !== false).length})
+                    {rooms.some((r) => r.isActive === false) && (
+                      <span className="ml-1.5 text-xs font-normal text-muted">
+                        ({rooms.filter((r) => r.isActive === false).length} nonaktif)
+                      </span>
+                    )}
                   </h2>
                   <p className="text-xs text-muted mt-0.5">
                     Tambah ruangan baru, ubah tarif sewa per jam, atau sesuaikan deskripsi ruangan.
@@ -982,12 +1146,19 @@ export function MitraPanelClient({
                 {rooms.map((rm) => (
                   <div
                     key={rm.id}
-                    className="p-5 rounded-panel border border-line bg-surface flex flex-col justify-between gap-4"
+                    className={`p-5 rounded-panel border border-line bg-surface flex flex-col justify-between gap-4 ${
+                      rm.isActive === false ? "opacity-70" : ""
+                    }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                           {rm.type.replace(/_/g, " ")}
+                          {rm.isActive === false && (
+                            <span className="ml-2 rounded bg-status-cancelled/15 px-1.5 py-0.5 text-[10px] font-bold text-status-cancelled">
+                              NONAKTIF
+                            </span>
+                          )}
                         </span>
                         <span className="text-xs font-mono text-muted tabular-nums">
                           {rm.openTime}–{rm.closeTime}
@@ -1015,14 +1186,24 @@ export function MitraPanelClient({
                         >
                           Ubah Ruangan
                         </button>
-                        {rooms.length > 1 && (
+                        {rm.isActive === false ? (
                           <button
                             type="button"
-                            onClick={() => handleDeactivateRoom(rm)}
-                            className="px-3 py-1.5 rounded-control border border-status-cancelled/35 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold cursor-pointer transition-colors"
+                            onClick={() => handleToggleRoomActive(rm, true)}
+                            className="px-3 py-1.5 rounded-control border border-status-done/40 text-status-done hover:bg-status-done/10 text-xs font-semibold cursor-pointer transition-colors"
                           >
-                            Nonaktifkan
+                            Aktifkan
                           </button>
+                        ) : (
+                          rooms.filter((r) => r.isActive !== false).length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeactivateRoom(rm)}
+                              className="px-3 py-1.5 rounded-control border border-status-cancelled/35 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold cursor-pointer transition-colors"
+                            >
+                              Nonaktifkan
+                            </button>
+                          )
                         )}
                       </div>
                     </div>
@@ -1130,6 +1311,154 @@ export function MitraPanelClient({
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* TAB 4: LANGGANAN & RATE CARD KEMITRAAN */}
+        {activeTab === "langganan" && (
+          <div className="space-y-6">
+            {/* Ringkasan Status Langganan Saat Ini */}
+            <section className="rounded-panel border border-line bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  Status Paket Kemitraan VeteranSpace
+                </span>
+                <h2 className="text-xl font-bold text-foreground">
+                  {getRateCardPlan(workspace.subscriptionPlan).label} —{" "}
+                  {workspace.subscriptionStatus === "ACTIVE"
+                    ? "Aktif"
+                    : workspace.subscriptionStatus === "EXPIRING_SOON"
+                      ? `Berakhir dalam ${workspace.daysRemaining} Hari`
+                      : workspace.subscriptionStatus === "SUSPENDED"
+                        ? "Ditangguhkan Sementara"
+                        : "Menunggu Penghapusan"}
+                </h2>
+                <p className="text-xs text-muted tabular-nums">
+                  Batas masa aktif:{" "}
+                  <strong className="font-mono text-foreground">
+                    {workspace.subscriptionExpiresAt ? workspace.subscriptionExpiresAt.slice(0, 10) : "-"}
+                  </strong>{" "}
+                  · Biaya paket: Rp {workspace.subscriptionFee.toLocaleString("id-ID")}/bulan
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={submittingSub}
+                  onClick={() => handleSubscriptionAction("RENEW")}
+                  className="px-4 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {submittingSub
+                    ? "Memproses..."
+                    : `Perpanjang dengan ${getRateCardPlan(selectedRenewPlan).label}`}
+                </button>
+              </div>
+            </section>
+
+            {/* Pilihan Rate Card Perpanjangan */}
+            <section className="space-y-4">
+              <div>
+                <h3 className="text-base font-bold text-foreground">
+                  Pilih Paket Rate Card Perpanjangan (1 Bulan – 1 Tahun)
+                </h3>
+                <p className="text-xs text-muted mt-0.5">
+                  Perpanjangan otomatis menambah sisa masa aktif Anda. Mitra yang ditangguhkan langsung aktif kembali di katalog utama begitu diperpanjang.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {RATE_CARD_PLANS.map((plan) => {
+                  const isPicked = selectedRenewPlan === plan.id;
+                  return (
+                    <button
+                      key={`renew-${plan.id}`}
+                      type="button"
+                      onClick={() => setSelectedRenewPlan(plan.id)}
+                      className={`text-left p-4 rounded-panel border flex flex-col justify-between gap-4 transition-colors cursor-pointer ${
+                        isPicked
+                          ? "border-amber-500 bg-amber-500/10"
+                          : "border-line bg-surface hover:border-amber-500/45"
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-foreground">{plan.label}</span>
+                          {plan.discountLabel && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-slate-950">
+                              {plan.discountLabel}
+                            </span>
+                          )}
+                        </div>
+                        <div className="tabular-nums">
+                          <div className="text-xl font-bold font-mono text-foreground">
+                            Rp {plan.monthlyRate.toLocaleString("id-ID")}
+                            <span className="text-xs font-sans font-normal text-muted">/bln</span>
+                          </div>
+                          <div className="text-xs font-mono text-muted">
+                            Total Rp {plan.totalPrice.toLocaleString("id-ID")}
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted">{plan.summary}</p>
+                      </div>
+                      <span
+                        className={`w-full py-1.5 rounded-control text-center text-xs font-semibold border ${
+                          isPicked
+                            ? "bg-amber-500 border-amber-500 text-slate-950"
+                            : "bg-background border-line text-foreground"
+                        }`}
+                      >
+                        {isPicked ? "Paket Dipilih" : "Pilih Paket"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Zona Berhenti Berlangganan / Putus Kontrak */}
+            <section className="p-5 rounded-panel border border-status-cancelled/35 bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1 max-w-2xl">
+                <h3 className="text-sm font-bold text-status-cancelled">
+                  Pemutusan Kontrak Kemitraan
+                </h3>
+                <p className="text-xs text-muted leading-relaxed">
+                  Mitra yang ditangguhkan tidak akan dihapus hingga Anda memutus kontrak secara sadar atau membiarkan masa nonaktif melewati 1 bulan penuh. Pemutusan kontrak memerlukan konfirmasi akhir dari Super Admin.
+                </p>
+              </div>
+
+              {workspace.deletionStatus === "NONE" && (
+                <div className="shrink-0">
+                  {confirmTerminate ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTerminate(false)}
+                        className="px-3 py-2 rounded-control border border-line text-xs font-semibold text-foreground cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submittingSub}
+                        onClick={() => handleSubscriptionAction("TERMINATE_CONTRACT")}
+                        className="px-3.5 py-2 rounded-control bg-status-cancelled text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Ya, Putus Kontrak
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmTerminate(true)}
+                      className="px-4 py-2 rounded-control border border-status-cancelled/40 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold cursor-pointer"
+                    >
+                      Putus Kontrak Mitra
+                    </button>
+                  )}
                 </div>
               )}
             </section>
@@ -1272,7 +1601,7 @@ export function MitraPanelClient({
                 <input
                   type="number"
                   min={0}
-                  step={1000}
+                  step={1}
                   required
                   value={roomPrice}
                   onChange={(e) => setRoomPrice(e.target.value)}
@@ -1317,15 +1646,10 @@ export function MitraPanelClient({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-muted mb-1">
-                  URL Foto Ruangan (Opsional)
-                </label>
-                <input
-                  type="text"
+                <ImageUploadField
+                  label="Foto Ruangan (Upload dari Perangkat atau URL Opsional)"
                   value={roomImage}
-                  onChange={(e) => setRoomImage(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                  onChange={setRoomImage}
                 />
               </div>
             </div>
@@ -1408,7 +1732,7 @@ export function MitraPanelClient({
                   <input
                     type="number"
                     min={0}
-                    step={1000}
+                    step={1}
                     required
                     value={facPrice}
                     onChange={(e) => setFacPrice(e.target.value)}

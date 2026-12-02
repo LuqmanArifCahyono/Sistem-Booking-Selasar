@@ -1,5 +1,5 @@
 /**
- * Model domain SelasarSpace — satu-satunya sumber kebenaran untuk tipe & enum.
+ * Model domain VeteranSpace — satu-satunya sumber kebenaran untuk tipe & enum.
  *
  * Aturan: TIDAK ADA kelas Tailwind, hex warna, atau string presentasi di sini.
  * Warna dan gaya hidup di lapisan UI (src/lib/theme.ts), bukan di data.
@@ -19,7 +19,7 @@ export const POSITIONS = ["KETUA", "SEKRETARIS", "BENDAHARA"] as const;
 export type Position = (typeof POSITIONS)[number];
 
 export const POSITION_LABELS: Record<Position, string> = {
-  KETUA: "Ketua Himpunan",
+  KETUA: "Manajer",
   SEKRETARIS: "Sekretaris",
   BENDAHARA: "Bendahara",
 };
