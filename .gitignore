@@ -57,3 +57,18 @@ next-env.d.ts
 # database export / backup
 /database_backup/
 *.sql
+
+# AI agent tools, rules & internal docs
+/.agents/
+/.claude/
+/.cursor/
+/.gemini/
+/docs/
+AGENTS.md
+instincts.md
+FRONTEND_CHANGELOG.md
+
+# hasil upload foto lokal saat runtime & log
+/public/uploads/*
+!/public/uploads/.gitkeep
+*.log
