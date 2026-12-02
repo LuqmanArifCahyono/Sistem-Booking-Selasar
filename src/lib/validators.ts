@@ -60,6 +60,12 @@ export const registerSchema = z
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
+    whatsapp: z
+      .string()
+      .trim()
+      .regex(/^08\d{8,13}$/, "Nomor WhatsApp harus 10-15 digit dan diawali 08.")
+      .optional()
+      .or(z.literal("")),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Konfirmasi sandi tidak sama.",

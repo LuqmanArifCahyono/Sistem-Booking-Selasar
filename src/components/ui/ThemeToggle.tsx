@@ -12,7 +12,7 @@ import React, { useCallback, useSyncExternalStore } from "react";
  * (itulah penyebab error "setState di dalam effect" sebelumnya).
  */
 
-const THEME_KEY = "selasar_theme";
+const THEME_KEY = "veteranspace_theme";
 
 function subscribe(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);

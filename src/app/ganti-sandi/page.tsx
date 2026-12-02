@@ -28,6 +28,7 @@ export default async function ChangePasswordPage() {
                 src="/hanni.jpg"
                 alt="Logo VeteranSpace"
                 fill
+                sizes="36px"
                 className="object-cover"
               />
             </div>

@@ -33,6 +33,7 @@ export async function POST(request: Request) {
         passwordHash: await hashPassword(parsed.data.password),
         role: "USER",
         mustChangePassword: false,
+        phone: parsed.data.whatsapp?.trim() || null,
       },
       select: { id: true, email: true, name: true, role: true, createdAt: true },
     });

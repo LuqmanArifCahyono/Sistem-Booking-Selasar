@@ -236,6 +236,7 @@ model Booking {
   @@index([status])
   @@index([paymentStatus])
   @@index([invoiceNumber])
+  @@unique([organizationId, invoiceNumber])
   @@map("booking")
 }
 

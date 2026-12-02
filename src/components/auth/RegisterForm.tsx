@@ -9,6 +9,7 @@ export function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -28,6 +29,11 @@ export function RegisterForm() {
       setError("Konfirmasi sandi tidak sama.");
       return;
     }
+    // Validasi WhatsApp: 10-15 digit, mulai 08
+    if (whatsapp.trim() && !/^08\d{8,13}$/.test(whatsapp.trim())) {
+      setError("Nomor WhatsApp harus 10-15 digit dan diawali 08.");
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -40,6 +46,7 @@ export function RegisterForm() {
           email: email.trim().toLowerCase(),
           password,
           confirmPassword,
+          whatsapp: whatsapp.trim() || undefined,
         }),
       });
 
@@ -75,9 +82,9 @@ export function RegisterForm() {
           Pendaftaran Mandiri
         </span>
       </div>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">Daftar Akun Mahasiswa</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-foreground">Daftar Akun Penyewa</h1>
       <p className="mt-2 text-sm text-muted leading-relaxed">
-        Akun ini memiliki hak akses untuk memantau jadwal dan ketersediaan selasar. Untuk pengajuan booking, koordinasikan melalui akun Admin Himpunan Anda.
+        Buat akun untuk memesan ruangan di workspace mitra. Anda bisa langsung memesan sendiri tanpa perantara.
       </p>
 
       <div className="mt-6 space-y-4">
@@ -94,14 +101,14 @@ export function RegisterForm() {
               setName(event.target.value);
               if (error) setError(null);
             }}
-            placeholder="Nama lengkap sesuai kartu mahasiswa"
+            placeholder="Nama lengkap Anda"
             className={inputClass}
           />
         </div>
 
         <div>
           <label htmlFor="register-email" className="mb-2 block text-sm font-semibold text-foreground">
-            Email Kampus
+            Email
           </label>
           <input
             id="register-email"
@@ -112,9 +119,30 @@ export function RegisterForm() {
               setEmail(event.target.value);
               if (error) setError(null);
             }}
-            placeholder="nama@student.kampus.ac.id"
+            placeholder="nama@email.com"
             className={inputClass}
           />
+        </div>
+
+        <div>
+          <label htmlFor="whatsapp" className="mb-2 block text-sm font-semibold text-foreground">
+            No. WhatsApp (opsional)
+          </label>
+          <input
+            id="whatsapp"
+            type="tel"
+            autoComplete="tel"
+            value={whatsapp}
+            onChange={(event) => {
+              setWhatsapp(event.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="08xxxxxxxxxx"
+            className={inputClass}
+          />
+          <p className="mt-1 text-xs text-muted">
+            Digunakan sebagai kontak penanggung jawab saat memesan ruangan.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

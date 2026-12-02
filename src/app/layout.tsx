@@ -41,7 +41,7 @@ export default function RootLayout({
         <Script id="theme-init" strategy="beforeInteractive">
           {`
             try {
-              if (localStorage.getItem('selasar_theme') === 'dark') {
+              if (localStorage.getItem('veteranspace_theme') === 'dark') {
                 document.documentElement.classList.add('dark');
               } else {
                 document.documentElement.classList.remove('dark');

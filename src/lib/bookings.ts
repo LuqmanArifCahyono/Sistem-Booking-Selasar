@@ -364,7 +364,25 @@ export async function createBooking(
   const totalPrice = basePrice + addonPrice;
   const platformFee = Math.round(totalPrice * 0.1); // 10% Komisi Super Admin
   const vendorNet = totalPrice - platformFee; // 90% Hak Mitra
-  const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+  // Invoice sekuensial per organisasi & bulan: INV-{org}-{yyyymm}-{seq}
+  const orgPrefix = (organization.slug || "GEN").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const [year, month] = [
+    Number(input.date.slice(0, 4)),
+    Number(input.date.slice(5, 7)),
+  ];
+  const monthTag = `${year}${String(month).padStart(2, "0")}`;
+  // Hitung jumlah booking di bulan ini untuk organisasi ini (date = "YYYY-MM-DD")
+  const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
+  const seq = await prisma.booking.count({
+    where: {
+      organizationId: organization.id,
+      deletedAt: null,
+      date: {
+        startsWith: monthPrefix,
+      },
+    },
+  }) + 1;
+  const invoiceNumber = `INV-${orgPrefix}-${monthTag}-${String(seq).padStart(4, "0")}`;
 
   const created = await prisma.booking.create({
     data: {
@@ -592,23 +610,45 @@ export async function setBookingStatus(
     include: includeRelations,
   });
 
-  if (
-    status === "DIBATALKAN" &&
-    (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") &&
-    existing.createdById !== actor.id
-  ) {
-    const cleanReason = reason?.trim();
-    await prisma.notification.create({
-      data: {
-        userId: existing.createdById,
-        bookingId: existing.id,
-        type: "BOOKING_CANCELLED",
-        title: `Pesanan di ${existing.organization.name} Dibatalkan Pengelola`,
-        message: `Reservasi ruang ${existing.room.name} (${existing.title}) pada ${existing.date} pukul ${existing.startTime}–${existing.endTime} telah dibatalkan.${
-          cleanReason ? ` Alasan: ${cleanReason}` : ""
-        }`,
-      },
-    });
+  if (status === "DIBATALKAN") {
+    const cleanReason = reason?.trim() || existing.cancelReason;
+    // 1) Notifikasi ke pencipta pesanan (jika pembatalan oleh admin/penyewa lain & bukan dirinya)
+    const isMitraOrSuperCancel =
+      actor.role === "ADMIN" || actor.role === "SUPER_ADMIN";
+    if (isMitraOrSuperCancel && existing.createdById !== actor.id) {
+      await prisma.notification.create({
+        data: {
+          userId: existing.createdById,
+          bookingId: existing.id,
+          type: "BOOKING_CANCELLED",
+          title: `Pesanan di ${existing.organization.name} Dibatalkan Pengelola`,
+          message: `Reservasi ruang ${existing.room.name} (${existing.title}) pada ${existing.date} pukul ${existing.startTime}–${existing.endTime} telah dibatalkan.${
+            cleanReason ? ` Alasan: ${cleanReason}` : ""
+          }`,
+        },
+      });
+    }
+    // 2) Notifikasi ke semua admin organisasi terkait (jika pembatalan oleh penyewa/pengelola lain)
+    if (actor.role === "USER" || actor.role === "SUPER_ADMIN") {
+      const admins = await prisma.user.findMany({
+        where: { role: "ADMIN", organizationId: existing.organizationId, isActive: true },
+        select: { id: true },
+      });
+      for (const admin of admins) {
+        if (admin.id === actor.id) continue;
+        await prisma.notification.create({
+          data: {
+            userId: admin.id,
+            bookingId: existing.id,
+            type: "BOOKING_CANCELLED",
+            title: `Pembatalan Pesanan di ${existing.organization.name}`,
+            message: `Pesanan ${existing.title} (ruang ${existing.room.name}) pada ${existing.date} ${existing.startTime}–${existing.endTime} telah dibatalkan.${
+              cleanReason ? ` Alasan: ${cleanReason}` : ""
+            }`,
+          },
+        });
+      }
+    }
   }
 
   await recordAudit({

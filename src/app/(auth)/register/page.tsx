@@ -31,6 +31,7 @@ export default async function RegisterPage() {
                   src="/hanni.jpg"
                   alt="Logo VeteranSpace"
                   fill
+                  sizes="36px"
                   className="object-cover"
                   priority
                 />
