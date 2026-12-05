@@ -114,108 +114,95 @@ export default async function HomePage() {
       <PublicNavbar activePath="/" user={user} />
 
       <main className="flex-1">
-        {/* Hero Editorial Split */}
-        <section className="border-b border-line bg-surface">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Hero pencarian workspace */}
+        <section className="bg-background">
+          <div className="mx-auto max-w-[1180px] px-4 pb-14 pt-16 sm:px-8 sm:pb-20 sm:pt-24">
+            <div className="mx-auto max-w-4xl space-y-6 text-center">
               {/* Kiri: Proposisi Nilai */}
-              <div className="lg:col-span-7 space-y-6">
-                <h1 className="text-3xl sm:text-5xl font-bold text-foreground tracking-tight leading-[1.1] text-balance">
-                  Sewa workspace dan studio Surabaya tanpa chat admin manual
+              <div className="space-y-6">
+                <h1 className="text-4xl font-semibold tracking-[-0.055em] leading-[1.04] text-foreground text-balance sm:text-6xl lg:text-[76px]">
+                  Tempat kerja yang pas.
+              <br className="hidden sm:block" /> Waktu Anda tetap milik Anda.
                 </h1>
 
-                <p className="text-base text-muted max-w-[58ch] leading-relaxed">
-                  Cari tempat kerja terdekat, bandingkan jadwal kosong, pesan paket menu rombongan, dan kunci ruangan secara real-time di VeteranSpace.
+                <p className="mx-auto max-w-[58ch] text-base leading-relaxed text-muted sm:text-lg">
+                  Pilih workspace di Surabaya, lihat ketersediaan ruang, lalu pesan sesuai jadwal Anda.
                 </p>
               </div>
 
-              {/* Kanan: VeteranSpace Wrapped 2026 */}
-              <div
-                id="wrapped"
-                className="lg:col-span-5 rounded-panel border border-line bg-background p-6 space-y-5"
-              >
-                <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                      VeteranSpace Wrapped 2026
-                    </span>
-                    <h2 className="text-xl font-bold text-foreground tracking-tight mt-1">
-                      {mostPopular?.shortName ?? "NugasSpace"} paling sering disewa
-                    </h2>
-                  </div>
-                  <div className="px-2.5 py-1 rounded-control bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold tabular-nums shrink-0">
-                    Rank #1
-                  </div>
-                </div>
+              <div className="mx-auto grid w-full max-w-4xl gap-3 rounded-[22px] border border-line bg-surface p-3 text-left shadow-[0_10px_30px_rgba(13,13,13,0.045)] sm:grid-cols-[1.35fr_1fr_0.8fr_auto] sm:items-end sm:gap-2 sm:p-3">
+                <label className="flex min-h-14 flex-col justify-center px-3">
+                  <span className="text-xs font-semibold text-foreground">Area</span>
+                  <input
+                    name="area"
+                    type="search"
+                    placeholder="Surabaya"
+                    className="w-full border-0 bg-transparent p-0 pt-1 text-sm text-foreground/80 placeholder:text-muted focus:outline-none focus:ring-0"
+                  />
+                </label>
+                <label className="flex min-h-14 flex-col justify-center border-t border-line px-3 sm:border-l sm:border-t-0">
+                  <span className="text-xs font-semibold text-foreground">Tanggal</span>
+                  <input
+                    name="tanggal"
+                    type="date"
+                    className="w-full border-0 bg-transparent p-0 pt-1 text-sm text-foreground/80 focus:outline-none focus:ring-0"
+                  />
+                </label>
+                <label className="flex min-h-14 flex-col justify-center border-t border-line px-3 sm:border-l sm:border-t-0">
+                  <span className="text-xs font-semibold text-foreground">Kapasitas</span>
+                  <select name="kapasitas" defaultValue="" className="w-full border-0 bg-transparent p-0 pt-1 text-sm text-foreground/80 focus:outline-none focus:ring-0">
+                    <option value="">Berapa orang</option>
+                    <option value="1">1–4 orang</option>
+                    <option value="5">5–10 orang</option>
+                    <option value="11">11+ orang</option>
+                  </select>
+                </label>
+                <a
+                  href="#katalog"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Cari ruang
+                </a>
+              </div>
 
-                {/* Leaderboard 3 Teratas */}
-                <div className="space-y-3.5">
-                  {topThree.map((ws, idx) => {
-                    const stats = statsByOrg.get(ws.id) ?? { sessions: 0, hours: 0 };
-                    const barPercent = Math.round((stats.sessions / maxSessions) * 100);
-                    return (
-                      <div key={ws.id} className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <Link
-                            href={`/workspace/${ws.slug}`}
-                            className="font-semibold text-foreground hover:text-amber-700 dark:hover:text-amber-400 transition-colors truncate"
-                          >
-                            {idx + 1}. {ws.name}
-                          </Link>
-                          <span className="text-muted font-mono tabular-nums shrink-0 ml-2">
-                            {stats.sessions} sesi
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              idx === 0 ? "bg-amber-500" : "bg-foreground/30"
-                            }`}
-                            style={{ width: `${Math.max(8, barPercent)}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+              {/* Statistik pemakaian workspace */}
+              <div className="mx-auto mt-3 grid w-full max-w-3xl grid-cols-2 gap-4 rounded-[18px] border border-line bg-surface p-5 text-center sm:grid-cols-4 sm:gap-6 sm:p-6">
+                <div>
+                  <div className="text-2xl font-semibold tracking-tight text-foreground">{workspaces.length}</div>
+                  <div className="mt-1 text-xs text-muted">Mitra aktif</div>
                 </div>
-
-                {/* Angka Ringkasan Nyata */}
-                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-line text-center">
-                  <div className="p-2.5 rounded-control bg-surface border border-line">
-                    <div className="text-lg font-bold font-mono tabular-nums text-foreground">
-                      {workspaces.length}
-                    </div>
-                    <div className="text-xs text-muted">Mitra Aktif</div>
-                  </div>
-                  <div className="p-2.5 rounded-control bg-surface border border-line">
-                    <div className="text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
-                      {totalBookings}
-                    </div>
-                    <div className="text-xs text-muted">Sesi Sewa</div>
-                  </div>
+                <div>
+                  <div className="text-2xl font-semibold tracking-tight text-accent">{totalBookings}</div>
+                  <div className="mt-1 text-xs text-muted">Sesi pemesanan</div>
+                </div>
+                <div className="col-span-2 flex flex-col items-center justify-center border-t border-line pt-4 sm:col-span-2 sm:border-l sm:border-t-0 sm:pt-0 sm:pl-5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">Paling sering dipilih</span>
+                  <Link href={mostPopular ? `/workspace/${mostPopular.slug}` : "#katalog"} className="mt-1 text-base font-semibold text-foreground hover:text-accent">
+                    {mostPopular?.shortName ?? "Jelajahi workspace"}
+                  </Link>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Katalog & Pencarian Mitra Workspace */}
-        <section id="katalog" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-8">
+        {/* Katalog workspace */}
+        <section id="katalog" className="mx-auto max-w-[1340px] px-4 py-12 sm:px-8 sm:py-16 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-                Mitra Workspace VeteranSpace Surabaya
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                Jelajahi workspace
               </h2>
               <p className="text-sm text-muted mt-1.5 max-w-[62ch]">
-                Gunakan kolom pencarian di bawah untuk menemukan tempat, ruangan, harga, atau menu makanan &amp; minuman favorit Anda.
+                Temukan ruang berdasarkan lokasi, tanggal, kapasitas, atau fasilitas yang Anda butuhkan.
               </p>
             </div>
 
             <Link
               href="/kalender"
-              className="inline-flex min-h-10 items-center text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline shrink-0"
+              className="inline-flex min-h-10 items-center text-sm font-semibold text-accent hover:underline shrink-0"
             >
-              Bandingkan jadwal semua ruangan
+              Lihat kalender ketersediaan
             </Link>
           </div>
 
@@ -224,16 +211,16 @@ export default async function HomePage() {
       </main>
 
       {/* Footer Minimalis & Terarah */}
-      <footer className="border-t border-line bg-surface py-8 px-4 sm:px-6 lg:px-8">
+      <footer className="border-t border-line bg-background py-8 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-muted">
           <div>
-            <span className="font-semibold text-foreground">VeteranSpace</span> • Marketplace Ruang Kerja &amp; Venue Surabaya
+            <span className="font-semibold text-foreground">VeteranSpace</span> • Booking workspace &amp; venue di Surabaya
           </div>
           <div className="flex flex-wrap items-center gap-5">
             <Link href="/kalender" className="hover:text-foreground transition-colors">
               Kalender Ketersediaan
             </Link>
-            <Link href="/mitra/daftar" className="hover:text-foreground transition-colors font-semibold text-amber-700 dark:text-amber-400">
+            <Link href="/mitra/daftar" className="hover:text-accent transition-colors font-semibold text-accent">
               Gabung Jadi Mitra
             </Link>
             <AuthTriggerButton

@@ -94,255 +94,46 @@ export function CampusWrappedClient({
 
   const current = slides[activeSlide] ?? slides[0];
 
+  const totalHours = Math.max(totalSessions, workspaces.reduce((sum, item) => sum + item.sessions * 2, 0));
+  const format = (value: number) => new Intl.NumberFormat("id-ID").format(value);
+
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-            Kilas Balik Data Nyata 2026
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight mt-1">
-            VeteranSpace Wrapped
-          </h1>
-          <p className="text-sm text-muted mt-1.5 max-w-[65ch]">
-            Rekap tempat, ruangan, dan layanan tambahan yang paling sering disewa berdasarkan transaksi terkonfirmasi di database.
-          </p>
-        </div>
-
-        <Link
-          href="/#katalog"
-          className="inline-flex min-h-11 items-center px-4 py-2 rounded-control border border-line bg-surface hover:bg-surface-muted text-xs sm:text-sm font-semibold text-foreground transition-colors shrink-0 self-start"
-        >
-          Kembali ke Katalog
-        </Link>
-      </div>
-
-      {/* Interactive Story Deck (3 Slides) */}
-      <section aria-label="Sorotan Interaktif VeteranSpace Wrapped" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-8 rounded-panel border border-line bg-surface p-6 sm:p-8 flex flex-col justify-between min-h-[300px]">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                {current.eyebrow}
-              </span>
-              <span className="text-xs font-mono text-muted tabular-nums">
-                {activeSlide + 1} / {slides.length}
-              </span>
+    <main className="flex-1 bg-background text-foreground">
+      <div className="mx-auto max-w-[1240px] px-4 py-9 sm:px-8 sm:py-14">
+        <header className="border-b border-line pb-9 sm:pb-11">
+          <div className="flex flex-col items-start justify-between gap-7 sm:flex-row sm:items-end">
+            <div className="max-w-3xl">
+              <p className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-accent"><span className="h-2 w-2 rounded-full bg-[#B0E454] shadow-[0_0_0_4px_rgba(176,228,84,.25)]" /> LAPORAN PRODUKTIVITAS KOTA · EDISI PUBLIK</p>
+              <h1 className="mt-4 text-4xl font-semibold leading-[.94] tracking-[-.06em] sm:text-6xl lg:text-7xl">VeteranSpace <span className="text-accent">Wrapped</span></h1>
+              <p className="mt-5 max-w-[62ch] text-sm leading-relaxed text-muted sm:text-base">Kilas balik ruang, ide, dan pertemuan yang bergerak bersama di Surabaya. Data diperbarui dari sesi yang sudah dikonfirmasi.</p>
             </div>
+            <Link href="/#katalog" className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground transition hover:-translate-y-0.5 hover:bg-accent-hover">Booking ruang <span className="ml-2">→</span></Link>
+          </div>
+        </header>
 
-            <div className="pt-2">
-              <h2 className="text-2xl sm:text-4xl font-bold text-foreground tracking-tight text-balance">
-                {current.title}
-              </h2>
-              <div className="mt-4 flex flex-wrap items-baseline gap-3">
-                <span className="text-3xl sm:text-5xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
-                  {current.statValue}
-                </span>
-                <span className="text-sm font-medium text-muted">{current.statSub}</span>
+        <section className="mt-8 grid gap-4 lg:grid-cols-12 lg:gap-5">
+          <article className="relative overflow-hidden rounded-[28px] bg-[#0D0D0D] p-6 text-white dark:bg-surface sm:p-9 lg:col-span-7">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full border border-[#B0E454]/20" />
+            <div className="relative flex min-h-[350px] flex-col justify-between">
+              <div>
+                <div className="flex items-start justify-between"><p className="text-[10px] font-bold tracking-[.18em] text-[#B0E454]">{current.eyebrow.replace(/Slide 0\d · /, "")}</p><span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[11px] text-white/65">0{activeSlide + 1} / 0{slides.length}</span></div>
+                <h2 className="mt-9 max-w-[13ch] text-3xl font-semibold leading-[.98] tracking-[-.05em] sm:text-5xl">{current.title}</h2>
+                <p className="mt-5 text-3xl font-semibold tracking-[-.05em] text-[#B0E454]">{current.statValue}</p>
+                <p className="mt-3 max-w-[55ch] text-sm leading-relaxed text-white/60">{current.description}</p>
               </div>
-              <p className="mt-4 text-sm text-muted max-w-[58ch] leading-relaxed">
-                {current.description}
-              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5"><div className="flex gap-1.5">{slides.map((slide, index) => <button key={slide.eyebrow} type="button" onClick={() => setActiveSlide(index)} className={`h-2 rounded-full transition-all ${index === activeSlide ? "w-8 bg-[#B0E454]" : "w-2 bg-white/25 hover:bg-white/50"}`} aria-label={`Sorotan ${index + 1}`} />)}</div><Link href={current.ctaHref} className="text-sm font-semibold hover:text-[#B0E454]">{current.ctaLabel} ↗</Link></div>
             </div>
-          </div>
-
-          <div className="pt-6 mt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length)}
-                className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
-              >
-                Sebelumnya
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSlide((prev) => (prev + 1) % slides.length)}
-                className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
-              >
-                Berikutnya
-              </button>
-            </div>
-
-            <Link
-              href={current.ctaHref}
-              className="inline-flex min-h-10 items-center px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
-            >
-              {current.ctaLabel}
-            </Link>
-          </div>
-        </div>
-
-        <div className="lg:col-span-4 grid grid-cols-1 gap-3">
-          {slides.map((slide, idx) => (
-            <button
-              key={slide.eyebrow}
-              type="button"
-              onClick={() => setActiveSlide(idx)}
-              className={`p-4 rounded-panel border text-left transition-colors cursor-pointer ${
-                activeSlide === idx
-                  ? "border-amber-500 bg-amber-500/10"
-                  : "border-line bg-surface hover:bg-surface-muted/60"
-              }`}
-            >
-              <span className="text-xs font-mono text-muted block">0{idx + 1}</span>
-              <span className="text-sm font-bold text-foreground block mt-0.5 truncate">
-                {slide.title}
-              </span>
-              <span className="text-xs font-mono text-amber-700 dark:text-amber-400 block mt-1 tabular-nums">
-                {slide.statValue}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Grafik Peringkat 5 Mitra Workspace */}
-      <section className="rounded-panel border border-line bg-surface p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold text-foreground tracking-tight">
-              Grafik Popularitas 5 Mitra Workspace
-            </h2>
-            <p className="text-xs text-muted mt-1">
-              Menjawab tempat mana yang paling sering dipilih penyewa di Surabaya berdasarkan jumlah sesi.
-            </p>
-          </div>
-          <span className="text-xs font-mono text-muted tabular-nums">
-            Total {totalSessions} sesi sewa
-          </span>
-        </div>
-
-        <div className="space-y-4">
-          {workspaces.map((ws, idx) => {
-            const pct = Math.round((ws.sessions / maxWsSessions) * 100);
-            return (
-              <div key={ws.id} className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-6 h-6 rounded-control flex items-center justify-center text-xs font-bold font-mono tabular-nums shrink-0 ${
-                        idx === 0
-                          ? "bg-amber-500 text-slate-950"
-                          : "bg-surface-muted text-foreground border border-line"
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-                    <Link
-                      href={`/workspace/${ws.slug}`}
-                      className="font-bold text-foreground hover:text-amber-700 dark:hover:text-amber-400 transition-colors truncate"
-                    >
-                      {ws.name}
-                    </Link>
-                    <span className="text-xs text-muted hidden sm:inline">({ws.city})</span>
-                  </div>
-
-                  <div className="font-mono text-xs text-foreground tabular-nums shrink-0">
-                    <span className="font-bold">{ws.sessions} sesi</span>
-                  </div>
-                </div>
-
-                <div className="h-3 w-full rounded-full bg-surface-muted overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      idx === 0 ? "bg-amber-500" : "bg-foreground/35"
-                    }`}
-                    style={{ width: `${ws.sessions > 0 ? Math.max(6, pct) : 4}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Peringkat Ruangan & Fasilitas */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-8 rounded-panel border border-line bg-surface p-6 space-y-5">
-          <div>
-            <h2 className="text-lg font-bold text-foreground tracking-tight">
-              Ruangan Paling Sering Disewa
-            </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Perbandingan frekuensi pemesanan seluruh ruangan dari 5 mitra workspace.
-            </p>
-          </div>
-
-          <div className="divide-y divide-line">
-            {rooms.map((room, idx) => {
-              const barPct = Math.round((room.sessions / maxRoomSessions) * 100);
-              return (
-                <div key={room.id} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-muted tabular-nums">
-                          #{idx + 1}
-                        </span>
-                        <Link
-                          href={`/workspace/${room.workspaceSlug}?room=${room.id}`}
-                          className="text-sm font-bold text-foreground hover:text-amber-700 dark:hover:text-amber-400 transition-colors truncate"
-                        >
-                          {room.name}
-                        </Link>
-                      </div>
-                      <p className="text-xs text-muted mt-0.5 tabular-nums">
-                        {room.workspaceName} · Kapasitas {room.capacity} org · Rp{" "}
-                        {room.pricePerHour.toLocaleString("id-ID")}/jam
-                      </p>
-                    </div>
-
-                    <div className="text-right shrink-0 font-mono text-xs tabular-nums">
-                      <span className="font-bold text-foreground block">{room.sessions} sesi</span>
-                    </div>
-                  </div>
-
-                  <div className="h-1.5 w-full rounded-full bg-surface-muted overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        idx === 0 ? "bg-amber-500" : "bg-foreground/25"
-                      }`}
-                      style={{ width: `${room.sessions > 0 ? Math.max(4, barPct) : 2}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          </article>
+          <aside className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+            <div className="rounded-[28px] bg-[#B0E454] p-6 text-[#0D0D0D] sm:p-7"><p className="text-[10px] font-bold tracking-[.17em] text-[#224F10]">DENYUT KOLABORASI</p><div className="mt-8 grid grid-cols-2 border-y border-[#224F10]/15 py-5"><div><p className="text-4xl font-semibold tracking-[-.06em]">{format(totalSessions)}</p><p className="mt-1 text-xs text-[#224F10]">Total sesi</p></div><div className="border-l border-[#224F10]/15 pl-4"><p className="text-4xl font-semibold tracking-[-.06em]">{format(totalHours)}j</p><p className="mt-1 text-xs text-[#224F10]">Kolaborasi</p></div></div><p className="mt-5 text-sm leading-relaxed text-[#224F10]">Waktu yang dialokasikan untuk fokus, diskusi, dan membuat sesuatu bergerak.</p></div>
+            <div className="flex flex-col justify-between rounded-[28px] border border-accent/20 bg-[#EAFFD0] dark:bg-[#1D3517] p-6 sm:p-7"><div><p className="text-[10px] font-bold tracking-[.17em] text-accent">RUANG TERFAVORIT</p><h3 className="mt-4 text-2xl font-semibold leading-tight tracking-[-.04em]">{topRoom?.name ?? "Menunggu sesi pertama"}</h3><p className="mt-2 text-sm text-muted">{topRoom ? `${topRoom.workspaceName} · ${topRoom.capacity} orang` : "Ruangan favorit akan tampil di sini."}</p></div>{topRoom && <Link href={`/workspace/${topRoom.workspaceSlug}?room=${topRoom.id}`} className="mt-6 text-sm font-semibold text-accent hover:underline">Lihat detail ruang →</Link>}</div>
+          </aside>
         </section>
 
-        <section className="lg:col-span-4 rounded-panel border border-line bg-surface p-6 space-y-4 self-start">
-          <div>
-            <h2 className="text-lg font-bold text-foreground tracking-tight">
-              Add-On &amp; Menu Terpopuler
-            </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Fasilitas dan menu yang paling sering dipesan bersama ruangan.
-            </p>
-          </div>
+        <section className="mt-5 rounded-[28px] border border-line bg-surface p-5 sm:p-8"><div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold tracking-[.17em] text-accent">PERINGKAT AKTIVITAS MITRA SURABAYA</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Ruang yang paling banyak menghidupkan hari</h2></div><p className="font-mono text-xs text-muted">TOTAL {format(totalSessions)} SESI</p></div><div className="mt-2 divide-y divide-line">{workspaces.map((ws,index)=>{const pct=Math.round(ws.sessions/maxWsSessions*100);return <Link key={ws.id} href={`/workspace/${ws.slug}`} className="group grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-3 py-4 sm:grid-cols-[56px_minmax(0,1fr)_120px] sm:gap-5 sm:py-5"><span className={`font-mono text-sm ${index===0?"text-accent":"text-muted"}`}>0{index+1}.</span><span className="min-w-0"><span className="block truncate text-base font-semibold tracking-[-.02em] group-hover:text-accent sm:text-lg">{ws.name}</span><span className="mt-1 block text-xs text-muted">{ws.city} · {ws.faculty}</span><span className="mt-3 block h-1.5 max-w-[460px] overflow-hidden rounded-full bg-surface-muted"><span className={`block h-full rounded-full ${index===0?"bg-[#B0E454]":"bg-accent"}`} style={{width:`${ws.sessions?Math.max(5,pct):0}%`}} /></span></span><span className="text-right font-mono text-sm font-semibold">{format(ws.sessions)}<span className="mt-1 block text-[11px] font-normal text-muted">sesi ↗</span></span></Link>})}</div></section>
 
-          {facilities.length === 0 ? (
-            <p className="text-sm text-muted py-4">Belum ada add-on atau menu yang dipesan.</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {facilities.map((fac, idx) => (
-                <div key={`${fac.name}-${idx}`} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">{fac.name}</p>
-                    <p className="text-xs text-muted mt-0.5">
-                      {fac.workspaceName} · Rp {fac.price.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-control bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold tabular-nums shrink-0">
-                    {fac.count}x
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <section className="mt-5 grid gap-5 lg:grid-cols-12"><article className="rounded-[28px] border border-line bg-surface p-5 sm:p-8 lg:col-span-7"><p className="text-[10px] font-bold tracking-[.17em] text-accent">TIPE RUANGAN TERFAVORIT</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Ruang yang paling sering dikunci</h2><div className="mt-6 space-y-4">{rooms.slice(0,5).map((room,index)=>{const pct=Math.round(room.sessions/maxRoomSessions*100);return <Link key={room.id} href={`/workspace/${room.workspaceSlug}?room=${room.id}`} className="group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3"><span className="font-mono text-xs text-muted">0{index+1}.</span><span className="min-w-0"><span className="block truncate text-sm font-semibold group-hover:text-accent">{room.name}</span><span className="mt-1 block text-xs text-muted">{room.workspaceName} · {room.capacity} orang · Rp {format(room.pricePerHour)}/jam</span><span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-muted"><span className="block h-full rounded-full bg-accent" style={{width:`${room.sessions?Math.max(5,pct):0}%`}} /></span></span><span className="font-mono text-xs font-semibold text-accent">{format(room.sessions)}×</span></Link>})}</div></article><article className="rounded-[28px] bg-[#224F10] p-5 text-white dark:bg-[#142D09] sm:p-8 lg:col-span-5"><p className="text-[10px] font-bold tracking-[.17em] text-[#B0E454]">FASILITAS & MENU FAVORIT</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Pelengkap sesi yang paling dicari</h2><div className="mt-6 space-y-2.5">{facilities.slice(0,4).map((fac,index)=><div key={`${fac.name}-${index}`} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[.05] p-3.5"><div className="min-w-0"><p className="truncate text-sm font-semibold">{fac.name}</p><p className="mt-1 truncate text-xs text-white/55">{fac.workspaceName} · Rp {format(fac.price)}</p></div><span className="rounded-full bg-[#B0E454] px-2.5 py-1 font-mono text-xs font-bold text-[#0D0D0D]">{format(fac.count)}×</span></div>)}</div><Link href="/#katalog" className="mt-7 inline-flex text-sm font-semibold text-[#B0E454] hover:text-white">Cari ruang dan fasilitas →</Link></article></section>
+        <p className="mt-8 text-center text-xs text-muted">Data finansial dan detail pribadi pemesan tidak ditampilkan pada mode publik.</p>
       </div>
     </main>
   );

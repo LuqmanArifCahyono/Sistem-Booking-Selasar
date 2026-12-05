@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "VeteranSpace — Sewa Workspace & Venue Surabaya",
   description:
-    "Platform marketplace booking ruang kerja, focus pod, meeting room, dan studio kreatif di Surabaya dengan ketersediaan real-time.",
+    "Booking ruang kerja, focus pod, meeting room, dan studio kreatif di Surabaya dengan ketersediaan real-time.",
   icons: {
     icon: "/hanni.jpg",
     apple: "/hanni.jpg",
