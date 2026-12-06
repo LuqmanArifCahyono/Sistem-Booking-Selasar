@@ -198,10 +198,10 @@ export function MitraFinancialRecap({
                   const isCancelled = item.status === "DIBATALKAN";
                   return (
                     <tr key={item.id} className="hover:bg-surface-muted/50 transition-colors">
-                      <td className="py-3 px-3 font-mono font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                      <td className="align-top py-3 px-3 font-mono font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
                         {item.invoiceNumber || "INV-CAMPUS"}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="align-top py-3 px-3">
                         <span className="font-semibold text-foreground block">{item.title}</span>
                         <span className="text-xs text-muted">{item.customerName}</span>
                         {isCancelled && item.cancelReason && (
@@ -210,17 +210,17 @@ export function MitraFinancialRecap({
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3 font-medium text-foreground whitespace-nowrap">
+                      <td className="align-top py-3 px-3 font-medium text-foreground whitespace-nowrap">
                         {item.roomName}
                       </td>
-                      <td className="py-3 px-3 text-muted font-mono tabular-nums whitespace-nowrap">
+                      <td className="align-top py-3 px-3 text-muted font-mono tabular-nums whitespace-nowrap">
                         <span>{item.date}</span>
                         <br />
                         <span className="font-semibold text-foreground">
                           {item.startTime} – {item.endTime}
                         </span>
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="align-top py-3 px-3">
                         {item.facilityNames.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {item.facilityNames.map((fName, idx) => (
@@ -236,29 +236,29 @@ export function MitraFinancialRecap({
                           <span className="text-muted">Tanpa Add-on</span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-semibold text-foreground tabular-nums whitespace-nowrap">
+                      <td className="align-top py-3 px-3 text-right font-mono font-semibold text-foreground tabular-nums whitespace-nowrap">
                         Rp {item.totalPrice.toLocaleString("id-ID")}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-bold text-status-done tabular-nums whitespace-nowrap">
+                      <td className="align-top py-3 px-3 text-right font-mono font-bold text-status-done tabular-nums whitespace-nowrap">
                         {isCancelled ? "-" : `Rp ${item.vendorNet.toLocaleString("id-ID")}`}
                       </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                      <td className="align-top py-3 px-3 text-center whitespace-nowrap">
                         {isCancelled ? (
                           <span className="px-2 py-0.5 rounded-control bg-status-cancelled/10 text-status-cancelled font-semibold border border-status-cancelled/25">
                             DIBATALKAN
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-control bg-status-done/10 text-status-done font-semibold border border-status-done/25">
-                            {item.paymentStatus}
-                          </span>
+                          <span className="font-semibold text-status-done">
+                                                      {item.paymentStatus}
+                                                    </span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <td className="align-top py-3 px-3 text-right whitespace-nowrap">
                         {!isCancelled && item.status === "DIJADWALKAN" && onCancelBooking ? (
                           <button
                             type="button"
                             onClick={() => onCancelBooking(item)}
-                            className="px-2.5 py-1 rounded-control border border-status-cancelled/40 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-control border border-status-cancelled/50 bg-status-cancelled/10 text-status-cancelled hover:bg-status-cancelled/20 text-xs font-semibold transition-colors cursor-pointer"
                           >
                             Batalkan
                           </button>

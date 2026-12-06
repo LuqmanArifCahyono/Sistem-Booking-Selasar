@@ -387,37 +387,37 @@ export function RevenueReportSection({
     setExportNotice(`File CSV transaksi (${safeCount} ${UNIT_LABEL[unit]}) berhasil diunduh.`);
   }
 
-  const chartWidth = Math.max(640, buckets.length * 52);
-  const chartHeight = 250;
+  const chartWidth = Math.max(760, buckets.length * 70);
+  const chartHeight = 340;
   const padLeft = 56;
   const padRight = 20;
-  const padTop = 26;
+  const padTop = 42;
   const padBottom = 38;
   const plotW = chartWidth - padLeft - padRight;
   const plotH = chartHeight - padTop - padBottom;
   const slotW = plotW / Math.max(1, buckets.length);
-  const barW = Math.min(34, Math.max(12, slotW * 0.56));
+  const barW = Math.min(28, Math.max(14, slotW * 0.34));
 
   return (
     <section className="rounded-panel border border-line bg-surface p-5 sm:p-6 space-y-5">
       {/* Header & Kontrol Periode */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-line">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-            Grafik &amp; Ekspor Laporan Penghasilan
-          </span>
-          <h2 className="text-base sm:text-lg font-bold text-foreground mt-0.5">
-            Analitik Pendapatan — {entityName}
-          </h2>
-          <p className="text-xs text-muted mt-0.5">
-            Atur rentang waktu (hari, minggu, bulan, atau tahun), pantau grafik tren, dan unduh laporan resmi beserta grafiknya.
-          </p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-end gap-6 pb-4 border-b border-line">
+              <div className="min-w-0">
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+                                  Analitik Pendapatan
+                                </h2>
+                          <p className="text-base sm:text-lg font-bold text-muted mt-1">
+                            {entityName}
+                          </p>
+                          <p className="text-sm text-muted mt-2 leading-relaxed">
+                            Atur rentang waktu (hari, minggu, bulan, atau tahun), pantau grafik tren, dan unduh laporan resmi beserta grafiknya.
+                          </p>
         </div>
 
         {/* Pengaturan Durasi Laporan */}
-        <div className="flex flex-wrap items-end gap-2.5">
-          <div>
-            <label htmlFor={`rep-count-${mode}`} className="block text-[11px] font-semibold text-muted mb-1">
+        <div className="grid w-full grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="min-w-0">
+                    <label htmlFor={`rep-count-${mode}`} className="block text-[11px] font-semibold text-muted mb-1">
               Rentang Angka
             </label>
             <input
@@ -427,7 +427,7 @@ export function RevenueReportSection({
               max={365}
               value={count}
               onChange={(e) => setCount(Math.max(1, Number(e.target.value) || 1))}
-              className="w-20 px-2.5 py-1.5 rounded-control border border-line bg-background text-xs font-mono text-foreground"
+              className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-mono text-foreground"
             />
           </div>
 
@@ -446,7 +446,7 @@ export function RevenueReportSection({
                 else if (next === "month") setCount(6);
                 else setCount(1);
               }}
-              className="px-3 py-1.5 rounded-control border border-line bg-background text-xs font-semibold text-foreground"
+              className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-semibold text-foreground"
             >
               <option value="day">Hari</option>
               <option value="week">Minggu</option>
@@ -455,12 +455,12 @@ export function RevenueReportSection({
             </select>
           </div>
 
-          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-line bg-background text-xs text-muted cursor-pointer">
+          <label className="col-span-1 sm:col-span-2 inline-flex w-full items-center justify-start gap-2 py-2 rounded-control border border-line bg-background text-sm text-muted cursor-pointer">
             <input
               type="checkbox"
               checked={includeUpcoming}
               onChange={(e) => setIncludeUpcoming(e.target.checked)}
-              className="accent-amber-500"
+              className="h-4 w-4 accent-amber-500"
             />
             <span>Sertakan booking lunas mendatang</span>
           </label>
@@ -468,7 +468,7 @@ export function RevenueReportSection({
       </div>
 
       {/* Ringkasan Cepat Periode Terpilih */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums text-center">
         <div className="p-3.5 rounded-control bg-background border border-line">
           <span className="text-[11px] font-semibold text-muted uppercase block">
             Omzet Kotor ({safeCount} {UNIT_LABEL[unit]})
@@ -498,17 +498,17 @@ export function RevenueReportSection({
       </div>
 
       {/* Grafik SVG Pendapatan */}
-      <div className="rounded-panel border border-line bg-background p-4 overflow-x-auto no-scrollbar">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+      <div className="-mx-5 sm:-mx-6 rounded-panel border-y border-line bg-background px-0 py-4 overflow-x-auto no-scrollbar">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-5 sm:px-6 text-xs">
           <span className="font-semibold text-foreground">{horizonTitle}</span>
           <div className="flex items-center gap-4 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" />
-              Omzet Kotor
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#FFBA00] inline-block" />
+                            Omzet Kotor
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block" />
-              {mode === "admin" ? "Hak Bersih (90%)" : "Komisi (10%)"}
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#0C3B2E] inline-block" />
+                            {mode === "admin" ? "Hak Bersih (90%)" : "Komisi (10%)"}
             </span>
           </div>
         </div>
@@ -516,7 +516,7 @@ export function RevenueReportSection({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-          className="w-full min-w-[540px] h-56"
+          className="w-full min-w-[760px] h-[340px]"
           role="img"
           aria-label={`Grafik pendapatan ${horizonTitle}`}
         >
@@ -566,32 +566,31 @@ export function RevenueReportSection({
                   } Rp ${b.primaryMetric.toLocaleString("id-ID")} (${b.sessions} sesi)`}
                 </title>
                 <rect
-                  x={cx - barW / 2}
+                  x={cx - barW - 5}
                   y={grossY}
                   width={barW}
                   height={grossH}
                   rx={4}
-                  fill="#f59e0b"
-                  fillOpacity={0.85}
+                  fill="#FFBA00"
                 />
                 {primaryH > 0 && (
                   <rect
-                    x={cx - barW / 4}
+                    x={cx + 5}
                     y={primaryY}
-                    width={barW / 2}
+                    width={barW}
                     height={primaryH}
-                    rx={3}
-                    fill="#10b981"
+                    rx={4}
+                    fill="#0C3B2E"
                   />
                 )}
                 {b.gross > 0 && (
                   <text
-                    x={cx}
-                    y={grossY - 5}
+                    x={cx - barW - 5 + barW / 2}
+                                        y={Math.max(14, grossY - 5)}
                     textAnchor="middle"
                     fontSize="9"
                     fontWeight="700"
-                    fill="#d97706"
+                    fill="#FFBA00"
                     fontFamily="ui-monospace, monospace"
                   >
                     {formatCompactRp(b.gross)}
@@ -612,12 +611,9 @@ export function RevenueReportSection({
         </svg>
       </div>
 
-      {/* Tombol Unduh Laporan Beserta Grafik */}
+      {/* Aksi laporan */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <span className="text-xs text-muted">
-          {exportNotice || "Grafik di atas otomatis tersisipkan di file laporan HTML & cetak PDF."}
-        </span>
-
+        <span className="text-xs text-muted">{exportNotice || "Grafik siap dicetak atau diekspor ke CSV."}</span>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -625,13 +621,6 @@ export function RevenueReportSection({
             className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors cursor-pointer"
           >
             Cetak / Simpan PDF (Dengan Grafik)
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadHtmlWithChart}
-            className="px-4 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Unduh Laporan (HTML + Grafik)
           </button>
           <button
             type="button"

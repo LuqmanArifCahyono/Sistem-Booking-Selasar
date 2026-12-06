@@ -674,12 +674,12 @@ export function MitraPanelClient({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="relative min-h-screen overflow-hidden bg-background text-foreground flex flex-col lg:pl-64 bg-[radial-gradient(circle_at_12%_18%,rgba(109,151,115,0.20),transparent_32%),radial-gradient(circle_at_88%_8%,rgba(255,186,0,0.16),transparent_28%)] bg-fixed">
       <DefaultPasswordBanner mustChange={user.mustChangePassword} />
 
       {/* Header Khusus Panel Mitra Workspace */}
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:hidden">
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -749,50 +749,65 @@ export function MitraPanelClient({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-line flex items-center gap-1 overflow-x-auto">
-          <button
+        <div className="fixed left-0 top-0 z-40 hidden h-screen w-64 flex-col items-stretch gap-2 border-r border-line bg-surface px-4 py-6 lg:flex">
+                  <div className="mb-4 border-b border-line pb-5">
+                    <div className="flex items-center gap-3">
+                      <Link href="/" className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line">
+                        <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
+                      </Link>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-foreground">{wsName}</p>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">Panel Mitra</span>
+                      </div>
+                    </div>
+                    <p className="mt-3 truncate text-xs font-medium text-foreground">{user.name}</p>
+                    <p className="truncate text-[11px] text-muted">{user.email}</p>
+                    <p className="text-[11px] text-muted">{wsCity}</p>
+                  </div>
+                  <p className="px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Menu utama</p>
+                  <button
             type="button"
             onClick={() => setActiveTab("keuangan")}
-            className={`px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`w-full rounded-xl px-4 py-3 text-left text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "keuangan"
-                ? "border-amber-500 text-foreground"
-                : "border-transparent text-muted hover:text-foreground"
+                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                : "text-muted hover:bg-surface-muted hover:text-foreground"
             }`}
           >
-            Ringkasan Keuangan & Pesanan ({bookingRecap.length})
+            <span className="mr-3 inline-flex w-4 justify-center" aria-hidden="true">▦</span>Ringkasan
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("jadwal")}
-            className={`px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`w-full rounded-xl px-4 py-3 text-left text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "jadwal"
-                ? "border-amber-500 text-foreground"
-                : "border-transparent text-muted hover:text-foreground"
+                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                : "text-muted hover:bg-surface-muted hover:text-foreground"
             }`}
           >
-            Kontrol Slot & Jadwal Ruangan ({rooms.length})
+            <span className="mr-3 inline-flex w-4 justify-center" aria-hidden="true">◷</span>Kontrol
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("katalog")}
-            className={`px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`w-full rounded-xl px-4 py-3 text-left text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "katalog"
-                ? "border-amber-500 text-foreground"
-                : "border-transparent text-muted hover:text-foreground"
+                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                : "text-muted hover:bg-surface-muted hover:text-foreground"
             }`}
           >
-            Kelola Tempat, Ruangan &amp; Menu
+            <span className="mr-3 inline-flex w-4 justify-center" aria-hidden="true">⌂</span>Kelola
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("langganan")}
-            className={`px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`w-full rounded-xl px-4 py-3 text-left text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === "langganan"
-                ? "border-amber-500 text-foreground"
-                : "border-transparent text-muted hover:text-foreground"
+                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                : "text-muted hover:bg-surface-muted hover:text-foreground"
             }`}
           >
-            Langganan &amp; Rate Card
+            <span className="mr-3 inline-flex w-4 justify-center" aria-hidden="true">$</span>Langganan
             {(workspace.subscriptionStatus === "EXPIRING_SOON" ||
               workspace.subscriptionStatus === "SUSPENDED" ||
               workspace.subscriptionStatus === "TERMINATION_REQUESTED" ||
@@ -802,11 +817,22 @@ export function MitraPanelClient({
               </span>
             )}
           </button>
+          <div className="mt-auto w-full border-t border-line pt-4">
+            <div className="block w-full">
+              <SignOutButton />
+            </div>
+          </div>
+        </div>
+        <div className="absolute right-6 top-5 z-20 hidden items-center gap-2 rounded-2xl border border-line bg-surface/90 p-2 shadow-sm backdrop-blur lg:flex">
+          <Link href={`/workspace/${workspace.slug}`} className="rounded-xl px-3 py-2 text-xs font-semibold text-muted hover:bg-surface-muted hover:text-foreground">Workspace</Link>
+          <Link href="/kalender" className="rounded-xl px-3 py-2 text-xs font-semibold text-muted hover:bg-surface-muted hover:text-foreground">Kalender</Link>
+          <span className="px-1 text-xs text-muted">Tampilan</span>
+          <ThemeToggle />
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-8 sm:pb-10 space-y-6">
         {/* Peringatan Masa Langganan (H-7, Ditangguhkan, atau Putus Kontrak) */}
         {workspace.subscriptionStatus === "EXPIRING_SOON" && (
           <div className="p-4 sm:p-5 rounded-panel border border-amber-500/45 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -903,9 +929,9 @@ export function MitraPanelClient({
         {/* TAB 2: KONTROL SLOT & JADWAL PER RUANGAN */}
         {activeTab === "jadwal" && (
           <div className="space-y-6">
-            <section className="rounded-panel border border-line bg-surface p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-muted mr-1">Pilih Ruangan:</span>
+            <section className="rounded-panel border border-line bg-surface p-4 sm:p-5 flex flex-col gap-4">
+                          <div className="order-2 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                            <span className="text-xs font-semibold text-muted mr-1">Pilih Ruangan:</span>
                 {rooms.map((rm) => (
                   <button
                     key={rm.id}
@@ -922,7 +948,7 @@ export function MitraPanelClient({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="order-1 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleDateChange(shiftIso(selectedDateISO, -1))}
