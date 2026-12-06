@@ -91,7 +91,7 @@ export function MonthView({
   }
 
   // Leading next month days to complete 35 or 42 cells
-  const targetTotal = gridDays.length <= 35 ? 35 : 42;
+  const targetTotal = 35;
   const remaining = targetTotal - gridDays.length;
   for (let d = 1; d <= remaining; d++) {
     gridDays.push({
@@ -131,7 +131,7 @@ export function MonthView({
           <div
             role="grid"
             aria-label={`Kalender ${monthName} ${year}`}
-            className="flex-1 grid grid-cols-7 grid-rows-6 divide-x divide-line border-l border-line min-h-[560px]"
+            className="flex-1 grid grid-cols-7 grid-rows-5 divide-x divide-line border-l border-line min-h-[560px]"
           >
             {gridDays.map((cell, idx) => {
               const dateKey = formatDateKey(cell.date);

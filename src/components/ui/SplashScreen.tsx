@@ -37,9 +37,9 @@ export function SplashScreen() {
       }`}
     >
       <div className="flex flex-col items-center gap-5">
-        {/* Pop-out Logo dengan Efek Kilap Diagonal */}
+        {/* Pop-out Logo dengan Efek Kilap Diagonal (tanpa stroke border) */}
         <div className="relative animate-splash-logo">
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-[#224F10]/25 bg-white shadow-lg">
+          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-surface shadow-[0_14px_38px_rgba(12,59,46,0.16)]">
             <Image
               src="/hanni.jpg"
               alt="Logo VeteranSpace"
@@ -59,12 +59,13 @@ export function SplashScreen() {
         <div className="text-center space-y-1.5">
           <div className="overflow-hidden py-1">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight animate-splash-word">
-              <span className="text-[#0D0D0D]">Veteran</span><span className="text-[#224F10]">Space</span>
+              <span className="text-[#0C3B2E] dark:text-[#F8FAF9]">Veteran</span>
+              <span className="text-[#6D9773] dark:text-[#FFBA00]">Space</span>
             </p>
           </div>
 
           <p className="text-xs sm:text-sm font-medium text-muted tracking-wide animate-splash-sub">
-            Booking workspace &amp; venue di Surabaya
+            Booking workspace &amp; venue terpadu
           </p>
         </div>
       </div>

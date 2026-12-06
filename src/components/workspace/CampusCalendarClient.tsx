@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
+import { useAuthModal } from "@/components/auth/AuthModalProvider";
+import { GUIDANCE_ITEMS } from "@/constants";
 
 export interface CalendarRoom {
   id: string;
@@ -10,6 +15,7 @@ export interface CalendarRoom {
   capacity: number;
   pricePerHour: number;
   type: string;
+  imageUrl?: string | null;
   openTime: string;
   closeTime: string;
 }
@@ -20,8 +26,18 @@ export interface CalendarWorkspace {
   slug: string;
   shortName: string;
   city: string;
+  faculty?: string;
   colorHex: string;
+  imageUrl?: string | null;
   rooms: CalendarRoom[];
+}
+
+export interface CalendarOrganizer {
+  id: string;
+  name: string;
+  shortName: string;
+  faculty: string;
+  colorHex: string;
 }
 
 export interface CalendarBooking {
@@ -34,20 +50,47 @@ export interface CalendarBooking {
   status: string;
   purpose?: string | null;
   pjName: string;
+  totalPrice?: number;
   organizationId: string;
   organizationName: string;
+  organizationShortName?: string;
   organizationSlug: string;
   roomId: string;
   roomName: string;
 }
 
+export interface CalendarSlotLock {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  reason?: string | null;
+  roomId?: string | null;
+}
+
 interface CampusCalendarClientProps {
   todayIso: string;
   workspaces: CalendarWorkspace[];
+  organizers?: CalendarOrganizer[];
   bookings: CalendarBooking[];
+  slotLocks?: CalendarSlotLock[];
+  currentUser?: {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+  } | null;
 }
 
-const HOURS = Array.from({ length: 14 }, (_, i) => i + 8); // 08:00 - 21:00
+const FALLBACK_HIMA_ORGANIZERS: CalendarOrganizer[] = [
+  { id: "himasifo", name: "Himasifo", shortName: "Himasifo", faculty: "FIK", colorHex: "#2563EB" },
+  { id: "himakom", name: "Himakom", shortName: "Himakom", faculty: "FIK", colorHex: "#059669" },
+  { id: "himatifa", name: "Himatifa", shortName: "Himatifa", faculty: "FIK", colorHex: "#7C3AED" },
+  { id: "bem-fisip", name: "BEM FISIP", shortName: "BEM FISIP", faculty: "FISIP", colorHex: "#DB2777" },
+  { id: "himaadpub", name: "Hima Administrasi Publik", shortName: "Himaadpub", faculty: "FISIP", colorHex: "#0891B2" },
+  { id: "himabisdig", name: "Hima Bisnis Digital", shortName: "Himabisdig", faculty: "FISIP", colorHex: "#D97706" },
+];
+
 const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const MONTH_NAMES = [
   "Januari",
@@ -63,532 +106,1631 @@ const MONTH_NAMES = [
   "November",
   "Desember",
 ];
+const DAY_FULL_NAMES = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+];
+
+// Batas jam Booking Cepat: 08:00 pagi hingga 20:00 malam
+const START_TIME_OPTIONS = [
+  "08:00",
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+  "13:00",
+  "14:00",
+  "15:00",
+  "16:00",
+  "17:00",
+  "18:00",
+  "19:00",
+];
+
+const END_TIME_OPTIONS = [
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+  "13:00",
+  "14:00",
+  "15:00",
+  "16:00",
+  "17:00",
+  "18:00",
+  "19:00",
+  "20:00",
+];
+
+const TIMELINE_HOURS = Array.from({ length: 13 }, (_, i) => i + 8); // 08:00 - 20:00
+const FALLBACK_ROOM_IMAGE = "/images/clean-empty-library-hall.webp";
 
 function toMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
-  return h * 60 + (m || 0);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function minutesToTime(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 function shiftDate(iso: string, offsetDays: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
   dt.setDate(dt.getDate() + offsetDays);
-  const yy = dt.getFullYear();
-  const mm = String(dt.getMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
+    dt.getDate(),
+  ).padStart(2, "0")}`;
 }
 
 function formatReadableDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
   const dt = new Date(y, m - 1, d);
-  const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-  return `${dayNames[dt.getDay()]}, ${d} ${MONTH_NAMES[m - 1]} ${y}`;
+  return `${DAY_FULL_NAMES[dt.getDay()]}, ${d} ${MONTH_NAMES[m - 1]} ${y}`;
+}
+
+function getWeekDates(iso: string): string[] {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  const mondayOffset = (dt.getDay() + 6) % 7;
+  dt.setDate(dt.getDate() - mondayOffset);
+  return Array.from({ length: 7 }, (_, idx) => {
+    const cur = new Date(dt);
+    cur.setDate(dt.getDate() + idx);
+    return `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(
+      cur.getDate(),
+    ).padStart(2, "0")}`;
+  });
+}
+
+function formatRupiah(amount: number): string {
+  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+}
+
+function extractOrganizerLabel(booking: CalendarBooking): string {
+  if (booking.purpose) {
+    const match = booking.purpose.match(/^\[Penyelenggara:\s*([^\]]+)\]/i);
+    if (match?.[1]) return match[1].trim();
+  }
+  return booking.organizationShortName || booking.organizationName;
+}
+
+function SelectChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      viewBox="0 0 24 24"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+    </svg>
+  );
 }
 
 export function CampusCalendarClient({
   todayIso,
   workspaces,
-  bookings,
+  organizers: propOrganizers,
+  bookings: initialBookings,
+  slotLocks = [],
+  currentUser = null,
 }: CampusCalendarClientProps) {
-  const [viewMode, setViewMode] = useState<"harian" | "bulanan">("harian");
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>("all");
-  const [selectedRoomId, setSelectedRoomId] = useState<string>("all");
-  const [selectedDate, setSelectedDate] = useState<string>(() => shiftDate(todayIso, 1));
+  const router = useRouter();
+  const { openAuthModal } = useAuthModal();
+  const quickDateInputRef = useRef<HTMLInputElement>(null);
+  const bounceTimerRef = useRef<number | null>(null);
+
+  const himaOrganizers = useMemo(
+    () => (propOrganizers && propOrganizers.length > 0 ? propOrganizers : FALLBACK_HIMA_ORGANIZERS),
+    [propOrganizers],
+  );
+
+  const [bookingsList, setBookingsList] = useState<CalendarBooking[]>(initialBookings);
+
+  // Navigasi utama card: Kalender | Buku Log + Search
+  const [mainTab, setMainTab] = useState<"kalender" | "bukulog">("kalender");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Sidebar kiri: Panduan (expandable), Mitra Workspace filter, Penyelenggara (Hima-hima)
+  const [guidanceOpen, setGuidanceOpen] = useState(true);
+  const [checkedWorkspaceIds, setCheckedWorkspaceIds] = useState<string[]>(() => workspaces.map((workspace) => workspace.id));
+  const [checkedHimaIds, setCheckedHimaIds] = useState<Record<string, boolean>>(() => {
+    const map: Record<string, boolean> = {};
+    for (const h of propOrganizers && propOrganizers.length > 0
+      ? propOrganizers
+      : FALLBACK_HIMA_ORGANIZERS) {
+      map[h.id] = true;
+    }
+    return map;
+  });
+
+  // Tengah: Kalender (Bulanan / Mingguan / Harian) + Bouncy arrow state
+  const [calendarMode, setCalendarMode] = useState<"bulanan" | "mingguan" | "harian">("bulanan");
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [monthCursor, setMonthCursor] = useState<{ year: number; month: number }>(() => {
     const [y, m] = todayIso.split("-").map(Number);
-    return { year: y, month: m - 1 };
+    return { year: y, month: (m || 1) - 1 };
   });
+  const [bouncingArrow, setBouncingArrow] = useState<"prev" | "next" | null>(null);
   const [inspectBooking, setInspectBooking] = useState<CalendarBooking | null>(null);
+  const [showQuickBooking, setShowQuickBooking] = useState(false);
 
-  // Filter daftar workspace dan ruangan aktif
-  const visibleWorkspaces = useMemo(() => {
-    const base =
-      selectedWorkspaceId === "all"
-        ? workspaces
-        : workspaces.filter((w) => w.id === selectedWorkspaceId);
+  useEffect(() => {
+    return () => {
+      if (bounceTimerRef.current !== null) {
+        window.clearTimeout(bounceTimerRef.current);
+      }
+    };
+  }, []);
 
-    if (selectedRoomId === "all") return base;
+  // Kanan: Booking Cepat
+  const defaultWorkspace = workspaces[0] ?? null;
+  const defaultRoom = defaultWorkspace?.rooms[0] ?? null;
 
-    return base
-      .map((w) => ({
-        ...w,
-        rooms: w.rooms.filter((r) => r.id === selectedRoomId),
-      }))
-      .filter((w) => w.rooms.length > 0);
-  }, [workspaces, selectedWorkspaceId, selectedRoomId]);
+  const [quickWorkspaceId, setQuickWorkspaceId] = useState<string>(defaultWorkspace?.id ?? "");
+  const [quickRoomId, setQuickRoomId] = useState<string>(defaultRoom?.id ?? "");
+  const [quickDate, setQuickDate] = useState<string>(() => shiftDate(todayIso, 1));
+  const [quickStartTime, setQuickStartTime] = useState<string>("09:00");
+  const [quickEndTime, setQuickEndTime] = useState<string>("11:00");
+  const [quickEventTitle, setQuickEventTitle] = useState<string>("");
+  const [quickOrganizer, setQuickOrganizer] = useState<string>(
+    () => himaOrganizers[0]?.shortName ?? "Himasifo",
+  );
+  const [quickBorrowerName, setQuickBorrowerName] = useState<string>(currentUser?.name ?? "");
+  const [quickContact, setQuickContact] = useState<string>(currentUser?.phone ?? "081234567890");
+  const [quickPurpose, setQuickPurpose] = useState<string>("");
+  const [quickPaymentMethod, setQuickPaymentMethod] = useState<string>("QRIS_SIMULASI");
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
-  const availableRoomsForDropdown = useMemo(() => {
-    if (selectedWorkspaceId === "all") {
-      return workspaces.flatMap((w) =>
-        w.rooms.map((r) => ({ ...r, wsShortName: w.shortName })),
-      );
-    }
-    const found = workspaces.find((w) => w.id === selectedWorkspaceId);
-    return found ? found.rooms.map((r) => ({ ...r, wsShortName: found.shortName })) : [];
-  }, [workspaces, selectedWorkspaceId]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [bookingSuccess, setBookingSuccess] = useState<{
+    invoiceNumber?: string;
+    totalPrice: number;
+    title: string;
+    roomName: string;
+    date: string;
+    timeRange: string;
+  } | null>(null);
 
+  const activeQuickWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === quickWorkspaceId) ?? workspaces[0] ?? null,
+    [workspaces, quickWorkspaceId],
+  );
+
+  const quickRooms = useMemo(
+    () => activeQuickWorkspace?.rooms ?? [],
+    [activeQuickWorkspace],
+  );
+
+  const activeQuickRoom = useMemo(
+    () => quickRooms.find((r) => r.id === quickRoomId) ?? quickRooms[0] ?? null,
+    [quickRooms, quickRoomId],
+  );
+
+  const rawRoomPreviewSrc =
+    activeQuickRoom?.imageUrl || activeQuickWorkspace?.imageUrl || FALLBACK_ROOM_IMAGE;
+  const roomPreviewSrc =
+    failedImageUrl === rawRoomPreviewSrc ? FALLBACK_ROOM_IMAGE : rawRoomPreviewSrc;
+
+  const toggleHimaChecked = (himaId: string) => {
+    setCheckedHimaIds((prev) => ({
+      ...prev,
+      [himaId]: !(prev[himaId] ?? true),
+    }));
+  };
+
+  const toggleWorkspaceChecked = (wsId: string) => {
+    setCheckedWorkspaceIds((current) =>
+      current.includes(wsId) ? current.filter((id) => id !== wsId) : [...current, wsId],
+    );
+  };
+
+  const toggleAllWorkspaces = () => {
+    setCheckedWorkspaceIds((current) =>
+      current.length === workspaces.length ? [] : workspaces.map((workspace) => workspace.id),
+    );
+  };
+
+  const handleQuickWorkspaceChange = (wsId: string) => {
+    setQuickWorkspaceId(wsId);
+    const target = workspaces.find((w) => w.id === wsId);
+    setQuickRoomId(target?.rooms[0]?.id ?? "");
+    setBookingError(null);
+    setBookingSuccess(null);
+  };
+
+  const allHimaChecked = useMemo(
+    () => himaOrganizers.every((h) => checkedHimaIds[h.id] !== false),
+    [himaOrganizers, checkedHimaIds],
+  );
+
+  // Daftar booking yang lolos filter Search + Mitra + Hima Penyelenggara
   const filteredBookings = useMemo(() => {
-    return bookings.filter((b) => {
-      if (selectedWorkspaceId !== "all" && b.organizationId !== selectedWorkspaceId) {
-        return false;
-      }
-      if (selectedRoomId !== "all" && b.roomId !== selectedRoomId) {
-        return false;
-      }
-      return true;
-    });
-  }, [bookings, selectedWorkspaceId, selectedRoomId]);
+    const q = searchQuery.trim().toLowerCase();
+    const activeHimaNames = himaOrganizers
+      .filter((h) => checkedHimaIds[h.id] !== false)
+      .flatMap((h) => [h.shortName.toLowerCase(), h.name.toLowerCase()]);
 
-  const dayBookings = useMemo(
-    () => filteredBookings.filter((b) => b.date === selectedDate),
+    return bookingsList.filter((b) => {
+      if (!checkedWorkspaceIds.includes(b.organizationId)) return false;
+
+      if (!allHimaChecked) {
+        const orgLabel = extractOrganizerLabel(b).toLowerCase();
+        const matchesHima = activeHimaNames.some(
+          (name) => orgLabel.includes(name) || (b.purpose ?? "").toLowerCase().includes(name),
+        );
+        if (!matchesHima) return false;
+      }
+
+      if (!q) return true;
+
+      const haystack = [
+        b.title,
+        b.organizationName,
+        b.organizationShortName ?? "",
+        b.roomName,
+        b.pjName,
+        b.purpose ?? "",
+        b.date,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [
+    bookingsList,
+    checkedWorkspaceIds,
+    allHimaChecked,
+    himaOrganizers,
+    checkedHimaIds,
+    searchQuery,
+  ]);
+
+  // Grid bulanan (Senin -> Minggu)
+  const monthGrid = useMemo(() => {
+    const first = new Date(monthCursor.year, monthCursor.month, 1);
+    const offset = (first.getDay() + 6) % 7;
+    const gridStart = new Date(monthCursor.year, monthCursor.month, 1 - offset);
+
+    return Array.from({ length: 35 }, (_, idx) => {
+      const dt = new Date(gridStart);
+      dt.setDate(gridStart.getDate() + idx);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
+        dt.getDate(),
+      ).padStart(2, "0")}`;
+      return {
+        iso,
+        dayNumber: dt.getDate(),
+        inMonth: dt.getMonth() === monthCursor.month,
+      };
+    });
+  }, [monthCursor]);
+
+  const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
+
+  const shiftMonthOrPeriod = (delta: number) => {
+    const dir = delta < 0 ? "prev" : "next";
+    if (bounceTimerRef.current !== null) {
+      window.clearTimeout(bounceTimerRef.current);
+    }
+    setBouncingArrow(null);
+    window.requestAnimationFrame(() => setBouncingArrow(dir));
+    bounceTimerRef.current = window.setTimeout(() => setBouncingArrow(null), 220);
+
+    if (calendarMode === "bulanan") {
+      const dt = new Date(monthCursor.year, monthCursor.month + delta, 1);
+      setMonthCursor({ year: dt.getFullYear(), month: dt.getMonth() });
+      return;
+    }
+    const nextIso = shiftDate(selectedDate, calendarMode === "mingguan" ? delta * 7 : delta);
+    setSelectedDate(nextIso);
+    setQuickDate(nextIso);
+    const [ny, nm] = nextIso.split("-").map(Number);
+    setMonthCursor({ year: ny, month: nm - 1 });
+  };
+
+  const handleSelectDateFromCalendar = (iso: string) => {
+    setSelectedDate(iso);
+    setQuickDate(iso);
+    const [y, m] = iso.split("-").map(Number);
+    if (y && m) setMonthCursor({ year: y, month: m - 1 });
+    setBookingError(null);
+  };
+
+  // Deteksi bentrok real-time untuk Booking Cepat
+  const conflictDetails = useMemo(() => {
+    if (!activeQuickRoom || !quickDate || !quickStartTime || !quickEndTime) return null;
+    const reqStart = toMinutes(quickStartTime);
+    const reqEnd = toMinutes(quickEndTime);
+    if (reqEnd <= reqStart) return null;
+
+    const bookingConflict = bookingsList.find((b) => {
+      if (b.roomId !== activeQuickRoom.id || b.date !== quickDate) return false;
+      const bStart = toMinutes(b.startTime);
+      const bEnd = toMinutes(b.endTime);
+      return bStart < reqEnd && bEnd > reqStart;
+    });
+
+    if (bookingConflict) {
+      return {
+        type: "booking" as const,
+        label: bookingConflict.title,
+        time: `${bookingConflict.startTime} - ${bookingConflict.endTime}`,
+        by: bookingConflict.pjName,
+      };
+    }
+
+    const lockConflict = slotLocks.find((l) => {
+      if (l.date !== quickDate) return false;
+      if (l.roomId && l.roomId !== activeQuickRoom.id) return false;
+      const lStart = toMinutes(l.startTime);
+      const lEnd = toMinutes(l.endTime);
+      return lStart < reqEnd && lEnd > reqStart;
+    });
+
+    if (lockConflict) {
+      return {
+        type: "lock" as const,
+        label: lockConflict.reason || "Slot dikunci oleh pengelola",
+        time: `${lockConflict.startTime} - ${lockConflict.endTime}`,
+        by: "Pengelola Mitra",
+      };
+    }
+
+    return null;
+  }, [activeQuickRoom, quickDate, quickStartTime, quickEndTime, bookingsList, slotLocks]);
+
+  // Rentang terisi pada tanggal & ruangan yang dipilih di Booking Cepat
+  const roomBookedRangesForQuickDate = useMemo(() => {
+    if (!activeQuickRoom || !quickDate) return [];
+    const items = bookingsList
+      .filter((b) => b.roomId === activeQuickRoom.id && b.date === quickDate)
+      .map((b) => ({
+        start: toMinutes(b.startTime),
+        end: toMinutes(b.endTime),
+      }));
+    const locks = slotLocks
+      .filter((l) => l.date === quickDate && (!l.roomId || l.roomId === activeQuickRoom.id))
+      .map((l) => ({
+        start: toMinutes(l.startTime),
+        end: toMinutes(l.endTime),
+      }));
+    return [...items, ...locks];
+  }, [activeQuickRoom, quickDate, bookingsList, slotLocks]);
+
+  const isStartHourBusy = (timeStr: string) => {
+    const start = toMinutes(timeStr);
+    const end = start + 60;
+    return roomBookedRangesForQuickDate.some((r) => r.start < end && r.end > start);
+  };
+
+  // Kalkulasi durasi & harga sewa dinamis
+  const startMinutes = toMinutes(quickStartTime);
+  const endMinutes = toMinutes(quickEndTime);
+  const isTimeInvalid =
+    endMinutes <= startMinutes || startMinutes < 8 * 60 || endMinutes > 20 * 60;
+  const durationHours = isTimeInvalid ? 0 : (endMinutes - startMinutes) / 60;
+  const pricePerHour = activeQuickRoom?.pricePerHour ?? 0;
+  const totalRentalPrice = Math.round(durationHours * pricePerHour);
+
+  const handleChooseStartTime = (timeStr: string) => {
+    setQuickStartTime(timeStr);
+    const newStartMin = toMinutes(timeStr);
+    const currentEndMin = toMinutes(quickEndTime);
+    if (currentEndMin <= newStartMin) {
+      const autoEnd = Math.min(20 * 60, newStartMin + 120);
+      setQuickEndTime(minutesToTime(autoEnd));
+    }
+    setBookingError(null);
+  };
+
+  const handleOpenQuickDatePicker = () => {
+    const input = quickDateInputRef.current;
+    if (!input) return;
+    try {
+      if (typeof input.showPicker === "function") {
+        input.showPicker();
+        return;
+      }
+    } catch {
+      // Fallback fokus input
+    }
+    input.focus();
+    input.click();
+  };
+
+  const handleSubmitQuickBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBookingError(null);
+    setBookingSuccess(null);
+
+    if (!currentUser) {
+      setBookingError("Silakan masuk terlebih dahulu untuk membayar dan mengunci jadwal pemesanan.");
+      openAuthModal("login");
+      return;
+    }
+
+    if (!activeQuickWorkspace || !activeQuickRoom) {
+      setBookingError("Pilih mitra dan ruangan terlebih dahulu.");
+      return;
+    }
+
+    if (isTimeInvalid) {
+      setBookingError("Rentang jam harus berada antara 08:00 hingga 20:00 WIB.");
+      return;
+    }
+
+    if (conflictDetails) {
+      setBookingError(
+        `Jadwal bentrok dengan "${conflictDetails.label}" (${conflictDetails.time}). Pilih jam lain.`,
+      );
+      return;
+    }
+
+    if (quickEventTitle.trim().length < 3) {
+      setBookingError("Nama event minimal 3 karakter.");
+      return;
+    }
+
+    if (quickBorrowerName.trim().length < 3) {
+      setBookingError("Nama peminjam minimal 3 karakter.");
+      return;
+    }
+
+    const cleanContact = quickContact.trim() || "081234567890";
+    if (cleanContact.length < 8) {
+      setBookingError("Nomor WhatsApp/kontak minimal 8 digit angka.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const combinedPurpose = quickOrganizer.trim()
+        ? `[Penyelenggara: ${quickOrganizer.trim()}] ${quickPurpose.trim() || "Pemesanan melalui Booking Cepat"}`
+        : quickPurpose.trim() || `Pemesanan ruang ${activeQuickRoom.name}`;
+
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: quickEventTitle.trim(),
+          organizationId: activeQuickWorkspace.id,
+          roomId: activeQuickRoom.id,
+          date: quickDate,
+          startTime: quickStartTime,
+          endTime: quickEndTime,
+          pjName: quickBorrowerName.trim(),
+          pjContact: cleanContact,
+          purpose: combinedPurpose,
+          paymentMethod: quickPaymentMethod,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error || "Gagal menyimpan pemesanan. Cek kembali jadwal Anda.");
+      }
+
+      const created = json?.data;
+      const addedBooking: CalendarBooking = {
+        id: created?.id ?? `local-${Date.now()}`,
+        title: quickEventTitle.trim(),
+        date: quickDate,
+        startTime: quickStartTime,
+        endTime: quickEndTime,
+        durationHours,
+        status: created?.status ?? "DIJADWALKAN",
+        purpose: combinedPurpose,
+        pjName: quickBorrowerName.trim(),
+        totalPrice: Number(created?.totalPrice ?? totalRentalPrice),
+        organizationId: activeQuickWorkspace.id,
+        organizationName: activeQuickWorkspace.name,
+        organizationShortName: activeQuickWorkspace.shortName,
+        organizationSlug: activeQuickWorkspace.slug,
+        roomId: activeQuickRoom.id,
+        roomName: activeQuickRoom.name,
+      };
+
+      setBookingsList((prev) => [...prev, addedBooking]);
+      setSelectedDate(quickDate);
+      setBookingSuccess({
+        invoiceNumber: created?.invoiceNumber,
+        totalPrice: Number(created?.totalPrice ?? totalRentalPrice),
+        title: quickEventTitle.trim(),
+        roomName: activeQuickRoom.name,
+        date: quickDate,
+        timeRange: `${quickStartTime} - ${quickEndTime} WIB`,
+      });
+      setQuickEventTitle("");
+      setQuickPurpose("");
+      router.refresh();
+    } catch (err) {
+      setBookingError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat memproses booking.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const selectedDayBookings = useMemo(
+    () =>
+      filteredBookings
+        .filter((b) => b.date === selectedDate)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
     [filteredBookings, selectedDate],
   );
 
-  // Grid bulanan (Senin - Minggu)
-  const monthGrid = useMemo(() => {
-    const firstDay = new Date(monthCursor.year, monthCursor.month, 1);
-    const daysInMonth = new Date(monthCursor.year, monthCursor.month + 1, 0).getDate();
-    // Konversi Minggu=0 -> 6, Senin=1 -> 0
-    const startOffset = (firstDay.getDay() + 6) % 7;
+  const sortedLogBookings = useMemo(
+    () =>
+      [...filteredBookings].sort(
+        (a, b) => b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime),
+      ),
+    [filteredBookings],
+  );
 
-    const cells: Array<{ iso: string; dayNumber: number; inMonth: boolean }> = [];
-
-    for (let i = startOffset - 1; i >= 0; i--) {
-      const dt = new Date(monthCursor.year, monthCursor.month, -i);
-      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
-        dt.getDate(),
-      ).padStart(2, "0")}`;
-      cells.push({ iso, dayNumber: dt.getDate(), inMonth: false });
-    }
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const iso = `${monthCursor.year}-${String(monthCursor.month + 1).padStart(2, "0")}-${String(
-        d,
-      ).padStart(2, "0")}`;
-      cells.push({ iso, dayNumber: d, inMonth: true });
-    }
-
-    const trailing = (7 - (cells.length % 7)) % 7;
-    for (let t = 1; t <= trailing; t++) {
-      const dt = new Date(monthCursor.year, monthCursor.month + 1, t);
-      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
-        dt.getDate(),
-      ).padStart(2, "0")}`;
-      cells.push({ iso, dayNumber: dt.getDate(), inMonth: false });
-    }
-
-    return cells;
-  }, [monthCursor]);
-
-  const handleSelectWorkspace = (wsId: string) => {
-    setSelectedWorkspaceId(wsId);
-    setSelectedRoomId("all");
-  };
-
-  const shiftMonth = (offset: number) => {
-    const dt = new Date(monthCursor.year, monthCursor.month + offset, 1);
-    setMonthCursor({ year: dt.getFullYear(), month: dt.getMonth() });
-  };
+  const displayedMonthLabel = `${MONTH_NAMES[monthCursor.month]} ${monthCursor.year}`;
+  const validEndTimes = END_TIME_OPTIONS.filter((t) => toMinutes(t) > startMinutes);
 
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-      {/* Header Halaman */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-            Jadwal Real-Time Lima Mitra Surabaya
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight mt-1">
-            Kalender Ketersediaan Workspace
-          </h1>
-          <p className="text-sm text-muted mt-1.5 max-w-[65ch]">
-            Pantau slot jam kosong dan terisi di seluruh ruangan NugasSpace, NalarTemu, Selasar Koridor, Kolega, dan Sinergi Lab. Klik jam kosong untuk langsung memesan.
-          </p>
-        </div>
-
-        {/* Mode Tampilan Switcher */}
-        <div className="inline-flex rounded-control border border-line bg-surface p-1 shrink-0 self-start">
-          <button
-            type="button"
-            onClick={() => setViewMode("harian")}
-            className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              viewMode === "harian"
-                ? "bg-amber-500 text-slate-950"
-                : "text-muted hover:text-foreground"
-            }`}
+    <main className="flex-1 w-full py-6 sm:py-8 space-y-6">
+      <div className="mx-auto w-full max-w-[1340px] px-4 sm:px-8 space-y-6">
+        {/* 1. HERO GAMBAR KALENDER KETERSEDIAAN WORKSPACE */}
+        <section
+          aria-label="Kalender Ketersediaan Workspace"
+          className="relative min-h-[260px] sm:min-h-[320px] lg:min-h-[360px] w-full overflow-hidden rounded-[28px] bg-[#0C3B2E] shadow-[0_16px_44px_rgba(12,59,46,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.45)] flex flex-col justify-end"
+        >
+          <ParallaxLayer
+            speed={-0.08}
+            maxOffset={40}
+            className="pointer-events-none absolute -inset-6"
           >
-            Linimasa Harian
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("bulanan")}
-            className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              viewMode === "bulanan"
-                ? "bg-amber-500 text-slate-950"
-                : "text-muted hover:text-foreground"
-            }`}
-          >
-            Kalender Bulanan
-          </button>
-        </div>
-      </div>
+            <Image
+              src="/images/clean-empty-library-hall.webp"
+              alt="Ruang workspace terang dan tertata rapi"
+              fill
+              priority
+              sizes="(max-width: 1340px) 100vw, 1340px"
+              className="object-cover object-center brightness-90"
+            />
+          </ParallaxLayer>
 
-      {/* Filter Bar: Workspace + Ruangan + Tanggal/Bulan */}
-      <section
-        aria-label="Filter kalender workspace"
-        className="rounded-panel border border-line bg-surface p-4 sm:p-5 space-y-4"
-      >
-        {/* Filter Pills Workspace */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleSelectWorkspace("all")}
-            className={`px-3.5 py-2 rounded-control text-xs font-semibold border transition-colors cursor-pointer ${
-              selectedWorkspaceId === "all"
-                ? "bg-amber-500 border-amber-500 text-slate-950"
-                : "bg-background border-line text-foreground hover:bg-surface-muted"
-            }`}
-          >
-            Semua Mitra ({workspaces.length})
-          </button>
-          {workspaces.map((ws) => (
-            <button
-              key={ws.id}
-              type="button"
-              onClick={() => handleSelectWorkspace(ws.id)}
-              className={`px-3.5 py-2 rounded-control text-xs font-semibold border transition-colors cursor-pointer ${
-                selectedWorkspaceId === ws.id
-                  ? "bg-amber-500 border-amber-500 text-slate-950"
-                  : "bg-background border-line text-foreground hover:bg-surface-muted"
-              }`}
-            >
-              {ws.shortName}
-            </button>
-          ))}
-        </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071A14]/92 via-[#0C3B2E]/55 to-[#071A14]/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071A14]/75 via-[#071A14]/25 to-transparent"
+          />
 
-        {/* Kontrol Ruangan & Periode */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-3 border-t border-line">
-          {/* Select Ruangan */}
-          <div className="flex items-center gap-3">
-            <label htmlFor="room-filter" className="text-xs font-semibold text-muted shrink-0">
-              Filter Ruangan
-            </label>
-            <select
-              id="room-filter"
-              value={selectedRoomId}
-              onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="rounded-control border border-line bg-background px-3 py-2 text-xs font-medium text-foreground min-w-[220px]"
-            >
-              <option value="all">Semua Ruangan ({availableRoomsForDropdown.length})</option>
-              {availableRoomsForDropdown.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.wsShortName} — {r.name} ({r.capacity} org)
-                </option>
-              ))}
-            </select>
+          <div className="relative z-10 p-6 sm:p-10 lg:p-12 max-w-2xl text-left">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.1]">
+              Kalender Ketersediaan Workspace
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-white/85 leading-relaxed max-w-[60ch]">
+              Pantau slot jam kosong dan terisi di seluruh ruangan mitra VeteranSpace serta kunci jadwal secara langsung.
+            </p>
           </div>
+        </section>
 
-          {/* Kontrol Tanggal / Bulan */}
-          {viewMode === "harian" ? (
-            <div className="flex flex-wrap items-center gap-2">
+        {/* 2. CARD UTAMA DI BAWAH PAS (MINIMAL SHAPE NESTING, TANPA GARIS) */}
+        <section
+          aria-label="Workspace Kalender, Buku Log, dan Booking Cepat"
+          className="rounded-[28px] bg-surface p-5 sm:p-7 lg:p-8 shadow-[0_14px_42px_rgba(12,59,46,0.07)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] space-y-7"
+        >
+          {/* BAR ATAS CARD: Kiri = Kalender & Buku Log (dengan icon) | Kanan = Search bar (dengan icon) */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setSelectedDate((d) => shiftDate(d, -1))}
-                className="px-3 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
-              >
-                Sebelumnya
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedDate(todayIso)}
-                className={`px-3 py-2 rounded-control border text-xs font-semibold cursor-pointer ${
-                  selectedDate === todayIso
-                    ? "bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300"
-                    : "border-line bg-background text-foreground hover:bg-surface-muted"
+                onClick={() => setMainTab("kalender")}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  mainTab === "kalender"
+                    ? "bg-[#0C3B2E] text-white shadow-[0_6px_18px_rgba(12,59,46,0.2)] dark:bg-[#FFBA00] dark:text-[#0C3B2E]"
+                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#6D9773]/18"
                 }`}
               >
-                Hari Ini
+                <svg
+                  aria-hidden="true"
+                  className="w-4 h-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+                <span>Kalender</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMainTab("bukulog")}
+                className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  mainTab === "bukulog"
+                    ? "bg-[#0C3B2E] text-white shadow-[0_6px_18px_rgba(12,59,46,0.2)] dark:bg-[#FFBA00] dark:text-[#0C3B2E]"
+                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#6D9773]/18"
+                }`}
+              >
+                <svg
+                  aria-hidden="true"
+                  className="w-4 h-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                  />
+                </svg>
+                <span>Buku Log</span>
+                <span className="absolute -right-2 -top-2 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-[#FFBA00] px-1.5 text-[10px] font-bold text-[#0C3B2E] shadow-[0_3px_8px_rgba(255,186,0,0.3)] ring-2 ring-surface">
+                  {filteredBookings.length}
+                </span>
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedDate((d) => shiftDate(d, 1))}
-                className="px-3 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
+                aria-label="Booking cepat"
+                title="Booking Cepat"
+                onClick={() => setShowQuickBooking(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-[#FFBA00] px-4 py-2.5 text-xs font-semibold text-[#0C3B2E] shadow-[0_4px_12px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer"
               >
-                Berikutnya
+                <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+                </svg>
+                <span>Booking</span>
               </button>
+            </div>
+
+            {/* Search Bar di sisi kanan */}
+            <div className="relative w-full md:w-80 lg:w-96">
+              <svg
+                aria-hidden="true"
+                className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none ${searchQuery ? "text-[#FFBA00]" : "text-[#6D9773]"}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                />
+              </svg>
               <input
-                type="date"
-                aria-label="Pilih tanggal jadwal"
-                value={selectedDate}
-                onChange={(e) => {
-                  if (e.target.value) setSelectedDate(e.target.value);
-                }}
-                className="px-3 py-1.5 rounded-control border border-line bg-background text-xs font-mono text-foreground"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Cari kegiatan, ruang, mitra, atau peminjam"
+                placeholder="Cari event, mitra, ruang, atau peminjam..."
+                className="w-full rounded-full bg-white dark:bg-surface-muted pl-10 pr-16 py-2.5 text-sm text-foreground placeholder:text-muted/75 calendar-focus-visible focus:outline-none focus:ring-0 focus:shadow-[0_2px_10px_rgba(255,186,0,0.28)]"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => shiftMonth(-1)}
-                className="px-3 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
-              >
-                Bulan Lalu
-              </button>
-              <span className="px-3 py-1.5 text-sm font-bold text-foreground min-w-[140px] text-center">
-                {MONTH_NAMES[monthCursor.month]} {monthCursor.year}
-              </span>
-              <button
-                type="button"
-                onClick={() => shiftMonth(1)}
-                className="px-3 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
-              >
-                Bulan Depan
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
+          </div>
 
-      {/* Legenda Status */}
-      <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div className="font-semibold text-foreground">
-          {viewMode === "harian"
-            ? `Menampilkan ketersediaan untuk: ${formatReadableDate(selectedDate)}`
-            : `Jadwal terkonfirmasi bulan ${MONTH_NAMES[monthCursor.month]} ${monthCursor.year}`}
-        </div>
-        <div className="flex items-center gap-5 text-muted">
-          <span className="inline-flex items-center gap-2">
-            <span className="w-3 h-3 rounded-sm bg-status-done/20 border border-status-done/50 inline-block" />
-            Tersedia (klik untuk pesan)
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="w-3 h-3 rounded-sm bg-status-cancelled/20 border border-status-cancelled/50 inline-block" />
-            Terisi (klik untuk detail)
-          </span>
-        </div>
-      </div>
+          {/* KONTEN 3 KOLOM LANGSUNG DI ATAS CARD UTAMA (TANPA PEMBUNGKUS BERLAPIS) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {/* KOLOM KIRI: Panduan Pinjaman, Mitra Workspace, Penyelenggara (Hima-hima) */}
+            <aside className="lg:col-span-2 space-y-6">
+              {/* 1. Panduan Pinjaman (Flat, langsung di atas surface) */}
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setGuidanceOpen((v) => !v)}
+                  aria-expanded={guidanceOpen}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
+                >
+                  <span className="text-xs font-bold uppercase tracking-wider text-foreground group-hover:text-accent transition-colors">
+                    Panduan Pinjaman
+                  </span>
 
-      {/* VIEW 1: LINIMASA HARIAN PER WORKSPACE & RUANGAN */}
-      {viewMode === "harian" ? (
-        <div className="space-y-6">
-          {visibleWorkspaces.length === 0 ? (
-            <div className="p-10 rounded-panel border border-line bg-surface text-center">
-              <p className="text-base font-semibold text-foreground">
-                Tidak ada ruangan yang cocok dengan filter saat ini.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedWorkspaceId("all");
-                  setSelectedRoomId("all");
-                }}
-                className="mt-3 px-4 py-2 rounded-control bg-amber-500 text-slate-950 text-xs font-semibold cursor-pointer"
-              >
-                Reset Filter
-              </button>
-            </div>
-          ) : (
-            visibleWorkspaces.map((ws) => (
-              <section
-                key={ws.id}
-                className="rounded-panel border border-line bg-surface overflow-hidden"
-              >
-                {/* Header Mitra Workspace */}
-                <div className="px-5 py-4 border-b border-line bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-bold text-foreground">{ws.name}</h2>
-                    <p className="text-xs text-muted">{ws.city} · {ws.rooms.length} ruangan aktif</p>
+                </button>
+
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-3 py-1 border-b border-[#FFBA00]/40 pb-2">
+                    <p className="text-xs leading-relaxed text-muted">
+                      Buka <strong className="text-foreground">08:00</strong> · Tutup <strong className="text-foreground">20:00</strong>
+                    </p>
                   </div>
-
-                  <Link
-                    href={`/workspace/${ws.slug}`}
-                    className="inline-flex items-center px-3.5 py-1.5 rounded-control border border-line bg-surface hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors"
-                  >
-                    Buka Halaman Mitra
-                  </Link>
                 </div>
 
-                {/* Baris Ruangan & Slot Jam 08:00 - 21:00 */}
-                <div className="divide-y divide-line">
-                  {ws.rooms.map((room) => {
-                    const roomBookings = dayBookings.filter((b) => b.roomId === room.id);
-
-                    return (
-                      <div key={room.id} className="p-5 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="text-sm font-bold text-foreground">{room.name}</span>
-                            <span className="text-xs text-muted ml-2.5 tabular-nums">
-                              Kapasitas {room.capacity} org · Rp{" "}
-                              {room.pricePerHour.toLocaleString("id-ID")}/jam
-                            </span>
+                {guidanceOpen && (
+                  <div className="space-y-2.5">
+                    <ul className="space-y-2">
+                      {GUIDANCE_ITEMS.map((item) => (
+                        <li key={item.number} className="flex items-start gap-2.5">
+                          <span className="text-xs font-bold font-mono text-[#6D9773] dark:text-[#6D9773] underline decoration-[#FFBA00] decoration-2 underline-offset-4 shrink-0 pt-0.5">
+                            {item.number}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground leading-snug">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] text-muted leading-snug">
+                              {item.description}
+                            </p>
                           </div>
-                          <Link
-                            href={`/workspace/${ws.slug}?room=${room.id}&date=${selectedDate}&tab=calendar`}
-                            className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline"
-                          >
-                            Pesan {room.name}
-                          </Link>
-                        </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
 
-                        {/* Grid 14 Slot Jam */}
-                        <div className="grid grid-cols-7 sm:grid-cols-14 gap-1.5">
-                          {HOURS.map((hour) => {
-                            const slotStart = hour * 60;
-                            const slotEnd = (hour + 1) * 60;
-                            const match = roomBookings.find((b) => {
-                              const bStart = toMinutes(b.startTime);
-                              const bEnd = toMinutes(b.endTime);
-                              return bStart < slotEnd && bEnd > slotStart;
-                            });
-                            const hourLabel = `${String(hour).padStart(2, "0")}:00`;
+              {/* 2. Mitra Workspace (Tanpa Foto, Daftar Ringkas Bersih) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Mitra Workspace
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleAllWorkspaces}
+                    className="text-[11px] font-semibold text-[#FFBA00] dark:text-[#FFBA00] hover:text-[#0C3B2E] dark:hover:text-white hover:underline transition-colors cursor-pointer"
+                  >
+                    Semua
+                  </button>
+                </div> 
 
-                            if (match) {
-                              return (
-                                <button
-                                  key={hour}
-                                  type="button"
-                                  onClick={() => setInspectBooking(match)}
-                                  title={`${match.title} (${match.startTime}–${match.endTime})`}
-                                  className="p-2 rounded-control border border-status-cancelled/35 bg-status-cancelled/10 hover:bg-status-cancelled/20 text-center transition-colors cursor-pointer"
-                                >
-                                  <span className="block font-mono text-xs font-semibold text-status-cancelled tabular-nums">
-                                    {hourLabel}
-                                  </span>
-                                  <span className="block text-[11px] font-medium text-status-cancelled truncate mt-0.5">
-                                    Terisi
-                                  </span>
-                                </button>
-                              );
-                            }
-
-                            return (
-                              <Link
-                                key={hour}
-                                href={`/workspace/${ws.slug}?room=${room.id}&date=${selectedDate}&start=${hourLabel}&tab=calendar`}
-                                title={`Pesan ${room.name} pukul ${hourLabel}`}
-                                className="p-2 rounded-control border border-status-done/30 bg-status-done/10 hover:bg-amber-500/20 hover:border-amber-500 text-center transition-colors block"
-                              >
-                                <span className="block font-mono text-xs font-semibold text-foreground tabular-nums">
-                                  {hourLabel}
-                                </span>
-                                <span className="block text-[11px] font-medium text-status-done mt-0.5">
-                                  Kosong
-                                </span>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      </div>
+                <div className="space-y-1">
+                  {workspaces.map((ws) => {
+                    const checked = checkedWorkspaceIds.includes(ws.id);
+                    return (
+                      <button
+                        key={ws.id}
+                        type="button"
+                        onClick={() => toggleWorkspaceChecked(ws.id)}
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs transition-colors hover:bg-surface-muted cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className={`w-4 h-4 rounded-md flex items-center justify-center border ${checked ? "bg-[#FFBA00] border-[#FFBA00] text-[#0C3B2E]" : "border-line text-transparent"}`}>
+                            <svg aria-hidden="true" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                          </span>
+                          <span className="truncate">{ws.shortName}</span>
+                        </span>
+                        <span className="text-[11px] text-muted shrink-0">{ws.rooms.length} ruang</span>
+                      </button>
                     );
                   })}
                 </div>
-              </section>
-            ))
-          )}
-        </div>
-      ) : (
-        /* VIEW 2: KALENDER BULANAN */
-        <section className="rounded-panel border border-line bg-surface overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-line bg-surface-muted/40">
-            {DAY_HEADERS.map((dayName) => (
-              <div
-                key={dayName}
-                className="py-3 text-center text-xs font-semibold text-muted uppercase tracking-wider"
-              >
-                {dayName}
               </div>
-            ))}
-          </div>
 
-          <div className="grid grid-cols-7 divide-x divide-y divide-line">
-            {monthGrid.map((cell) => {
-              const items = filteredBookings.filter((b) => b.date === cell.iso);
-              const isToday = cell.iso === todayIso;
-              const isSelected = cell.iso === selectedDate;
+              {/* 3. Penyelenggara (Hima-hima yang pernah dibuat) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Penyelenggara
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next: Record<string, boolean> = {};
+                      for (const h of himaOrganizers) next[h.id] = true;
+                      setCheckedHimaIds(next);
+                    }}
+                    className="text-[11px] font-semibold text-[#6D9773] dark:text-[#FFBA00] hover:underline cursor-pointer"
+                  >
+                    Semua
+                  </button>
+                </div>
 
-              return (
-                <div
-                  key={cell.iso}
-                  className={`min-h-[110px] sm:min-h-[130px] p-2 flex flex-col gap-1.5 transition-colors ${
-                    !cell.inMonth
-                      ? "bg-surface-muted/30 text-muted/60"
-                      : isSelected
-                        ? "bg-amber-500/5"
-                        : "bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  {himaOrganizers.map((hima) => {
+                    const checked = checkedHimaIds[hima.id] !== false;
+                    return (
+                      <button
+                        key={hima.id}
+                        type="button"
+                        onClick={() => toggleHimaChecked(hima.id)}
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs transition-colors hover:bg-surface-muted cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+                              checked
+                                ? "text-white"
+                                : "bg-surface-muted text-transparent"
+                            }`}
+                            style={checked ? { backgroundColor: hima.colorHex || "#6D9773" } : undefined}
+                          >
+                            <svg
+                              aria-hidden="true"
+                              className="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={3}
+                              viewBox="0 0 24 24"
+                            >
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                          </span>
+                          <span className="font-medium text-foreground truncate">
+                            {hima.shortName}
+                          </span>
+                        </span>
+                        <span className="text-[10px] font-mono text-muted shrink-0">
+                          {hima.faculty}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </aside>
+
+            {/* KOLOM TENGAH: Kalender (Langsung di atas surface) ATAU Buku Log */}
+            <div className="lg:col-span-10 space-y-5">
+              {mainTab === "kalender" ? (
+                <>
+                  {/* Header Kalender Tengah: Kiri = [<] Nama Bulan [>] (rata kiri dengan tanggalan) | Kanan = Harian / Mingguan / Bulanan */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => shiftMonthOrPeriod(-1)}
+                        aria-label="Periode sebelumnya"
+                        className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#0C3B2E] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.2}
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                      </button>
+
+                      <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight min-w-[130px] text-center">
+                        {displayedMonthLabel}
+                      </h2>
+
+                      <button
+                        type="button"
+                        onClick={() => shiftMonthOrPeriod(1)}
+                        aria-label="Periode berikutnya"
+                        className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#0C3B2E] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.2}
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {/* Opsi Harian, Mingguan, Bulanan (Tanpa Pembungkus Tambahan) */}
+                    <div className="flex items-center gap-1">
+                      {(
+                        [
+                          { id: "harian", label: "Harian" },
+                          { id: "mingguan", label: "Mingguan" },
+                          { id: "bulanan", label: "Bulanan" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setCalendarMode(opt.id)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 ease-out cursor-pointer ${
+                            calendarMode === opt.id
+                              ? "bg-[#FFBA00] text-[#0C3B2E]"
+                              : "text-muted hover:text-foreground hover:bg-surface-muted"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* VIEW 1: BULANAN */}
+                  {calendarMode === "bulanan" && (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-7 gap-1.5 text-center">
+                        {DAY_HEADERS.map((dayName) => (
+                          <div
+                            key={dayName}
+                            className="py-1 text-[11px] font-bold uppercase tracking-wider text-muted"
+                          >
+                            {dayName}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid w-full grid-cols-7 gap-0.5">
+                        {monthGrid.map((cell) => {
+                          const cellItems = filteredBookings.filter((b) => b.date === cell.iso);
+                          const isSelected = cell.iso === selectedDate;
+                          const isToday = cell.iso === todayIso;
+
+                          return (
+                            <button
+                              key={cell.iso}
+                              type="button"
+                              onClick={() => handleSelectDateFromCalendar(cell.iso)}
+                              className={`calendar-cell min-h-[82px] sm:min-h-[92px] p-1.5 rounded-[4px] border border-[#E7ECE8] dark:border-[#6D9773]/40 flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group ${
+                                isSelected
+                                  ? "bg-gradient-to-br from-[#0C3B2E] via-[#145541] to-[#1F6B52] text-white shadow-[0_8px_20px_rgba(12,59,46,0.2)]"
+                                  : cell.inMonth
+                                  ? "bg-white dark:bg-[#245A48] text-foreground dark:text-white shadow-[0_3px_10px_rgba(12,59,46,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F1F7F3] dark:hover:bg-[#2D6A55]"
+                                  : "bg-surface-muted/35 dark:bg-[#102C25] text-muted/55 dark:text-[#91A79C] hover:bg-surface-muted/55 dark:hover:bg-[#173F32]"
+                              }`}
+                            >
+                              <div className="w-full flex items-center justify-between">
+                                <span
+                                  className={`w-7 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center transition-all duration-500 ease-out ${
+                                    !cell.inMonth
+                                      ? "text-[#AAB8AF] dark:text-[#6F8178]"
+                                      : isToday
+                                      ? "bg-[#FFBA00] text-[#0C3B2E]"
+                                      : isSelected
+                                      ? "text-white"
+                                      : "text-[#FFBA00]"
+                                  }`}
+                                >
+                                  {cell.dayNumber}
+                                </span>
+                              </div>
+                              <div className="mt-2 w-full space-y-1">
+                                {cellItems.slice(0, 3).map((booking) => (
+                                  <span
+                                    key={booking.id}
+                                    onClick={(event) => { event.stopPropagation(); setInspectBooking(booking); }}
+                                    className={`block w-full truncate rounded-md border-l-2 px-1.5 py-1 text-[9px] font-semibold text-[#0C3B2E] dark:text-white ${booking.organizationShortName?.toLowerCase().includes("sinergi") ? "border-[#D86A98] bg-[#F1C6D8] dark:border-[#9A5576] dark:bg-[#4A293A]" : "border-[#4C9AC4] bg-[#C4E2F0] dark:border-[#397A9B] dark:bg-[#203B49]"}`}
+                                  >
+                                    <span className="block truncate">{booking.startTime} {booking.organizationShortName || booking.organizationName}</span>
+                                  </span>
+                                ))}
+                                {cellItems.length > 3 && <span className="block text-[9px] font-semibold text-[#0C3B2E] dark:text-[#FFBA00]">+{cellItems.length - 3} jadwal</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* VIEW 2: MINGGUAN — grid kalender seperti tampilan bulanan */}
+                  {calendarMode === "mingguan" && (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-7 gap-1.5 text-center">
+                        {DAY_HEADERS.map((dayName) => (
+                          <div key={dayName} className="py-1 text-[11px] font-bold uppercase tracking-wider text-muted">{dayName}</div>
+                        ))}
+                      </div>
+                      <div className="grid w-full grid-cols-7 gap-0.5">
+                        {weekDates.map((iso, idx) => {
+                          const cellItems = filteredBookings.filter((b) => b.date === iso);
+                          const isSelected = iso === selectedDate;
+                          const [, , dayNumber] = iso.split("-").map(Number);
+                          return (
+                            <button key={iso} type="button" onClick={() => handleSelectDateFromCalendar(iso)}
+                              className={`calendar-cell min-h-[120px] p-1.5 rounded-[4px] border border-[#E7ECE8] dark:border-[#6D9773]/40 flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer ${isSelected ? "bg-gradient-to-br from-[#0C3B2E] via-[#145541] to-[#1F6B52] text-white shadow-[0_8px_20px_rgba(12,59,46,0.2)]" : "bg-white dark:bg-[#245A48] text-foreground dark:text-white shadow-[0_3px_10px_rgba(12,59,46,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F1F7F3] dark:hover:bg-[#2D6A55]"}`}>
+                              <div className="flex w-full items-center justify-start">
+                                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isSelected ? "bg-[#FFBA00] text-[#0C3B2E]" : "text-[#0C3B2E] dark:text-[#FFBA00]"}`}>{dayNumber}</span>
+                              </div>
+                              <div className="mt-2 w-full space-y-1">
+                                {cellItems.slice(0, 3).map((b) => (
+                                  <span key={b.id} onClick={(e) => { e.stopPropagation(); setInspectBooking(b); }} className={`block truncate rounded-md border-l-2 px-1.5 py-1 text-[9px] font-semibold text-[#0C3B2E] dark:text-white ${b.organizationShortName?.toLowerCase().includes("sinergi") ? "border-[#D86A98] bg-[#F1C6D8] dark:border-[#9A5576] dark:bg-[#4A293A]" : "border-[#4C9AC4] bg-[#C4E2F0] dark:border-[#397A9B] dark:bg-[#203B49]"}`}>{b.title}<span className="block text-[8px] font-mono font-normal opacity-70">◷ {b.startTime}</span></span>
+                                ))}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* VIEW 3: HARIAN (Disusun ke bawah agar tulisan tidak keluar shape & tanpa panah pada "Pilih jam ini") */}
+                  {calendarMode === "harian" && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-foreground">
+                          {formatReadableDate(selectedDate)}
+                        </span>
+                        <span className="text-[11px] text-muted">
+                          Klik jam tersedia untuk mengisi Booking Cepat
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5 max-h-[700px] overflow-y-auto pr-1">
+                        {selectedDayBookings.length > 0 ? (
+                          <div className="space-y-2.5">
+                            {selectedDayBookings.map((b, index) => (
+                              <div key={b.id} className="calendar-agenda-card rounded-2xl px-4 py-3.5 text-left">
+                                <button type="button" onClick={() => setInspectBooking(b)} className="group w-full flex items-start gap-2.5 text-left text-xs text-white transition-colors cursor-pointer">
+                                  <span className="text-xs font-bold font-mono text-white underline decoration-[#FFBA00] decoration-2 underline-offset-4 shrink-0 pt-0.5">{index + 1}</span>
+                                  <span className="min-w-0 flex-1 space-y-0.5">
+                                    <span className="block font-bold">{b.title}</span>
+                                    <span className="block text-[11px] text-white/75">Mitra: {b.organizationShortName || b.organizationName}</span>
+                                    <span className="block text-[11px] text-white/75">Ruangan: {b.roomName}</span>
+                                    <span className="block text-[11px] text-white/75">Jam: <span className="font-mono font-semibold text-[#FFBA00]">{b.startTime} - {b.endTime}</span></span>
+                                  </span>
+                                  <span className="detail-link shrink-0 pt-0.5 text-[11px] font-semibold text-[#FFBA00]">Cek detail</span>
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="rounded-2xl bg-white dark:bg-[#0C3B2E] px-4 py-8 text-center text-xs text-muted">Tidak ada jadwal terisi pada tanggal ini.</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Agenda detail di bawah kalender dihapus; detail jadwal tampil langsung di dalam sel. */}
+                </>
+              ) : (
+                /* VIEW BUKU LOG (Flat List di atas surface) */
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-base sm:text-lg font-bold text-foreground">
+                        Buku Log Peminjaman
+                      </h2>
+                      <p className="text-xs text-muted">
+                        Riwayat pemesanan terjadwal dan selesai
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-[#FFBA00] dark:text-[#FFBA00]">
+                      {sortedLogBookings.length} entri
+                    </span>
+                  </div>
+
+                  {sortedLogBookings.length === 0 ? (
+                    <div className="py-10 text-center space-y-2.5">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 72 56"
+                        className="w-16 h-12 mx-auto"
+                        fill="none"
+                      >
+                        <rect x="8" y="6" width="56" height="44" rx="10" fill="#6D9773" fillOpacity="0.16" />
+                        <rect x="18" y="18" width="36" height="5" rx="2.5" fill="#6D9773" fillOpacity="0.45" />
+                        <rect x="18" y="29" width="24" height="5" rx="2.5" fill="#BB8A52" fillOpacity="0.45" />
+                      </svg>
+                      <p className="text-sm font-semibold text-foreground">
+                        Belum ada catatan log yang cocok
+                      </p>
+                      <p className="text-xs text-muted">
+                        Ubah kata kunci pencarian atau filter di sisi kiri.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-[620px] overflow-y-auto pr-1">
+                      {sortedLogBookings.map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => setInspectBooking(b)}
+                          className="w-full rounded-2xl bg-surface-muted/55 p-3.5 text-left hover:bg-[#6D9773]/14 shadow-[0_2px_7px_rgba(12,59,46,0.07)] transition-colors space-y-1.5 cursor-pointer"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="text-[11px] font-semibold text-[#6D9773] dark:text-[#FFBA00] block">
+                                {b.organizationShortName || b.organizationName}
+                              </span>
+                              <h3 className="text-sm font-bold text-foreground break-words mt-0.5">
+                                {b.title}
+                              </h3>
+                              <p className="text-xs text-muted">Ruangan: {b.roomName}</p>
+                            </div>
+                            <span
+                              className={`text-[11px] font-semibold shrink-0 ${
+                                b.status === "SELESAI"
+                                  ? "text-[#6D9773]"
+                                  : "text-[#FFBA00] dark:text-[#FFBA00]"
+                              }`}
+                            >
+                              {b.status === "SELESAI" ? "Selesai" : "Dijadwalkan"}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                            <span className="w-full space-y-1">
+                              <span className="block">Tanggal: {formatReadableDate(b.date)}</span>
+                              <span className="block">PJ: {b.pjName}</span>
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+
+            {/* Booking cepat dibuka melalui tombol plus di bar atas. */}
+            {showQuickBooking && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Booking cepat"
+                onClick={(event) => { if (event.target === event.currentTarget) setShowQuickBooking(false); }}
+              >
+                <aside className="w-full max-w-4xl">
+                  <form
+                    onSubmit={handleSubmitQuickBooking}
+                    className="relative max-h-[68vh] overflow-y-auto rounded-[24px] bg-surface p-4 shadow-2xl sm:p-5 space-y-3"
+                  >
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedDate(cell.iso);
-                        setViewMode("harian");
-                      }}
-                      className={`w-7 h-7 rounded-control text-xs font-mono font-bold flex items-center justify-center cursor-pointer transition-colors ${
-                        isToday
-                          ? "bg-amber-500 text-slate-950"
-                          : "hover:bg-surface-muted text-foreground"
-                      }`}
-                      title={`Lihat linimasa ${cell.iso}`}
+                      aria-label="Tutup booking cepat"
+                      onClick={() => setShowQuickBooking(false)}
+                      className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-lg font-semibold leading-none text-muted hover:text-foreground cursor-pointer"
                     >
-                      {cell.dayNumber}
+                      <span aria-hidden="true">×</span>
                     </button>
-                    {items.length > 0 && (
-                      <span className="text-[11px] font-mono text-muted tabular-nums">
-                        {items.length} sesi
-                      </span>
-                    )}
-                  </div>
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFBA00] dark:text-[#FFBA00] block">
+                    Booking Cepat
+                  </span>
+                  <h2 className="text-base font-bold text-foreground">
+                    Kunci Jadwal &amp; Bayar Langsung
+                  </h2>
+                </div>
 
-                  <div className="space-y-1 overflow-hidden">
-                    {items.slice(0, 3).map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setInspectBooking(b)}
-                        className="w-full text-left px-2 py-1 rounded text-[11px] bg-amber-500/15 hover:bg-amber-500/25 text-foreground border border-amber-500/25 truncate cursor-pointer"
-                      >
-                        <span className="font-mono font-semibold mr-1">{b.startTime}</span>
-                        <span>{b.roomName}</span>
-                      </button>
-                    ))}
-                    {items.length > 3 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedDate(cell.iso);
-                          setViewMode("harian");
-                        }}
-                        className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline px-1 cursor-pointer"
-                      >
-                        +{items.length - 3} lainnya
-                      </button>
-                    )}
+                {/* Preview Gambar Ruangan & Info Mitra */}
+                <div className="relative h-24 w-full overflow-hidden rounded-[14px] bg-[#0C3B2E]">
+                  <img
+                    src={roomPreviewSrc}
+                    alt={activeQuickRoom?.name || "Ruang workspace"}
+                    className="h-full w-full object-cover transition-transform duration-500"
+                    onError={() => setFailedImageUrl(rawRoomPreviewSrc)}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071A14]/90 via-[#0C3B2E]/35 to-transparent"
+                  />
+                  <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2 text-white">
+                    <div className="min-w-0">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-[#FFBA00] text-[#0C3B2E] text-[10px] font-bold">
+                        {activeQuickWorkspace?.shortName || "Mitra"}
+                      </span>
+                      <p className="text-sm font-bold truncate mt-1">
+                        {activeQuickRoom?.name || "Pilih Ruangan"}
+                      </p>
+                      <p className="text-[11px] text-white/80">
+                        Kapasitas {activeQuickRoom?.capacity ?? 0} org
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="block text-[10px] text-white/75">Tarif/jam</span>
+                      <span className="font-mono text-xs font-bold text-[#FFBA00]">
+                        {formatRupiah(pricePerHour)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Mitra & Pilih Ruangan (Panah dropdown diberi ruang margin kanan lega: pr-10 + right-3.5) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="quick-mitra"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      Mitra Workspace
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="quick-mitra"
+                        value={activeQuickWorkspace?.id ?? ""}
+                        onChange={(e) => handleQuickWorkspaceChange(e.target.value)}
+                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                      >
+                        {workspaces.map((ws) => (
+                          <option key={ws.id} value={ws.id}>
+                            {ws.shortName}
+                          </option>
+                        ))}
+                      </select>
+                      <SelectChevron />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="quick-room"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      Pilih Ruangan
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="quick-room"
+                        value={activeQuickRoom?.id ?? ""}
+                        onChange={(e) => {
+                          setQuickRoomId(e.target.value);
+                          setBookingError(null);
+                        }}
+                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                      >
+                        {quickRooms.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name} ({r.capacity} org)
+                          </option>
+                        ))}
+                      </select>
+                      <SelectChevron />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tanggal (Klik di mana saja langsung buka picker) */}
+                <div>
+                  <span className="block text-xs font-semibold text-foreground mb-1">
+                    Tanggal Pemakaian
+                  </span>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={handleOpenQuickDatePicker}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleOpenQuickDatePicker();
+                      }
+                    }}
+                    className="relative flex items-center justify-between gap-2 rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs font-semibold text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] hover:bg-[#F1F7F3] dark:hover:bg-[#245A48] transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <svg
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[#6D9773] dark:text-[#FFBA00] shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                        />
+                      </svg>
+                      <span className="truncate">{formatReadableDate(quickDate)}</span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#FFBA00] dark:text-[#FFBA00] shrink-0">
+                      Ubah
+                    </span>
+                    <input
+                      ref={quickDateInputRef}
+                      type="date"
+                      value={quickDate}
+                      min={todayIso}
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          setQuickDate(e.target.value);
+                          setSelectedDate(e.target.value);
+                          setBookingError(null);
+                        }
+                      }}
+                      aria-label="Pilih tanggal booking cepat"
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* Jam Mulai & Jam Selesai (Simpel, 2 kolom dropdown rapi) */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="quick-start-time"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      Jam Mulai
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="quick-start-time"
+                        value={quickStartTime}
+                        onChange={(e) => handleChooseStartTime(e.target.value)}
+                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-mono font-semibold text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                      >
+                        {START_TIME_OPTIONS.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                            {isStartHourBusy(t) ? " (Terisi)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <SelectChevron />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="quick-end-time"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      Jam Selesai
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="quick-end-time"
+                        value={quickEndTime}
+                        onChange={(e) => {
+                          setQuickEndTime(e.target.value);
+                          setBookingError(null);
+                        }}
+                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-mono font-semibold text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                      >
+                        {validEndTimes.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                      <SelectChevron />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Informasi Bentrok Jadwal */}
+                {conflictDetails && (
+                  <div
+                    role="status"
+                    className="rounded-xl bg-red-500/14 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 space-y-0.5"
+                  >
+                    <p className="font-bold">Jadwal Bentrok dengan Agenda Terdaftar!</p>
+                    <p className="text-[11px]">
+                      {conflictDetails.label} ({conflictDetails.time} WIB · {conflictDetails.by})
+                    </p>
+                  </div>
+                )}
+
+                {/* Input Detail Event */}
+                <div className="space-y-2.5">
+                  <div>
+                    <label
+                      htmlFor="quick-event-title"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      Nama Event
+                    </label>
+                    <input
+                      id="quick-event-title"
+                      type="text"
+                      required
+                      value={quickEventTitle}
+                      onChange={(e) => setQuickEventTitle(e.target.value)}
+                      placeholder="Misal: Rapat Koordinasi Program Kerja"
+                      className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label
+                        htmlFor="quick-organizer"
+                        className="block text-xs font-semibold text-foreground mb-1"
+                      >
+                        Penyelenggara
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="quick-organizer"
+                          value={quickOrganizer}
+                          onChange={(e) => setQuickOrganizer(e.target.value)}
+                          className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                        >
+                          {himaOrganizers.map((h) => (
+                            <option key={h.id} value={h.shortName}>
+                              {h.shortName}
+                            </option>
+                          ))}
+                          <option value="Umum / Pribadi">Umum / Pribadi</option>
+                        </select>
+                        <SelectChevron />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="quick-borrower"
+                        className="block text-xs font-semibold text-foreground mb-1"
+                      >
+                        Nama Peminjam
+                      </label>
+                      <input
+                        id="quick-borrower"
+                        type="text"
+                        required
+                        value={quickBorrowerName}
+                        onChange={(e) => setQuickBorrowerName(e.target.value)}
+                        placeholder="Nama penanggung jawab"
+                        className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="quick-contact"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      No. WhatsApp Peminjam
+                    </label>
+                    <input
+                      id="quick-contact"
+                      type="tel"
+                      required
+                      value={quickContact}
+                      onChange={(e) => setQuickContact(e.target.value)}
+                      placeholder="0812xxxxxxxx"
+                      className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs font-mono text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="quick-purpose"
+                      className="block text-xs font-semibold text-foreground mb-1"
+                    >
+                      Keperluan
+                    </label>
+                    <textarea
+                      id="quick-purpose"
+                      rows={2}
+                      value={quickPurpose}
+                      onChange={(e) => setQuickPurpose(e.target.value)}
+                      placeholder="Jelaskan singkat kebutuhan peminjaman ruangan..."
+                      className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                  </div>
+                </div>
+
+                {/* Metode Pembayaran & Total Harga Sewa (Langsung tanpa box bersarang) */}
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between text-xs text-muted">
+                    <span>
+                      {formatRupiah(pricePerHour)} × {durationHours} jam
+                    </span>
+                    <span className="font-semibold text-foreground">Total Harga Sewa</span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {[
+                        { id: "QRIS_SIMULASI", label: "QRIS" },
+                        { id: "VA_SIMULASI", label: "VA" },
+                        { id: "CASH", label: "Tunai" },
+                      ].map((pm) => (
+                        <button
+                          key={pm.id}
+                          type="button"
+                          onClick={() => setQuickPaymentMethod(pm.id)}
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                            quickPaymentMethod === pm.id
+                              ? "bg-[#6D9773] text-white dark:bg-[#FFBA00] dark:text-[#0C3B2E]"
+                              : "bg-surface text-muted hover:text-foreground"
+                          }`}
+                        >
+                          {pm.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <span className="text-lg font-bold font-mono text-[#0C3B2E] dark:text-[#FFBA00] tabular-nums">
+                      {formatRupiah(totalRentalPrice)}
+                    </span>
+                  </div>
+                </div>
+
+                {bookingError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl bg-red-500/14 p-3 text-xs font-medium text-red-700 dark:text-red-300"
+                  >
+                    {bookingError}
+                  </div>
+                )}
+
+                {bookingSuccess && (
+                  <div
+                    role="status"
+                    className="rounded-xl bg-[#6D9773]/18 p-3.5 space-y-1 text-xs"
+                  >
+                    <p className="font-bold text-[#0C3B2E] dark:text-[#FFBA00]">
+                      Jadwal Terkunci &amp; Terbayar!
+                    </p>
+                    <p className="text-foreground">
+                      <strong>{bookingSuccess.title}</strong> ({bookingSuccess.roomName}) pada{" "}
+                      {formatReadableDate(bookingSuccess.date)} pukul {bookingSuccess.timeRange}.
+                    </p>
+                    <p className="text-[11px] font-mono text-muted">
+                      {bookingSuccess.invoiceNumber
+                        ? `Invoice: ${bookingSuccess.invoiceNumber} · `
+                        : ""}
+                      Total: {formatRupiah(bookingSuccess.totalPrice)}
+                    </p>
+                    <Link
+                      href="/profile"
+                      className="inline-block pt-1 text-[11px] font-semibold text-[#0C3B2E] dark:text-[#FFBA00] underline"
+                    >
+                      Lihat di Profil &amp; Invoice Saya
+                    </Link>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || Boolean(conflictDetails) || isTimeInvalid}
+                  className="w-full py-3.5 px-5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm shadow-[0_10px_24px_rgba(255,186,0,0.25)] transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
+                >
+                  {isSubmitting
+                    ? "Memproses Pembayaran..."
+                    : currentUser
+                      ? `Bayar & Kunci Jadwal · ${formatRupiah(totalRentalPrice)}`
+                      : "Masuk untuk Bayar & Kunci Jadwal"}
+                </button>
+                  </form>
+                </aside>
+              </div>
+            )}
           </div>
         </section>
-      )}
+      </div>
 
       {/* Modal Detail Sesi Terisi */}
       {inspectBooking && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="session-detail-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInspectBooking(null);
+          }}
         >
-          <div className="w-full max-w-md rounded-panel bg-surface border border-line p-6 space-y-4 shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+          <div className="w-full max-w-md rounded-[24px] bg-surface p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                  {inspectBooking.organizationName} · {inspectBooking.roomName}
+                <span className="text-xs font-semibold text-[#FFBA00] dark:text-[#FFBA00]">
+                  {inspectBooking.organizationShortName || inspectBooking.organizationName} ·{" "}
+                  {inspectBooking.roomName}
                 </span>
                 <h3 id="session-detail-title" className="text-lg font-bold text-foreground mt-0.5">
                   {inspectBooking.title}
@@ -598,7 +1740,7 @@ export function CampusCalendarClient({
                 type="button"
                 onClick={() => setInspectBooking(null)}
                 aria-label="Tutup detail"
-                className="px-2.5 py-1 rounded-control border border-line text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
+                className="px-3 py-1 rounded-full bg-surface-muted text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
               >
                 Tutup
               </button>
@@ -608,38 +1750,41 @@ export function CampusCalendarClient({
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Tanggal</dt>
                 <dd className="font-mono font-semibold text-foreground tabular-nums">
-                  {inspectBooking.date}
+                  {formatReadableDate(inspectBooking.date)}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Jam Pemakaian</dt>
                 <dd className="font-mono font-semibold text-foreground tabular-nums">
-                  {inspectBooking.startTime} – {inspectBooking.endTime} (
-                  {(Math.round(inspectBooking.durationHours * 100) / 100).toLocaleString(
-                    "id-ID",
-                    { maximumFractionDigits: 2 },
-                  )}{" "}
-                  jam)
+                  {inspectBooking.startTime} - {inspectBooking.endTime} WIB
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Pemesan / PJ</dt>
+                <dt className="text-muted">Penyelenggara</dt>
+                <dd className="font-semibold text-foreground">
+                  {extractOrganizerLabel(inspectBooking)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Peminjam</dt>
                 <dd className="font-semibold text-foreground">{inspectBooking.pjName}</dd>
               </div>
               {inspectBooking.purpose && (
-                <div className="pt-2 border-t border-line">
-                  <dt className="text-xs text-muted mb-1">Keperluan</dt>
-                  <dd className="text-sm text-foreground">{inspectBooking.purpose}</dd>
+                <div className="pt-1">
+                  <dt className="text-xs text-muted mb-0.5">Keperluan</dt>
+                  <dd className="text-xs text-foreground leading-relaxed">
+                    {inspectBooking.purpose}
+                  </dd>
                 </div>
               )}
             </dl>
 
-            <div className="pt-3 border-t border-line flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <Link
                 href={`/workspace/${inspectBooking.organizationSlug}?date=${inspectBooking.date}&tab=calendar`}
-                className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                className="px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
               >
-                Cek Jam Kosong Lainnya di Mitra Ini
+                Buka Halaman Mitra Ini
               </Link>
             </div>
           </div>

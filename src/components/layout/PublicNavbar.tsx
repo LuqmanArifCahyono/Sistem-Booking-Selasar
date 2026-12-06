@@ -24,23 +24,18 @@ const NAV_ITEMS: { href: string; label: string; match: PublicNavbarProps["active
 export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
   return (
     <header className="sticky top-0 z-40 px-4 pt-4 transition-colors sm:px-8">
-      <div className="mx-auto flex max-w-[1340px] flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[26px] border border-line bg-surface/95 px-5 py-3 shadow-[0_8px_24px_rgba(13,13,13,0.04)] backdrop-blur-md">
-        {/* Brand */}
-        <Link href="/" className="group flex shrink-0 items-center gap-3">
-          <span className="leading-tight">
-            <span className="block text-base font-bold tracking-tight text-foreground sm:text-lg">
-              VeteranSpace
-            </span>
-            <span className="block text-[9px] font-semibold uppercase tracking-[0.28em] text-foreground/55">
-              Surabaya
-            </span>
+      <div className="mx-auto flex max-w-[1340px] flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-full bg-white/72 px-5 py-2.5 shadow-[0_12px_36px_rgba(12,59,46,0.08)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 dark:bg-[#0C3B2E]/72 dark:shadow-[0_14px_38px_rgba(0,0,0,0.45)] sm:px-7">
+        {/* Brand tanpa titik & tanpa teks "Surabaya" */}
+        <Link href="/" className="group flex shrink-0 items-center">
+          <span className="block text-base font-bold tracking-tight text-foreground sm:text-lg">
+            VeteranSpace
           </span>
         </Link>
 
-        {/* Navigasi utama: gaya pil, satu baris di desktop */}
+        {/* Navigasi utama: tanpa shape pembungkus, underline aktif & animasi hover dari tengah ke kanan-kiri */}
         <nav
           aria-label="Navigasi utama"
-          className="hidden items-center gap-1 rounded-full border border-[#0D0D0D]/[0.06] bg-background p-1 text-[13.5px] font-medium md:flex"
+          className="hidden items-center gap-7 text-[13.5px] font-medium md:flex"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activePath === item.match;
@@ -49,39 +44,63 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`rounded-full px-4 py-2 transition-colors ${
+                className={`group relative py-1.5 transition-colors duration-200 ${
                   isActive
-                    ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-foreground/70 hover:bg-white hover:text-foreground"
+                    ? "font-semibold text-accent"
+                    : "text-foreground/75 hover:text-foreground"
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-0 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                    isActive
+                      ? "w-full bg-accent"
+                      : "w-0 bg-[#6D9773] group-hover:w-full dark:bg-[#FFBA00]"
+                  }`}
+                />
               </Link>
             );
           })}
         </nav>
 
         {/* Aksi kanan */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           <Link
             href="/wrapped"
-            className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors md:hidden ${
+            className={`group relative inline-flex min-h-9 items-center px-1 py-1 text-xs font-semibold transition-colors md:hidden ${
               activePath === "/wrapped"
-                ? "border-accent/30 bg-accent/10 text-accent"
-                : "border-[#0D0D0D]/10 bg-white text-foreground/70"
+                ? "text-accent"
+                : "text-foreground/75 hover:text-foreground"
             }`}
           >
-            Wrapped
+            <span>Wrapped</span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                activePath === "/wrapped"
+                  ? "w-full bg-accent"
+                  : "w-0 bg-[#6D9773] group-hover:w-full dark:bg-[#FFBA00]"
+              }`}
+            />
           </Link>
           <Link
             href="/kalender"
-            className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors md:hidden ${
+            className={`group relative inline-flex min-h-9 items-center px-1 py-1 text-xs font-semibold transition-colors md:hidden ${
               activePath === "/kalender"
-                ? "border-accent/30 bg-accent/10 text-accent"
-                : "border-[#0D0D0D]/10 bg-white text-foreground/70"
+                ? "text-accent"
+                : "text-foreground/75 hover:text-foreground"
             }`}
           >
-            Kalender
+            <span>Kalender</span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                activePath === "/kalender"
+                  ? "w-full bg-accent"
+                  : "w-0 bg-[#6D9773] group-hover:w-full dark:bg-[#FFBA00]"
+              }`}
+            />
           </Link>
 
           <ThemeToggle />
@@ -89,7 +108,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           {user ? (
             <Link
               href={homePathForRole(user.role)}
-              className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+              className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(12,59,46,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
             >
               <span>
                 {user.role === "SUPER_ADMIN"
@@ -99,7 +118,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                     : "Profil Saya"}
               </span>
               {user.role === "USER" && (user.unreadNotifications ?? 0) > 0 && (
-                <span className="rounded-full bg-[#B0E454] px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums leading-none text-foreground">
+                <span className="rounded-full bg-[#FFBA00] px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums leading-none text-[#0C3B2E]">
                   {user.unreadNotifications}
                 </span>
               )}
@@ -107,7 +126,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           ) : (
             <AuthTriggerButton
               tab="login"
-              className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+              className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(12,59,46,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
             >
               Masuk
             </AuthTriggerButton>

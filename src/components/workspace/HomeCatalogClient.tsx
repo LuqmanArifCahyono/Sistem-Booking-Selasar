@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
 
 export interface HomeWorkspaceCardData {
   id: string;
@@ -90,7 +91,7 @@ export function HomeCatalogClient({
     return (
       <article
         key={ws.id}
-        className="group rounded-[18px] border border-line bg-surface overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 hover:border-accent/25 hover:shadow-[0_12px_32px_rgba(13,13,13,0.08)]"
+        className="group rounded-[22px] bg-surface overflow-hidden flex flex-col shadow-[0_8px_28px_rgba(12,59,46,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(12,59,46,0.12)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
       >
         <div
           className={`relative w-full overflow-hidden bg-surface-muted ${
@@ -101,7 +102,7 @@ export function HomeCatalogClient({
             <img
               src={ws.imageUrl}
               alt={ws.name}
-              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03]"
+              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.04]"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-muted font-semibold text-sm">
@@ -109,18 +110,18 @@ export function HomeCatalogClient({
             </div>
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/10 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C3B2E]/85 via-[#0C3B2E]/20 to-black/10 pointer-events-none" />
 
           {rankIndex === 0 && ws.sessions > 0 && isUnfiltered && (
-            <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#B0E454] text-[#0D0D0D] text-xs font-bold tracking-tight">
+            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00] text-[#0C3B2E] text-xs font-bold tracking-tight shadow-sm">
               #1 Terpopuler
             </div>
           )}
 
-          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-black/75 border border-white/15 text-xs font-semibold text-[#B0E454] flex items-center gap-1 tabular-nums">
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#0C3B2E]/80 backdrop-blur-md text-xs font-semibold text-[#FFBA00] flex items-center gap-1 tabular-nums">
             <svg
               aria-hidden="true"
-              className="w-3.5 h-3.5 text-[#B0E454] fill-[#B0E454]"
+              className="w-3.5 h-3.5 text-[#FFBA00] fill-[#FFBA00]"
               viewBox="0 0 20 20"
             >
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -129,10 +130,10 @@ export function HomeCatalogClient({
           </div>
 
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs text-white">
-            <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 font-semibold uppercase tracking-wider text-[11px]">
+            <span className="px-2.5 py-1 rounded-full bg-[#0C3B2E]/75 backdrop-blur-md font-semibold uppercase tracking-wider text-[11px]">
               {ws.faculty.replace(/_/g, " ")}
             </span>
-            <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 font-medium tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#0C3B2E]/75 backdrop-blur-md font-medium tabular-nums">
               {ws.rooms.length} ruangan
             </span>
           </div>
@@ -140,14 +141,14 @@ export function HomeCatalogClient({
 
         <div className="p-5 sm:p-6 flex-1 flex flex-col">
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-accent transition-colors">
+            <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-[#6D9773] dark:group-hover:text-[#FFBA00] transition-colors">
               {ws.name}
             </h3>
 
             <p className="text-xs text-muted mt-1.5 flex items-center gap-1.5">
               <svg
                 aria-hidden="true"
-                className="w-3.5 h-3.5 shrink-0 text-muted"
+                className="w-3.5 h-3.5 shrink-0 text-[#FFBA00]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={1.75}
@@ -165,7 +166,7 @@ export function HomeCatalogClient({
                 />
               </svg>
               <span className="truncate">
-                {ws.address || "Area Surabaya"}, {ws.city}
+                {ws.address || "Area Pusat"}, {ws.city}
               </span>
             </p>
 
@@ -177,7 +178,7 @@ export function HomeCatalogClient({
               {ws.rooms.map((r) => (
                 <span
                   key={r.id}
-                  className="px-2.5 py-1 rounded-[12px] text-xs bg-surface-muted text-foreground/90 border border-line tabular-nums"
+                  className="px-2.5 py-1 rounded-full text-xs bg-surface-muted text-foreground/90 tabular-nums"
                 >
                   {r.name} ({r.capacity} org)
                 </span>
@@ -188,7 +189,7 @@ export function HomeCatalogClient({
           <div className="mt-6 pt-4 border-t border-line flex items-center justify-between gap-3">
             <div>
               <span className="text-xs font-medium text-muted block">Tarif per jam</span>
-              <span className="text-sm sm:text-base font-bold text-accent tabular-nums">
+              <span className="text-sm sm:text-base font-bold text-[#0C3B2E] dark:text-[#FFBA00] tabular-nums">
                 {minPrice === maxPrice
                   ? `${formatCurrency(minPrice)}/jam`
                   : `${formatCurrency(minPrice)} – ${formatCurrency(maxPrice)}`}
@@ -197,7 +198,7 @@ export function HomeCatalogClient({
 
             <Link
               href={`/workspace/${ws.slug}`}
-              className="inline-flex min-h-11 items-center justify-center px-4 py-2 text-xs sm:text-sm font-semibold rounded-[12px] bg-accent hover:bg-accent-hover text-accent-foreground transition-colors whitespace-nowrap active:scale-[0.99]"
+              className="inline-flex min-h-11 items-center justify-center px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-accent hover:bg-accent-hover text-accent-foreground shadow-[0_6px_16px_rgba(12,59,46,0.16)] transition-all whitespace-nowrap active:scale-[0.98] dark:shadow-[0_6px_16px_rgba(255,186,0,0.2)]"
             >
               Lihat Ruangan
             </Link>
@@ -209,13 +210,13 @@ export function HomeCatalogClient({
 
   return (
     <div className="space-y-8">
-      {/* Bar Pencarian & Filter Kategori */}
-      <div className="p-4 sm:p-5 rounded-[18px] border border-line bg-surface space-y-4">
+      {/* Bar Pencarian & Filter Kategori tanpa stroke */}
+      <div className="p-4 sm:p-5 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] space-y-4">
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           <div className="relative flex-1">
             <svg
               aria-hidden="true"
-              className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#6D9773] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               fill="none"
               stroke="currentColor"
               strokeWidth={2}
@@ -229,11 +230,11 @@ export function HomeCatalogClient({
             </svg>
             <input
               type="search"
-              aria-label="Cari workspace, ruangan, area Surabaya, atau menu"
+              aria-label="Cari workspace, ruangan, area, atau menu"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari nama tempat, lokasi (mis. Tunjungan, Sukolilo), tipe ruangan, atau menu..."
-              className="w-full pl-10 pr-10 py-2.5 rounded-[12px] border border-line bg-background text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent"
+              className="w-full pl-10 pr-10 py-2.5 rounded-full bg-surface-muted text-sm text-foreground placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             {query && (
               <button
@@ -261,10 +262,10 @@ export function HomeCatalogClient({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-[12px] text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   active
-                    ? "bg-[#B0E454] text-[#0D0D0D]"
-                    : "border border-line bg-background text-muted hover:text-foreground hover:bg-surface-muted"
+                    ? "bg-[#FFBA00] text-[#0C3B2E] shadow-[0_6px_16px_rgba(255,186,0,0.28)]"
+                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#6D9773]/18"
                 }`}
               >
                 {cat.label}
@@ -276,7 +277,7 @@ export function HomeCatalogClient({
 
       {/* Hasil Katalog */}
       {filtered.length === 0 ? (
-        <div className="p-12 rounded-[18px] border border-line bg-surface text-center space-y-3">
+        <div className="p-12 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-3">
           <p className="text-base font-semibold text-foreground">
             Tidak ada workspace yang cocok dengan pencarian Anda.
           </p>
@@ -289,7 +290,7 @@ export function HomeCatalogClient({
               setQuery("");
               setSelectedCategory("ALL");
             }}
-            className="inline-flex min-h-10 items-center px-4 py-2 rounded-[12px] bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex min-h-10 items-center px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
           >
             Tampilkan Semua Workspace
           </button>
@@ -298,7 +299,11 @@ export function HomeCatalogClient({
         <div className="space-y-6 sm:space-y-8">
           {featuredTwo.length > 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-              {featuredTwo.map((ws, idx) => renderWorkspaceCard(ws, true, idx))}
+              {featuredTwo.map((ws, idx) => (
+                <ParallaxLayer key={ws.id} speed={idx % 2 === 0 ? -0.025 : 0.025} maxOffset={22}>
+                  {renderWorkspaceCard(ws, true, idx)}
+                </ParallaxLayer>
+              ))}
             </div>
           )}
 

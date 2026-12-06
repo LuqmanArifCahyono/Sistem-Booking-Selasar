@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PartnerRegisterClient } from "@/components/mitra/PartnerRegisterClient";
 
 export const metadata: Metadata = {
@@ -17,9 +18,12 @@ export default async function MitraDaftarPage() {
   const user = await getSessionUser();
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="relative isolate min-h-screen bg-background text-foreground flex flex-col">
+      <AmbientBackground />
       <PublicNavbar activePath="/mitra" user={user} />
-      <PartnerRegisterClient />
+      <div className="relative z-10 flex-1 flex flex-col">
+        <PartnerRegisterClient />
+      </div>
     </div>
   );
 }

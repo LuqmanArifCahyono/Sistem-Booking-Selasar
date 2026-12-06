@@ -27,7 +27,7 @@ export default function ErrorBoundary({
       </p>
       <button
         onClick={reset}
-        className="mt-6 inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
+        className="mt-6 inline-flex items-center gap-2 rounded-full bg-surface px-5 py-2.5 text-sm font-semibold text-foreground shadow-[0_8px_24px_rgba(12,59,46,0.08)] hover:bg-surface-muted transition-colors cursor-pointer"
       >
         <svg
           className="h-4 w-4"

@@ -216,16 +216,16 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
             if (e.target === e.currentTarget) closeAuthModal();
           }}
         >
-          <div className="relative w-full max-w-md rounded-panel bg-surface border border-line text-foreground shadow-xl max-h-[92dvh] flex flex-col overflow-hidden">
+          <div className="relative w-full max-w-md rounded-panel bg-surface text-foreground shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
             {/* Header Modal */}
             <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-line shrink-0">
+                <div className="relative w-9 h-9 rounded-lg overflow-hidden shrink-0">
                   <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
-                    VeteranSpace Surabaya
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#FFBA00] dark:text-[#FFBA00] block">
+                    VeteranSpace
                   </span>
                   <h2 id="auth-popup-title" className="text-base font-bold text-foreground truncate">
                     {isRegisterTab ? "Buat Akun Baru" : "Masuk ke VeteranSpace"}
@@ -237,7 +237,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={closeAuthModal}
                 aria-label="Tutup jendela masuk"
-                className="p-2 rounded-control border border-line bg-background hover:bg-surface-muted text-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
+                className="p-2 rounded-full bg-surface-muted hover:bg-[#6D9773]/20 text-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
               >
                 <svg
                   aria-hidden="true"
@@ -257,9 +257,9 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => switchTab("login")}
-                className={`flex-1 py-2 px-2.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
+                className={`flex-1 py-2 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === "login"
-                    ? "bg-amber-500 text-slate-950"
+                    ? "bg-[#FFBA00] text-[#0C3B2E]"
                     : "text-muted hover:text-foreground hover:bg-surface-muted"
                 }`}
               >
@@ -268,9 +268,9 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => switchTab("register")}
-                className={`flex-1 py-2 px-2.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
+                className={`flex-1 py-2 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === "register"
-                    ? "bg-amber-500 text-slate-950"
+                    ? "bg-[#FFBA00] text-[#0C3B2E]"
                     : "text-muted hover:text-foreground hover:bg-surface-muted"
                 }`}
               >
@@ -283,7 +283,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
               {notice && (
                 <div
                   role="status"
-                  className="p-3 rounded-control bg-status-done/10 border border-status-done/30 text-status-done text-xs font-medium"
+                  className="p-3 rounded-control bg-status-done/15 text-status-done text-xs font-medium"
                 >
                   {notice}
                 </div>
@@ -292,7 +292,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
               {error && (
                 <div
                   role="alert"
-                  className="p-3 rounded-control bg-status-cancelled/10 border border-status-cancelled/30 text-status-cancelled text-xs font-medium"
+                  className="p-3 rounded-control bg-status-cancelled/15 text-status-cancelled text-xs font-medium"
                 >
                   {error}
                 </div>
@@ -310,7 +310,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
                       placeholder="Misal: Nadia Putri"
-                      className="w-full rounded-control border border-line bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                      className="w-full rounded-control bg-surface-muted px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40"
                       required
                     />
                   </div>
@@ -324,7 +324,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="nama@email.com"
-                      className="w-full rounded-control border border-line bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                      className="w-full rounded-control bg-surface-muted px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40"
                       required
                     />
                   </div>
@@ -339,7 +339,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         placeholder="Minimal 8 karakter"
-                        className="w-full rounded-control border border-line bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                        className="w-full rounded-control bg-surface-muted px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40"
                         required
                       />
                     </div>
@@ -353,7 +353,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                         value={regConfirm}
                         onChange={(e) => setRegConfirm(e.target.value)}
                         placeholder="Ketik ulang sandi"
-                        className="w-full rounded-control border border-line bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                        className="w-full rounded-control bg-surface-muted px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40"
                         required
                       />
                     </div>
@@ -361,7 +361,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full min-h-11 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                    className="w-full min-h-11 py-2.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
                   >
                     {isSubmitting ? "Membuat Akun..." : "Daftar & Langsung Masuk"}
                   </button>
@@ -371,7 +371,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/mitra/daftar"
                       onClick={closeAuthModal}
-                      className="font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                      className="font-semibold text-[#FFBA00] dark:text-[#FFBA00] hover:underline"
                     >
                       Daftarkan Mitra →
                     </Link>
@@ -385,7 +385,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
 
                   {/* Preset Uji Cepat — hilang di build produksi */}
                   {SHOW_DEMO_ACCOUNTS && (
-                  <div className="p-3 rounded-control bg-background border border-line text-xs">
+                  <div className="p-3 rounded-control bg-surface-muted text-xs">
                     <span className="font-semibold block text-muted mb-2">
                       Akun Pengujian Cepat:
                     </span>
@@ -393,28 +393,28 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       <button
                         type="button"
                         onClick={() => applyPreset("mahasiswa@campusspace.id", "user12345")}
-                        className="px-2.5 py-1 rounded-control bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold hover:bg-amber-500/25 cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-[#FFBA00]/25 text-[#0C3B2E] dark:text-[#FFBA00] font-semibold hover:bg-[#FFBA00]/40 cursor-pointer"
                       >
                         Penyewa (Luqman)
                       </button>
                       <button
                         type="button"
                         onClick={() => applyPreset("admin.nugasspace@campusspace.id", "admin12345")}
-                        className="px-2.5 py-1 rounded-control bg-surface border border-line text-foreground font-medium hover:bg-surface-muted cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#6D9773]/18 cursor-pointer"
                       >
                         Admin NugasSpace
                       </button>
                       <button
                         type="button"
                         onClick={() => applyPreset("admin.koridor@campusspace.id", "admin12345")}
-                        className="px-2.5 py-1 rounded-control bg-surface border border-line text-foreground font-medium hover:bg-surface-muted cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#6D9773]/18 cursor-pointer"
                       >
                         Admin Koridor
                       </button>
                       <button
                         type="button"
                         onClick={() => applyPreset("superadmin@campusspace.id", "superadmin2026")}
-                        className="px-2.5 py-1 rounded-control bg-surface border border-line text-foreground font-medium hover:bg-surface-muted cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#6D9773]/18 cursor-pointer"
                       >
                         Super Admin
                       </button>
@@ -434,7 +434,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="nama@email.com"
                         autoComplete="email"
-                        className="w-full rounded-control border border-line bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                        className="w-full rounded-control bg-surface-muted px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40"
                         required
                       />
                     </div>
@@ -451,7 +451,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
                           autoComplete="current-password"
-                          className="w-full rounded-control border border-line bg-background px-3.5 py-2.5 pr-16 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                          className="w-full rounded-control bg-surface-muted px-3.5 py-2.5 pr-16 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40"
                           required
                         />
                         <button
@@ -467,7 +467,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full min-h-11 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                      className="w-full min-h-11 py-2.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
                     >
                       {isSubmitting ? "Memverifikasi..." : "Masuk"}
                     </button>
@@ -478,7 +478,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/mitra/daftar"
                       onClick={closeAuthModal}
-                      className="font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                      className="font-semibold text-[#FFBA00] dark:text-[#FFBA00] hover:underline"
                     >
                       Daftarkan Mitra →
                     </Link>
