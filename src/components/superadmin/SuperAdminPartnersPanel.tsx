@@ -106,7 +106,7 @@ export function SuperAdminPartnersPanel({
       {notice && (
         <div
           role="status"
-          className="p-3.5 rounded-panel border border-amber-500/40 bg-amber-500/10 text-xs font-semibold text-foreground"
+          className="p-3.5 rounded-panel border border-accent/20 bg-accent/10 text-xs font-semibold text-foreground"
         >
           {notice}
         </div>
@@ -127,15 +127,15 @@ export function SuperAdminPartnersPanel({
             {expiringSoonList.map((p) => (
               <div
                 key={`warn-soon-${p.id}`}
-                className="p-3 rounded-control bg-surface border border-amber-500/35 flex items-center justify-between gap-2"
+                className="p-3 rounded-control bg-surface border border-status-expired/35 flex items-center justify-between gap-2"
               >
                 <div>
                   <span className="font-bold text-foreground block">{p.name}</span>
-                  <span className="text-amber-700 dark:text-amber-300 font-medium tabular-nums">
+                  <span className="text-status-expired font-medium tabular-nums">
                     Akan habis dalam {p.daysRemaining} hari ({p.subscriptionExpiresAt?.slice(0, 10)})
                   </span>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold shrink-0">
+                <span className="px-2 py-0.5 rounded bg-status-expired/15 text-status-expired font-semibold shrink-0">
                   H-7 Warning
                 </span>
               </div>
@@ -185,12 +185,12 @@ export function SuperAdminPartnersPanel({
               return (
                 <div
                   key={p.id}
-                  className="p-4 rounded-panel border border-amber-500/40 bg-background flex flex-col justify-between gap-4"
+                  className="p-4 rounded-panel border border-accent/25 bg-background flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <span className="px-2 py-0.5 rounded-control text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 uppercase">
+                        <span className="px-2 py-0.5 rounded-control text-[11px] font-semibold bg-accent-lime-soft text-accent-lime-ink border border-accent-lime/40 uppercase">
                           {p.faculty.replace(/_/g, " ")} · Menunggu Approval
                         </span>
                         <h3 className="text-base font-bold text-foreground mt-1.5">{p.name}</h3>
@@ -198,7 +198,7 @@ export function SuperAdminPartnersPanel({
                           {p.address}, {p.city} · {p.roomsCount} ruangan
                         </p>
                       </div>
-                      <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-400 shrink-0 tabular-nums">
+                      <span className="text-xs font-mono font-bold text-accent shrink-0 tabular-nums">
                         {plan.label}
                       </span>
                     </div>
@@ -216,7 +216,7 @@ export function SuperAdminPartnersPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => runAction(p.id, "APPROVE_NEW", p.name, plan.id)}
-                      className="flex-1 py-2 px-3 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2 px-3 rounded-control bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold cursor-pointer disabled:opacity-50"
                     >
                       {isBusy ? "Memproses..." : "Setujui & Aktifkan"}
                     </button>
@@ -346,7 +346,7 @@ export function SuperAdminPartnersPanel({
                     </td>
                     <td className="py-3 px-3">
                       {p.subscriptionStatus === "EXPIRING_SOON" ? (
-                        <span className="px-2 py-0.5 rounded-control bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold">
+                        <span className="px-2 py-0.5 rounded-control bg-status-expired/15 text-status-expired border border-status-expired/30 font-semibold">
                           H-7 Akan Habis
                         </span>
                       ) : p.subscriptionStatus === "SUSPENDED" ? (
@@ -384,7 +384,7 @@ export function SuperAdminPartnersPanel({
                           type="button"
                           disabled={isBusy}
                           onClick={() => runAction(p.id, "EXTEND", p.name, selectedExtendPlan)}
-                          className="px-2.5 py-1 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-control bg-accent hover:bg-accent/90 text-accent-foreground font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Perpanjang
                         </button>

@@ -28,6 +28,11 @@
   --accent-soft: rgba(109, 151, 115, 0.14);
   --accent-foreground: #FFFFFF;
 
+  /* Aksen lime SpaceAnyar (highlight chip) — dipakai pada tema super-admin */
+  --accent-lime: #B0E454;
+  --accent-lime-soft: #EAFFD0;
+  --accent-lime-ink: #193B0B;
+
   /* Status peminjaman */
   --status-scheduled: #0C3B2E;
   --status-done: #6D9773;
@@ -80,11 +85,80 @@
   --accent-soft: rgba(255, 186, 0, 0.16);
   --accent-foreground: #172033;
 
+  --accent-lime: #B0E454;
+  --accent-lime-soft: rgba(176, 228, 84, 0.16);
+  --accent-lime-ink: #CDF090;
+
   --status-scheduled: #FFBA00;
   --status-done: #6D9773;
   --status-expired: #FFBA00;
   --status-cancelled: #9CB5AA;
 }
+
+/*
+ * Tema SpaceAnyar — scope khusus panel super admin.
+ * Dipakai dengan class .theme-spaceanyar pada shell SuperAdminPanelClient
+ * agar token warna mengikuti palet acuan SpaceAnyar tanpa mengubah halaman lain.
+ */
+.theme-spaceanyar {
+  --background: #F7FAF3;
+  --foreground: #0D0D0D;
+  --surface: #FFFFFF;
+  --surface-muted: #F0F5EA;
+  --muted: #5F6F5E;
+  --line: rgba(13, 13, 13, 0.08);
+
+  --brand-forest: #224F10;
+  --brand-sage: #9FD442;
+  --brand-bronze: #B0E454;
+  --brand-gold: #B0E454;
+
+  --accent: #224F10;
+  --accent-hover: #193B0B;
+  --accent-soft: rgba(176, 228, 84, 0.16);
+  --accent-foreground: #FFFFFF;
+
+  --accent-lime: #B0E454;
+  --accent-lime-soft: #EAFFD0;
+  --accent-lime-ink: #193B0B;
+
+  /* Status tetap semantik namun diredupkan agar kontras di atas ivory */
+  --status-scheduled: #224F10;
+  --status-done: #3F7A1F;
+  --status-expired: #A16207;
+  --status-cancelled: #6B736B;
+
+  font-family: "Plus Jakarta Sans", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark .theme-spaceanyar {
+  --background: #0B1009;
+  --foreground: #F2F7EE;
+  --surface: #141B10;
+  --surface-muted: #1C2616;
+  --muted: #A7B8A0;
+  --line: rgba(255, 255, 255, 0.1);
+
+  --brand-forest: #B0E454;
+  --brand-sage: #9FD442;
+  --brand-bronze: #B0E454;
+  --brand-gold: #B0E454;
+
+  --accent: #B0E454;
+  --accent-hover: #C6F080;
+  --accent-soft: rgba(176, 228, 84, 0.14);
+  --accent-foreground: #14200F;
+
+  --accent-lime: #B0E454;
+  --accent-lime-soft: rgba(176, 228, 84, 0.16);
+  --accent-lime-ink: #CDF090;
+
+  --status-scheduled: #B0E454;
+  --status-done: #9FD442;
+  --status-expired: #F0C674;
+  --status-cancelled: #9CB5AA;
+}
+
 
 @theme inline {
   --color-background: var(--background);
@@ -103,6 +177,10 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
+
+  --color-accent-lime: var(--accent-lime);
+  --color-accent-lime-soft: var(--accent-lime-soft);
+  --color-accent-lime-ink: var(--accent-lime-ink);
 
   --color-status-scheduled: var(--status-scheduled);
   --color-status-done: var(--status-done);

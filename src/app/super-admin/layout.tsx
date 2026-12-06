@@ -8,5 +8,16 @@ export default async function SuperAdminLayout({ children }: { children: ReactNo
   await connection();
   const user = await requireRole(["SUPER_ADMIN"], "/super-admin");
   requirePasswordChanged(user);
-  return <>{children}</>;
+  return (
+    <>
+      {/* Tipografi acuan SpaceAnyar, hanya dimuat untuk panel super admin */}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      />
+      {children}
+    </>
+  );
 }

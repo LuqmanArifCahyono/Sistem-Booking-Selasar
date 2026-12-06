@@ -1,0 +1,387 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  SuperAdminSidebar,
+  type SuperAdminViewKey,
+} from "@/components/superadmin/SuperAdminSidebar";
+import {
+  AccountTable,
+  type AccountRowData,
+} from "@/components/superadmin/AccountTable";
+import {
+  CreateAdminForm,
+  type OrganizationOption,
+} from "@/components/superadmin/CreateAdminForm";
+import { SuperAdminWrappedFinancials } from "@/components/superadmin/SuperAdminWrappedFinancials";
+import {
+  SuperAdminPartnersPanel,
+  type SuperAdminPartnerRow,
+} from "@/components/superadmin/SuperAdminPartnersPanel";
+import {
+  RevenueReportSection,
+  type RevenueTransactionRow,
+} from "@/components/analytics/RevenueReportSection";
+import { SignOutButton } from "@/components/layout/SignOutButton";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { DefaultPasswordBanner } from "@/components/auth/DefaultPasswordBanner";
+
+const ACTION_TEXT: Record<string, string> = {
+  BOOKING_CREATE: "Membuat jadwal",
+  BOOKING_UPDATE: "Mengubah jadwal",
+  BOOKING_DELETE: "Menghapus jadwal",
+  BOOKING_COMPLETE: "Menandai selesai",
+  BOOKING_CANCEL: "Membatalkan jadwal",
+  SLOT_LOCK: "Menutup slot",
+  SLOT_UNLOCK: "Membuka slot",
+  USER_CREATE_ADMIN: "Membuat akun admin",
+  USER_RESET_PASSWORD: "Mereset sandi",
+  USER_ACTIVATE: "Mengaktifkan akun",
+  USER_DEACTIVATE: "Menonaktifkan akun",
+  USER_REGISTER: "Pendaftaran mahasiswa",
+  USER_CHANGE_PASSWORD: "Mengganti sandi",
+  PARTNER_REGISTER: "Pengajuan mitra baru",
+  PARTNER_APPROVED: "Menyetujui mitra baru",
+  PARTNER_REJECTED: "Menolak pengajuan mitra",
+  PARTNER_SUBSCRIPTION_RENEW: "Perpanjangan paket mitra",
+  PARTNER_SUBSCRIPTION_EXTEND: "SuperAdmin perpanjang paket",
+  PARTNER_SUSPENDED: "Menangguhkan mitra",
+  PARTNER_CONTRACT_TERMINATED: "Mitra memutus kontrak",
+  PARTNER_DELETION_CANCELLED: "Memulihkan kontrak mitra",
+  PARTNER_DELETED_PERMANENT: "Menghapus mitra permanen",
+};
+
+const VIEW_META: Record<
+  SuperAdminViewKey,
+  { title: string; description: string }
+> = {
+  ringkasan: {
+    title: "Ringkasan Platform",
+    description:
+      "Pantau denyut jantung VeteranSpace: jadwal aktif, transaksi, jumlah mitra, dan laporan pendapatan lintas periode.",
+  },
+  mitra: {
+    title: "Mitra & Langganan",
+    description:
+      "Kelola pengajuan mitra baru, perpanjangan paket, penangguhan, dan antrean penghapusan kontrak.",
+  },
+  keuangan: {
+    title: "Keuangan Platform",
+    description:
+      "Rekap komisi 10%, biaya langganan SaaS mitra, perputaran ekosistem, dan analitik penggunaan workspace.",
+  },
+  akun: {
+    title: "Akun Pengelola",
+    description:
+      "Buat akun pengelola himpunan, atur ulang sandi, dan pantau status setiap akun yang terdaftar.",
+  },
+  audit: {
+    title: "Jejak Audit",
+    description:
+      "Catatan aksi terakhir pada platform: siapa melakukan apa, kapan, dan pada entitas mana.",
+  },
+};
+
+export interface SuperAdminAuditLogRow {
+  id: string;
+  action: string;
+  entity: string;
+  createdAt: string;
+  actor: { name: string; email: string };
+}
+
+export interface SuperAdminFinancials {
+  totalPlatformCommission: number;
+  totalMonthlySubscription: number;
+  totalGrossTurnover: number;
+  totalProductiveHours: number;
+  mostPopularWorkspace: string;
+  mostPopularRoom: string;
+  workspacesBreakdown: {
+    id: string;
+    name: string;
+    shortName: string;
+    city: string;
+    bookingCount: number;
+    totalGrossRevenue: number;
+    platformCommission: number;
+    vendorNetRevenue: number;
+    subscriptionFee: number;
+    subscriptionStatus: string;
+  }[];
+}
+
+interface SuperAdminPanelClientProps {
+  user: { name: string; email: string; mustChangePassword: boolean };
+  stats: { label: string; value: number; hint: string }[];
+  revenueBookings: RevenueTransactionRow[];
+  partners: SuperAdminPartnerRow[];
+  financials: SuperAdminFinancials;
+  organizations: OrganizationOption[];
+  accounts: AccountRowData[];
+  auditLogs: SuperAdminAuditLogRow[];
+}
+
+function formatDateTime(value: string): string {
+  const date = value.slice(0, 10).split("-");
+  const time = value.slice(11, 16);
+  return `${date[2]}/${date[1]}/${date[0]} ${time}`;
+}
+
+export function SuperAdminPanelClient({
+  user,
+  stats,
+  revenueBookings,
+  partners,
+  financials,
+  organizations,
+  accounts,
+  auditLogs,
+}: SuperAdminPanelClientProps) {
+  const [activeView, setActiveView] = useState<SuperAdminViewKey>("ringkasan");
+
+  const pendingPartnersCount = useMemo(
+    () => partners.filter((p) => p.approvalStatus === "PENDING").length,
+    [partners],
+  );
+
+  const meta = VIEW_META[activeView];
+
+  return (
+    <div className="theme-spaceanyar sa-shell relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
+      <DefaultPasswordBanner mustChange={user.mustChangePassword} />
+
+      {/* Header panel: baris mobile + pil melayang ala SpaceAnyar */}
+      <header className="sticky top-0 z-30">
+        <div className="border-b border-line bg-surface/85 px-4 py-3 backdrop-blur-xl sm:px-6 lg:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line"
+              >
+                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
+              </Link>
+              <div>
+                <p className="text-sm font-extrabold tracking-tight text-foreground">
+                  VeteranSpace
+                </p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent-lime-ink">
+                  Platform Owner
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <div className="w-[110px]">
+                <SignOutButton />
+              </div>
+            </div>
+          </div>
+
+          {/* Navigasi view (mobile) */}
+          <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {(Object.keys(VIEW_META) as SuperAdminViewKey[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveView(key)}
+                aria-current={activeView === key ? "page" : undefined}
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                  activeView === key
+                    ? "bg-accent text-accent-foreground"
+                    : "border border-line bg-surface text-muted"
+                }`}
+              >
+                {VIEW_META[key].title}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Pil aksi melayang (desktop) */}
+        <div className="pointer-events-none absolute right-6 top-4 z-20 hidden lg:block">
+          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-surface/85 p-1.5 pl-4 shadow-[0_16px_40px_rgba(23,26,22,0.08)] backdrop-blur-xl backdrop-saturate-150">
+            <Link
+              href="/"
+              className="rounded-full px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            >
+              Beranda
+            </Link>
+            <Link
+              href="/admin"
+              className="rounded-full px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            >
+              Portal Mitra
+            </Link>
+            <Link
+              href="/kalender"
+              className="rounded-full px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            >
+              Kalender
+            </Link>
+            <span className="mx-1 h-5 w-px bg-line" />
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+
+      {/* Sidebar tetap (desktop): kartu putih melayang ala SpaceAnyar */}
+      <aside className="fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] w-[272px] lg:block">
+        <div className="flex h-full flex-col overflow-y-auto rounded-[26px] border border-line bg-surface px-5 py-6 shadow-[0_18px_48px_rgba(13,13,13,0.07)]">
+          <SuperAdminSidebar
+            activeView={activeView}
+            onViewChange={setActiveView}
+            user={user}
+            partnersCount={partners.length}
+            pendingPartnersCount={pendingPartnersCount}
+            accountsCount={accounts.length}
+          />
+        </div>
+      </aside>
+
+      {/* Konten utama */}
+      <main className="relative z-10 w-full flex-1 px-4 pb-14 pt-5 sm:px-6 lg:px-8 lg:pl-[304px] lg:pt-16">
+        <div className="mx-auto w-full max-w-6xl">
+        <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-accent-lime-soft px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-lime-ink">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              Platform Owner
+            </span>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl">
+              {meta.title}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{meta.description}</p>
+          </div>
+          <p className="text-xs text-muted">
+            Masuk sebagai{" "}
+            <span className="font-semibold text-foreground">{user.name}</span> · {user.email}
+          </p>
+        </div>
+
+        {activeView === "ringkasan" && (
+          <div className="space-y-6">
+            <section
+              aria-label="Ringkasan"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              {stats.map((item) => (
+                <div
+                  key={item.label}
+                  className="group relative overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <span className="absolute inset-x-0 top-0 h-1 bg-accent-lime" />
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+                    {item.label}
+                  </p>
+                  <p className="mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-foreground">
+                    {item.value}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">{item.hint}</p>
+                </div>
+              ))}
+            </section>
+
+            <RevenueReportSection
+              mode="superadmin"
+              entityName="Platform VeteranSpace"
+              bookings={revenueBookings}
+            />
+          </div>
+        )}
+
+        {activeView === "mitra" && (
+          <div className="space-y-6">
+            <SuperAdminPartnersPanel partners={partners} />
+          </div>
+        )}
+
+        {activeView === "keuangan" && (
+          <div className="space-y-6">
+            <SuperAdminWrappedFinancials {...financials} />
+          </div>
+        )}
+
+        {activeView === "akun" && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+            <section className="rounded-3xl border border-line bg-surface p-5 shadow-xs">
+              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-muted">
+                Tambah Akun Admin
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                Buat akun pengelola untuk himpunan. Email dan sandi default terisi otomatis
+                mengikuti jabatan.
+              </p>
+              <div className="mt-5">
+                <CreateAdminForm organizations={organizations} />
+              </div>
+            </section>
+
+            <section className="rounded-3xl border border-line bg-surface p-5 shadow-xs">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-muted">
+                    Akun Terdaftar
+                  </h2>
+                  <p className="mt-1 text-xs text-muted">
+                    {accounts.length} akun aktif di seluruh platform
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4">
+                <AccountTable accounts={accounts} />
+              </div>
+            </section>
+          </div>
+        )}
+
+        {activeView === "audit" && (
+          <section
+            aria-label="Jejak Audit"
+            className="rounded-3xl border border-line bg-surface p-5 shadow-xs"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-muted">
+                  Jejak Audit Terakhir
+                </h2>
+                <p className="mt-1 text-xs text-muted">
+                  {auditLogs.length} aksi terakhir tercatat pada platform
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line">
+              {auditLogs.length === 0 ? (
+                <p className="p-4 text-center text-xs text-muted">
+                  Belum ada jejak audit tercatat.
+                </p>
+              ) : (
+                auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex flex-col gap-1 p-3.5 text-xs transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-accent">
+                        {ACTION_TEXT[log.action] ?? log.action}
+                      </span>
+                      <span className="text-muted">•</span>
+                      <span className="font-medium text-foreground">{log.entity}</span>
+                      <span className="text-muted">oleh</span>
+                      <span className="font-medium text-foreground">{log.actor.name}</span>
+                    </div>
+                    <time className="shrink-0 text-[11px] text-muted">{formatDateTime(log.createdAt)}</time>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
+        </div>
+      </main>
+    </div>
+  );
+}
