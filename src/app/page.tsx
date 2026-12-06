@@ -121,52 +121,28 @@ export default async function HomePage() {
         <section className="relative overflow-hidden">
           {/* Lapisan Parallax Dekoratif (Palet #6D9773, #0C3B2E, #FFBA00, #FFBA00 - Tanpa Stroke) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <ParallaxLayer speed={-0.22} maxOffset={120} className="absolute -left-24 -top-16">
-              <div className="h-72 w-72 rounded-full bg-[#6D9773]/18 blur-3xl dark:bg-[#6D9773]/20 sm:h-96 sm:w-96" />
-            </ParallaxLayer>
-            <ParallaxLayer speed={0.18} maxOffset={110} className="absolute -right-20 top-8">
-              <div className="h-64 w-64 rounded-full bg-[#FFBA00]/18 blur-3xl dark:bg-[#FFBA00]/15 sm:h-88 sm:w-88" />
-            </ParallaxLayer>
             <ParallaxLayer speed={-0.14} maxOffset={90} className="absolute bottom-6 left-1/3">
               <div className="h-56 w-56 rounded-full bg-[#FFBA00]/16 blur-3xl dark:bg-[#FFBA00]/15 sm:h-72 sm:w-72" />
-            </ParallaxLayer>
-            <ParallaxLayer speed={0.26} maxOffset={130} className="hidden lg:block absolute right-14 bottom-10">
-              <div className="h-16 w-16 rounded-2xl rotate-12 bg-[#FFBA00]/25 blur-[2px]" />
-            </ParallaxLayer>
-            <ParallaxLayer speed={-0.28} maxOffset={130} className="hidden lg:block absolute left-16 top-32">
-              <div className="h-12 w-12 rounded-full bg-[#6D9773]/28 blur-[1px]" />
             </ParallaxLayer>
           </div>
 
           <div className="relative mx-auto w-full max-w-[1340px] px-4 pb-16 pt-16 sm:px-8 sm:pb-24 sm:pt-24">
-            <div className="mx-auto max-w-4xl space-y-7 text-center">
-              {/* Proposisi Nilai dengan Parallax Halus */}
+            <div className="mx-auto w-full text-center">
               <ParallaxLayer speed={-0.06} maxOffset={50}>
-                <div className="space-y-6">
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[#6D9773]/14 px-4 py-1.5 text-xs font-semibold text-[#0C3B2E] dark:bg-[#144B3B] dark:text-[#FFBA00]">
-                    <span className="h-2 w-2 rounded-full bg-[#FFBA00]" />
-                    <span>Ruang Kerja &amp; Venue Pilihan</span>
-                  </div>
-
-                  <h1 className="text-4xl font-semibold tracking-[-0.055em] leading-[1.04] text-foreground text-balance sm:text-6xl lg:text-[76px]">
-                    Tempat kerja yang{" "}
-                    <span className="text-[#6D9773] dark:text-[#FFBA00]">pas</span>.
-                    <br className="hidden sm:block" /> Waktu Anda tetap{" "}
-                    <span className="underline decoration-[#FFBA00] decoration-4 underline-offset-8">
-                      milik Anda
-                    </span>
-                    .
-                  </h1>
-
-                  <p className="mx-auto max-w-[58ch] text-base leading-relaxed text-muted sm:text-lg">
-                    Pilih workspace favorit Anda, lihat ketersediaan ruang secara real-time, lalu pesan sesuai jadwal.
-                  </p>
-                </div>
+                <h1 className="mx-auto max-w-[1000px] text-4xl font-semibold tracking-[-0.055em] leading-[1.04] text-foreground text-balance sm:text-6xl lg:text-[76px]">
+                  Tempat kerja yang{" "}
+                  <span className="text-[#6D9773] dark:text-[#FFBA00]">pas</span>.
+                  <br className="hidden sm:block" /> Waktu Anda tetap{" "}
+                  <span className="underline decoration-[#FFBA00] decoration-4 underline-offset-8">
+                    milik Anda
+                  </span>
+                  .
+                </h1>
               </ParallaxLayer>
 
               {/* Bar Pencarian tanpa stroke tipis */}
-              <ParallaxLayer speed={0.03} maxOffset={35}>
-                <div className="mx-auto grid w-full max-w-4xl gap-3 rounded-[24px] bg-surface p-3 text-left shadow-[0_14px_42px_rgba(12,59,46,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] sm:grid-cols-[1.35fr_1fr_0.8fr_auto] sm:items-end sm:gap-2 sm:p-3">
+              <ParallaxLayer speed={0.03} maxOffset={35} className="mt-12 sm:mt-16">
+                <div className="mx-auto grid w-full max-w-[1200px] gap-3 rounded-[24px] bg-surface p-3 text-left shadow-[0_14px_42px_rgba(12,59,46,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] sm:grid-cols-[1.35fr_1fr_0.8fr_auto] sm:items-end sm:gap-2 sm:p-3">
                   <label className="flex min-h-14 flex-col justify-center rounded-2xl px-3.5 transition-colors focus-within:bg-surface-muted/70">
                     <span className="text-xs font-semibold text-foreground">Area</span>
                     <input
@@ -203,8 +179,8 @@ export default async function HomePage() {
               </ParallaxLayer>
 
               {/* Statistik pemakaian workspace tanpa stroke luar */}
-              <ParallaxLayer speed={0.05} maxOffset={40}>
-                <div className="mx-auto mt-3 grid w-full max-w-3xl grid-cols-2 gap-4 rounded-[22px] bg-surface p-5 text-center shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_12px_34px_rgba(0,0,0,0.4)] sm:grid-cols-4 sm:gap-6 sm:p-6">
+              <ParallaxLayer speed={0.05} maxOffset={40} className="mt-6 sm:mt-8">
+                <div className="mx-auto grid w-full max-w-[1200px] grid-cols-2 gap-4 rounded-[22px] bg-surface p-5 text-center shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_12px_34px_rgba(0,0,0,0.4)] sm:grid-cols-4 sm:gap-6 sm:p-6">
                   <div>
                     <div className="text-2xl font-semibold tracking-tight text-[#0C3B2E] dark:text-[#F8FAF9]">
                       {workspaces.length}

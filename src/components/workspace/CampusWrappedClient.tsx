@@ -55,7 +55,14 @@ export function CampusWrappedClient({
   const maxWsSessions = Math.max(1, ...workspaces.map((w) => w.sessions));
   const maxRoomSessions = Math.max(1, ...rooms.map((r) => r.sessions));
 
-  const slides = [
+  const slides: {
+    eyebrow: string;
+    title: string;
+    statValue: string;
+    statSub: string;
+    ctaHref: string;
+    ctaLabel: string;
+  }[] = [
     {
       eyebrow: "Slide 01 · Venue Paling Populer",
       title: topWorkspace ? topWorkspace.name : "NugasSpace Study & Work Lounge",
@@ -63,8 +70,6 @@ export function CampusWrappedClient({
       statSub: topWorkspace
         ? `Peringkat #1 pemesanan terbanyak di ${topWorkspace.city}`
         : "Belum ada transaksi tercatat",
-      description:
-        "Menjadi tempat kerja dan belajar dengan jumlah pemesanan paling tinggi dibandingkan empat mitra lainnya di Surabaya.",
       ctaHref: topWorkspace ? `/workspace/${topWorkspace.slug}` : "/#katalog",
       ctaLabel: "Kunjungi Halaman Venue #1",
     },
@@ -75,8 +80,6 @@ export function CampusWrappedClient({
       statSub: topRoom
         ? `${topRoom.workspaceName} · Kapasitas ${topRoom.capacity} org`
         : "Belum ada data ruangan",
-      description:
-        "Ruangan dengan frekuensi pemesanan tertinggi di seluruh jaringan VeteranSpace untuk kebutuhan fokus individu, diskusi, dan workshop.",
       ctaHref: topRoom ? `/workspace/${topRoom.workspaceSlug}` : "/#katalog",
       ctaLabel: "Pesan Ruangan Ini",
     },
@@ -87,8 +90,6 @@ export function CampusWrappedClient({
       statSub: topFacility
         ? `Tersedia di ${topFacility.workspaceName} · Rp ${topFacility.price.toLocaleString("id-ID")}`
         : "Belum ada fasilitas add-on dipesan",
-      description:
-        "Fasilitas dan menu tambahan yang paling sering dipasangkan bersama penyewaan ruangan untuk menunjang kenyamanan acara.",
       ctaHref: "/#katalog",
       ctaLabel: "Jelajahi Semua Menu & Fasilitas",
     },
@@ -109,24 +110,22 @@ export function CampusWrappedClient({
 
   return (
     <main className="flex-1 bg-transparent text-foreground overflow-x-clip">
-      <div className="mx-auto w-full max-w-[1340px] px-4 py-9 sm:px-8 sm:py-14">
-        <header className="border-b border-line pb-9 sm:pb-11">
+      <div className="mx-auto w-full max-w-[1340px] px-4 py-8 sm:px-8 sm:py-12">
+        <header className="border-b border-line pb-9 sm:pb-12">
           <div className="flex flex-col items-start justify-between gap-7 sm:flex-row sm:items-end">
             <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#6D9773] dark:text-[#FFBA00]"><span className="h-2 w-2 rounded-full bg-[#FFBA00] shadow-[0_0_0_4px_rgba(255,186,0,.25)]" /> LAPORAN PRODUKTIVITAS KOTA · EDISI PUBLIK</p>
-              <h1 className="mt-4 text-4xl font-semibold leading-[.94] tracking-[-.06em] sm:text-6xl lg:text-7xl">VeteranSpace <span className="text-[#6D9773] dark:text-[#FFBA00]">Wrapped</span></h1>
-              <p className="mt-5 max-w-[62ch] text-sm leading-relaxed text-muted sm:text-base">Kilas balik ruang, ide, dan pertemuan yang bergerak bersama. Data diperbarui dari sesi yang sudah dikonfirmasi.</p>
+              <h1 className="text-4xl font-semibold leading-[.94] tracking-[-.06em] sm:text-6xl lg:text-7xl">VeteranSpace <span className="text-[#6D9773] dark:text-[#FFBA00]">Wrapped</span></h1>
             </div>
             <Link href="/#katalog" className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground shadow-[0_8px_20px_rgba(12,59,46,0.18)] transition hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_8px_20px_rgba(255,186,0,0.2)]">Booking ruang <span className="ml-2">→</span></Link>
           </div>
         </header>
 
         <section className="mt-8 grid gap-4 lg:grid-cols-12 lg:gap-5">
-          <article className="relative overflow-hidden rounded-[28px] bg-[#0C3B2E] p-6 text-white shadow-[0_14px_38px_rgba(12,59,46,0.16)] sm:p-9 lg:col-span-7">
+          <article className="relative flex flex-col justify-center overflow-hidden rounded-[28px] bg-[#0C3B2E] p-6 text-white shadow-[0_14px_38px_rgba(12,59,46,0.16)] sm:p-9 lg:col-span-7">
             <ParallaxLayer speed={-0.12} maxOffset={60} className="pointer-events-none absolute -right-16 -top-16">
               <div className="h-64 w-64 rounded-full bg-[#6D9773]/25 blur-2xl" />
             </ParallaxLayer>
-            <div className="relative flex min-h-[350px] flex-col justify-between">
+            <div className="relative flex min-h-[350px] flex-col justify-center lg:min-h-0">
               <div key={activeSlide} className={slideDirection === "next" ? "animate-wrapped-slide-next" : "animate-wrapped-slide-previous"}>
                 <div className="flex items-start justify-between">
                   <p className="text-[10px] font-bold tracking-[.18em] text-[#B0E454]">{current.eyebrow.replace(/Slide 0\d · /, "")}</p>
@@ -134,20 +133,55 @@ export function CampusWrappedClient({
                 </div>
                 <h2 className="mt-9 max-w-[13ch] text-3xl font-semibold leading-[.98] tracking-[-.05em] sm:text-5xl">{current.title}</h2>
                 <p className="mt-5 text-3xl font-semibold tracking-[-.05em] text-[#FFBA00]">{current.statValue}</p>
-                <p className="mt-3 max-w-[55ch] text-sm leading-relaxed text-white/75">{current.description}</p>
               </div>
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => changeSlide("previous")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/20 text-lg text-white transition hover:border-[#B0E454] hover:text-[#B0E454]" aria-label="Slide sebelumnya">←</button>
-                  <button type="button" onClick={() => changeSlide("next")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/20 text-lg text-white transition hover:border-[#B0E454] hover:text-[#B0E454]" aria-label="Slide berikutnya">→</button>
+                <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 p-1.5 shadow-[0_10px_24px_rgba(0,0,0,.22)] backdrop-blur">
+                  <button
+                    type="button"
+                    onClick={() => changeSlide("previous")}
+                    aria-label="Slide sebelumnya"
+                    className="group inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition duration-200 hover:-translate-y-0.5 hover:border-[#B0E454] hover:bg-[#B0E454] hover:text-[#0C3B2E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B0E454] active:translate-y-0"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.4}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M14.5 5.5 8 12l6.5 6.5" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeSlide("next")}
+                    aria-label="Slide berikutnya"
+                    className="group inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#B0E454] bg-[#B0E454] text-[#0C3B2E] shadow-[0_6px_16px_rgba(176,228,84,.28)] transition duration-200 hover:-translate-y-0.5 hover:border-[#FFBA00] hover:bg-[#FFBA00] hover:shadow-[0_8px_20px_rgba(255,186,0,.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFBA00] active:translate-y-0"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.4}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9.5 5.5 16 12l-6.5 6.5" />
+                    </svg>
+                  </button>
                 </div>
                 <Link href={current.ctaHref} className="text-sm font-semibold hover:text-[#B0E454]">{current.ctaLabel} ↗</Link>
               </div>
             </div>
           </article>
           <aside className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-            <div className="rounded-[28px] bg-[#FFBA00] p-6 text-[#0C3B2E] shadow-[0_12px_30px_rgba(255,186,0,0.22)] sm:p-7"><p className="text-[10px] font-bold tracking-[.17em] text-[#0C3B2E]">DENYUT KOLABORASI</p><div className="mt-8 grid grid-cols-2 border-y border-[#0C3B2E]/15 py-5"><div><p className="text-4xl font-semibold tracking-[-.06em]">{format(totalSessions)}</p><p className="mt-1 text-xs text-[#0C3B2E]/80">Total sesi</p></div><div className="border-l border-[#0C3B2E]/15 pl-4"><p className="text-4xl font-semibold tracking-[-.06em]">{format(totalHours)}j</p><p className="mt-1 text-xs text-[#0C3B2E]/80">Kolaborasi</p></div></div><p className="mt-5 text-sm leading-relaxed text-[#0C3B2E]">Waktu yang dialokasikan untuk fokus, diskusi, dan membuat sesuatu bergerak.</p></div>
-            <div className="flex flex-col justify-between rounded-[28px] bg-surface-muted p-6 shadow-[0_8px_28px_rgba(12,59,46,0.06)] sm:p-7"><div><p className="text-[10px] font-bold tracking-[.17em] text-[#FFBA00] dark:text-[#FFBA00]">RUANG TERFAVORIT</p><h3 className="mt-4 text-2xl font-semibold leading-tight tracking-[-.04em]">{topRoom?.name ?? "Menunggu sesi pertama"}</h3><p className="mt-2 text-sm text-muted">{topRoom ? `${topRoom.workspaceName} · ${topRoom.capacity} orang` : "Ruangan favorit akan tampil di sini."}</p></div>{topRoom && <Link href={`/workspace/${topRoom.workspaceSlug}?room=${topRoom.id}`} className="mt-6 text-sm font-semibold text-accent hover:underline">Lihat detail ruang →</Link>}</div>
+            <div className="rounded-[28px] bg-[#FFBA00] p-6 text-[#0C3B2E] shadow-[0_12px_30px_rgba(255,186,0,0.22)] sm:p-7"><p className="text-[10px] font-bold tracking-[.17em] text-[#0C3B2E]">DENYUT KOLABORASI</p><div className="mt-6 grid grid-cols-2 border-y border-[#0C3B2E]/15 py-4"><div><p className="text-4xl font-semibold tracking-[-.06em]">{format(totalSessions)}</p><p className="mt-1 text-xs text-[#0C3B2E]/80">Total sesi</p></div><div className="border-l border-[#0C3B2E]/15 pl-4"><p className="text-4xl font-semibold tracking-[-.06em]">{format(totalHours)}j</p><p className="mt-1 text-xs text-[#0C3B2E]/80">Kolaborasi</p></div></div><p className="mt-3 text-sm leading-relaxed text-[#0C3B2E]">Waktu yang dialokasikan untuk fokus, diskusi, dan membuat sesuatu bergerak.</p></div>
+            <div className="flex flex-col justify-between rounded-[28px] bg-surface-muted p-6 shadow-[0_8px_28px_rgba(12,59,46,0.06)] sm:p-7"><div><p className="text-[10px] font-bold tracking-[.17em] text-[#FFBA00] dark:text-[#FFBA00]">RUANG TERFAVORIT</p><h3 className="mt-3 text-2xl font-semibold leading-tight tracking-[-.04em]">{topRoom?.name ?? "Menunggu sesi pertama"}</h3><p className="mt-2 text-sm text-muted">{topRoom ? `${topRoom.workspaceName} · ${topRoom.capacity} orang` : "Ruangan favorit akan tampil di sini."}</p></div>{topRoom && <Link href={`/workspace/${topRoom.workspaceSlug}?room=${topRoom.id}`} className="mt-5 text-sm font-semibold text-accent hover:underline">Lihat detail ruang →</Link>}</div>
           </aside>
         </section>
 
