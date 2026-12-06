@@ -40,7 +40,7 @@ export function GuidancePanel() {
             Informasi Ketentuan Peminjaman
           </p>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 divide-y divide-gray-100 dark:divide-[#1E293B]">
             {GUIDANCE_ITEMS.map((item) => (
               <div key={item.number} className="flex items-start gap-2.5">
                 <span className="text-[11px] font-bold text-blue-600 dark:text-[#93C5FD] bg-blue-50 dark:bg-[#93C5FD]/10 px-1.5 py-0.5 rounded">

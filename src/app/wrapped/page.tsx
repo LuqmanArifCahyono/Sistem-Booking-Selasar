@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 import {
   CampusWrappedClient,
@@ -143,14 +144,17 @@ export default async function WrappedPage() {
   const totalSessions = [...wsMap.values()].reduce((sum, w) => sum + w.sessions, 0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="relative isolate min-h-screen bg-background text-foreground flex flex-col">
+      <AmbientBackground />
       <PublicNavbar activePath="/wrapped" user={user} />
-      <CampusWrappedClient
-        workspaces={workspaces}
-        rooms={rooms}
-        facilities={facilities}
-        totalSessions={totalSessions}
-      />
+      <div className="relative z-10 flex-1 flex flex-col">
+        <CampusWrappedClient
+          workspaces={workspaces}
+          rooms={rooms}
+          facilities={facilities}
+          totalSessions={totalSessions}
+        />
+      </div>
     </div>
   );
 }

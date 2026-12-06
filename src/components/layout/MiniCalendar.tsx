@@ -58,7 +58,7 @@ export function MiniCalendar({
 
   // Next month leading days to complete 35 or 42 cells
   const remaining = (7 - (days.length % 7)) % 7;
-  const targetTotal = days.length + remaining < 42 ? 42 : days.length + remaining;
+  const targetTotal = 35;
   const additional = targetTotal - days.length;
   for (let d = 1; d <= additional; d++) {
     days.push({
@@ -203,7 +203,7 @@ export function MiniCalendar({
               key={idx}
               type="button"
               onClick={() => onSelectDate(item.date)}
-              className={`w-7 h-7 mx-auto flex items-center justify-center rounded-full text-xs transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus:outline-none cursor-pointer ${dateStyle}`}
+              className={`w-7 h-7 mx-auto flex items-center justify-center rounded-md text-xs transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus:outline-none cursor-pointer ${dateStyle}`}
               aria-label={`${item.day} ${MONTH_NAMES_ID[item.date.getMonth()]} ${item.date.getFullYear()}${isCurrentToday ? " (Hari ini)" : ""}${isSelected ? " (Dipilih)" : ""}`}
               aria-pressed={isSelected}
             >

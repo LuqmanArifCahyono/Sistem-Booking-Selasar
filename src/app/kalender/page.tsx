@@ -3,17 +3,20 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 import {
   CampusCalendarClient,
   type CalendarBooking,
+  type CalendarOrganizer,
+  type CalendarSlotLock,
   type CalendarWorkspace,
 } from "@/components/workspace/CampusCalendarClient";
 
 export const metadata: Metadata = {
   title: "Kalender Ketersediaan — VeteranSpace",
   description:
-    "Jadwal real-time ruangan kerja, meeting room, dan studio kreatif pada lima mitra workspace Surabaya.",
+    "Jadwal real-time ruangan kerja, meeting room, dan studio kreatif pada mitra workspace VeteranSpace.",
 };
 
 export const instant = false;
@@ -31,7 +34,7 @@ export default async function KalenderPage() {
   await syncWorkspaceSubscriptions();
   const user = await getSessionUser();
 
-  const [workspaceRows, bookingRows] = await Promise.all([
+  const [workspaceRows, himaRows, bookingRows, slotLockRows] = await Promise.all([
     prisma.organization.findMany({
       where: PUBLIC_ACTIVE_ORG_WHERE,
       include: {
@@ -44,6 +47,7 @@ export default async function KalenderPage() {
             capacity: true,
             pricePerHour: true,
             type: true,
+            imageUrl: true,
             openTime: true,
             closeTime: true,
           },
@@ -52,6 +56,20 @@ export default async function KalenderPage() {
       },
       orderBy: [{ rating: "desc" }, { name: "asc" }],
     }),
+    prisma.organization.findMany({
+      where: {
+        isActive: true,
+        faculty: { in: ["FIK", "FISIP"] },
+      },
+      select: {
+        id: true,
+        name: true,
+        shortName: true,
+        faculty: true,
+        colorHex: true,
+      },
+      orderBy: [{ faculty: "asc" }, { name: "asc" }],
+    }),
     prisma.booking.findMany({
       where: {
         deletedAt: null,
@@ -59,8 +77,25 @@ export default async function KalenderPage() {
         organization: PUBLIC_ACTIVE_ORG_WHERE,
       },
       include: {
-        organization: { select: { name: true, slug: true } },
+        organization: { select: { name: true, shortName: true, slug: true } },
         room: { select: { name: true } },
+      },
+      orderBy: [{ date: "asc" }, { startTime: "asc" }],
+    }),
+    prisma.slotLock.findMany({
+      where: {
+        OR: [
+          { roomId: null },
+          { room: { isActive: true, organization: PUBLIC_ACTIVE_ORG_WHERE } },
+        ],
+      },
+      select: {
+        id: true,
+        date: true,
+        startTime: true,
+        endTime: true,
+        reason: true,
+        roomId: true,
       },
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
     }),
@@ -72,11 +107,21 @@ export default async function KalenderPage() {
     slug: ws.slug,
     shortName: ws.shortName,
     city: ws.city,
+    faculty: ws.faculty,
     colorHex: ws.colorHex,
+    imageUrl: ws.imageUrl,
     rooms: ws.rooms.map((r) => ({
       ...r,
       pricePerHour: Number(r.pricePerHour),
     })),
+  }));
+
+  const organizers: CalendarOrganizer[] = himaRows.map((h) => ({
+    id: h.id,
+    name: h.name,
+    shortName: h.shortName,
+    faculty: h.faculty,
+    colorHex: h.colorHex,
   }));
 
   const bookings: CalendarBooking[] = bookingRows.map((b) => ({
@@ -89,21 +134,47 @@ export default async function KalenderPage() {
     status: b.status,
     purpose: b.purpose,
     pjName: b.pjName,
+    totalPrice: Number(b.totalPrice),
     organizationId: b.organizationId,
     organizationName: b.organization.name,
+    organizationShortName: b.organization.shortName,
     organizationSlug: b.organization.slug,
     roomId: b.roomId,
     roomName: b.room.name,
   }));
 
+  const slotLocks: CalendarSlotLock[] = slotLockRows.map((l) => ({
+    id: l.id,
+    date: l.date,
+    startTime: l.startTime,
+    endTime: l.endTime,
+    reason: l.reason,
+    roomId: l.roomId,
+  }));
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="relative isolate min-h-screen bg-background text-foreground flex flex-col">
+      <AmbientBackground />
       <PublicNavbar activePath="/kalender" user={user} />
-      <CampusCalendarClient
-        todayIso={localTodayIso()}
-        workspaces={workspaces}
-        bookings={bookings}
-      />
+      <div className="relative z-10 flex-1 flex flex-col">
+        <CampusCalendarClient
+          todayIso={localTodayIso()}
+          workspaces={workspaces}
+          organizers={organizers}
+          bookings={bookings}
+          slotLocks={slotLocks}
+          currentUser={
+            user
+              ? {
+                  id: user.id,
+                  name: user.name,
+                  email: user.email,
+                  phone: user.phone ?? "",
+                }
+              : null
+          }
+        />
+      </div>
     </div>
   );
 }

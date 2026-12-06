@@ -51,7 +51,7 @@ export const RATE_CARD_PLANS: RateCardPlan[] = [
     durationMonths: 6,
     monthlyRate: 200000,
     totalPrice: 1200000,
-    discountLabel: "Paling Populer · Hemat 20%",
+    discountLabel: "Hemat 20%", 
     highlight: true,
     summary: "Pilihan favorit mitra semesteran kampus dengan efisiensi terbaik.",
     features: [

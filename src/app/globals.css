@@ -3,29 +3,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Token desain SelasarSpace. Sumber kebenaran ada di DESIGN.md.
- * Komponen tidak boleh menulis hex baru: pakai token ini lewat utility Tailwind
- * (bg-surface, text-muted, border-line, dst) atau var(--token).
+ * Token desain VeteranSpace.
+ * Palet utama: #0C3B2E (Deep Forest), #6D9773 (Sage), #FFBA00 (Bronze), #FFBA00 (Gold).
+ * Mode terang memakai latar putih (#FFFFFF) yang bersih & eye-catching.
  */
 :root {
   /* Dasar */
-  --background: #FAFAF7;
-  --foreground: #0D0D0D;
+  --background: #FFFFFF;
+  --foreground: #0C3B2E;
   --surface: #FFFFFF;
-  --surface-muted: #F4F4F0;
-  --muted: #6F6F6F;
-  --line: rgba(13, 13, 13, 0.08);
+  --surface-muted: #F2F6F3;
+  --muted: #526B62;
+  --line: rgba(12, 59, 46, 0.08);
+
+  /* Palet Brand */
+  --brand-forest: #0C3B2E;
+  --brand-sage: #6D9773;
+  --brand-bronze: #FFBA00;
+  --brand-gold: #FFBA00;
 
   /* Aksen */
-  --accent: #224F10;
-  --accent-hover: #193B0B;
-  --accent-soft: rgba(34, 79, 16, 0.08);
+  --accent: #0C3B2E;
+  --accent-hover: #145342;
+  --accent-soft: rgba(109, 151, 115, 0.14);
   --accent-foreground: #FFFFFF;
 
   /* Status peminjaman */
-  --status-scheduled: #224F10;
-  --status-done: #224F10;
-  --status-expired: #8A8A8A;
+  --status-scheduled: #0C3B2E;
+  --status-done: #6D9773;
+  --status-expired: #FFBA00;
   --status-cancelled: #8A8A8A;
 
   /* Bentuk */
@@ -35,25 +41,49 @@
   /* Tipografi */
   --text-body: 14px;
   --text-caption: 12px;
+  --calendar-cell-border: #E2E8F0;
+  --calendar-cell-bg: #F2F6F3;
+  --calendar-cell-muted: #E5ECE8;
+  --calendar-agenda-bg: #0C3B2E;
+  --calendar-agenda-text: #FFFFFF;
+  --calendar-agenda-meta: #D5E1DB;
+  --calendar-focus: #0C3B2E;
+  --calendar-shadow: 0 2px 6px rgba(12, 59, 46, 0.12);
+}
+
+.calendar-focus-visible:focus-visible {
+  outline: 2px solid var(--calendar-focus);
+  outline-offset: 3px;
+} 
+
+.dark {
+  --calendar-cell-border: #6D9773;
+  --calendar-cell-bg: #173F32;
+  --calendar-cell-muted: #102C25;
+  --calendar-agenda-bg: #F2F6F3;
+  --calendar-agenda-text: #0C3B2E;
+  --calendar-agenda-meta: #38584B;
+  --calendar-focus: #FFBA00;
+  --calendar-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .dark {
-  --background: #0D0D0D;
-  --foreground: #FAFAF7;
-  --surface: #171717;
-  --surface-muted: #2A2A2A;
-  --muted: #B1B1B1;
-  --line: #2A2A2A;
+  --background: #071A14;
+  --foreground: #F8FAF9;
+  --surface: #0C3B2E;
+  --surface-muted: #144B3B;
+  --muted: #A7C2B4;
+  --line: rgba(255, 255, 255, 0.12);
 
-  --accent: #B0E454;
-  --accent-hover: #C8F77A;
-  --accent-soft: rgba(176, 228, 84, 0.12);
-  --accent-foreground: #0D0D0D;
+  --accent: #FFBA00;
+  --accent-hover: #FFD04D;
+  --accent-soft: rgba(255, 186, 0, 0.16);
+  --accent-foreground: #172033;
 
-  --status-scheduled: #B0E454;
-  --status-done: #B0E454;
-  --status-expired: #B1B1B1;
-  --status-cancelled: #B1B1B1;
+  --status-scheduled: #FFBA00;
+  --status-done: #6D9773;
+  --status-expired: #FFBA00;
+  --status-cancelled: #9CB5AA;
 }
 
 @theme inline {
@@ -63,6 +93,11 @@
   --color-surface-muted: var(--surface-muted);
   --color-muted: var(--muted);
   --color-line: var(--line);
+
+  --color-brand-forest: var(--brand-forest);
+  --color-brand-sage: var(--brand-sage);
+  --color-brand-bronze: var(--brand-bronze);
+  --color-brand-gold: var(--brand-gold);
 
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -85,11 +120,25 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  /* Teks isi tidak boleh di bawah 14px (DESIGN.md bagian 5). */
   font-size: var(--text-body);
 }
 
-/* Fokus keyboard selalu terlihat (DESIGN.md bagian 9). */
+@layer components {
+  :where(.rounded-panel, .rounded-2xl, .rounded-3xl, [class*="rounded-["]):where(.bg-surface) {
+    box-shadow: 0 8px 28px rgba(12, 59, 46, 0.06);
+  }
+  :where(.dark .rounded-panel, .dark .rounded-2xl, .dark .rounded-3xl, .dark [class*="rounded-["]):where(.bg-surface) {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@layer utilities {
+  :where(.rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-full, .rounded-control, .rounded-panel, [class*="rounded-["]):not(input):not(select):not(textarea):not(.animate-spin).border {
+    border-width: 0px;
+  }
+}
+
+/* Fokus keyboard selalu terlihat */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -125,7 +174,136 @@ body {
   animation: wrappedSlidePrevious 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Gerak dihormati preferensi pengguna (DESIGN.md bagian 8). */
+/* Transisi halus saat beralih tema terang/gelap */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 500ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-transitioning,
+html.theme-transitioning * {
+  transition-property: background-color, color, box-shadow, fill, stroke, opacity !important;
+  transition-duration: 480ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Animasi berkedip lembut tanpa efek patah saat beralih tema */
+@keyframes themeColorBlink {
+  0% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes themeButtonBlink {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 186, 0, 0);
+  }
+  40% {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 8px rgba(255, 186, 0, 0.28);
+  }
+  75% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 4px rgba(109, 151, 115, 0.22);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 186, 0, 0);
+  }
+}
+
+html.theme-blinking body {
+  animation: themeColorBlink 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-theme-blink {
+  animation: themeButtonBlink 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes calendar-day-select {
+  0% { transform: scale(0.94); opacity: 0.72; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.calendar-hover-underline,
+.calendar-date-underline {
+  text-decoration-line: underline;
+  text-decoration-color: #FFBA00;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 180ms ease, text-underline-offset 180ms ease;
+}
+
+.calendar-hover-underline:hover {
+  text-decoration-color: #FFBA00;
+  text-underline-offset: 3px;
+}
+
+.detail-link {
+  position: relative;
+  text-decoration: none;
+}
+
+.detail-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
+  background: #FFBA00;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .detail-link::after,
+.group:focus-visible .detail-link::after,
+.group:active .detail-link::after {
+  transform: scaleX(1);
+}
+
+.calendar-cell {
+  border-color: var(--calendar-cell-border) !important;
+}
+
+.calendar-agenda-card {
+  background: var(--calendar-agenda-bg) !important;
+  color: var(--calendar-agenda-text);
+  box-shadow: var(--calendar-shadow);
+}
+
+.calendar-agenda-card .calendar-agenda-title,
+.calendar-agenda-card .text-white {
+  color: var(--calendar-agenda-text) !important;
+}
+
+.calendar-agenda-card .text-white\/75 {
+  color: var(--calendar-agenda-meta) !important;
+}
+
+.calendar-agenda-card .calendar-agenda-meta {
+  color: var(--calendar-agenda-meta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-day-select,
+  .detail-link::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Gerak dihormati preferensi pengguna */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

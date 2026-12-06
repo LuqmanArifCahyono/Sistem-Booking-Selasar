@@ -18,7 +18,7 @@ export function OrganizationFilter({
         <h3 className="text-[11px] font-semibold text-gray-700 dark:text-[#CBD5E1] tracking-wider uppercase">
           Penyelenggara Event
         </h3>
-        <p className="text-xs text-gray-500 dark:text-[#94A3B8] mt-0.5">
+        <p className="text-xs text-yellow-600 dark:text-yellow-300 mt-0.5 underline underline-offset-2">
           Pilih yang tampil di kalender
         </p>
       </div>

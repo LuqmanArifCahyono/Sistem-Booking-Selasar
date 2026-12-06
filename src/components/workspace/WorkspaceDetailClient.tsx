@@ -230,7 +230,7 @@ export function WorkspaceDetailClient({
         </div>
 
         {/* Hero info */}
-        <div className="absolute bottom-6 left-4 sm:left-8 right-4 sm:right-8 z-10 max-w-6xl mx-auto">
+        <div className="absolute bottom-6 left-0 right-0 z-10 max-w-[1340px] mx-auto px-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
             <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-accent text-slate-950 uppercase tracking-wider">
               {workspace.faculty.replace(/_/g, " ")}
