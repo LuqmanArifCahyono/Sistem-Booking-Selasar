@@ -46,6 +46,7 @@ export function CampusWrappedClient({
   totalSessions,
 }: CampusWrappedClientProps) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<"next" | "previous">("next");
 
   const topWorkspace = workspaces[0] ?? null;
   const topRoom = rooms[0] ?? null;
@@ -93,6 +94,14 @@ export function CampusWrappedClient({
   ];
 
   const current = slides[activeSlide] ?? slides[0];
+  const changeSlide = (direction: "next" | "previous") => {
+    setSlideDirection(direction);
+    setActiveSlide((currentIndex) =>
+      direction === "next"
+        ? (currentIndex + 1) % slides.length
+        : (currentIndex - 1 + slides.length) % slides.length,
+    );
+  };
 
   const totalHours = Math.max(totalSessions, workspaces.reduce((sum, item) => sum + item.sessions * 2, 0));
   const format = (value: number) => new Intl.NumberFormat("id-ID").format(value);
@@ -115,13 +124,22 @@ export function CampusWrappedClient({
           <article className="relative overflow-hidden rounded-[28px] bg-[#0D0D0D] p-6 text-white dark:bg-surface sm:p-9 lg:col-span-7">
             <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full border border-[#B0E454]/20" />
             <div className="relative flex min-h-[350px] flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between"><p className="text-[10px] font-bold tracking-[.18em] text-[#B0E454]">{current.eyebrow.replace(/Slide 0\d · /, "")}</p><span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[11px] text-white/65">0{activeSlide + 1} / 0{slides.length}</span></div>
+              <div key={activeSlide} className={slideDirection === "next" ? "animate-wrapped-slide-next" : "animate-wrapped-slide-previous"}>
+                <div className="flex items-start justify-between">
+                  <p className="text-[10px] font-bold tracking-[.18em] text-[#B0E454]">{current.eyebrow.replace(/Slide 0\d · /, "")}</p>
+                  <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[11px] text-white/65">0{activeSlide + 1} / 0{slides.length}</span>
+                </div>
                 <h2 className="mt-9 max-w-[13ch] text-3xl font-semibold leading-[.98] tracking-[-.05em] sm:text-5xl">{current.title}</h2>
                 <p className="mt-5 text-3xl font-semibold tracking-[-.05em] text-[#B0E454]">{current.statValue}</p>
                 <p className="mt-3 max-w-[55ch] text-sm leading-relaxed text-white/60">{current.description}</p>
               </div>
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5"><div className="flex gap-1.5">{slides.map((slide, index) => <button key={slide.eyebrow} type="button" onClick={() => setActiveSlide(index)} className={`h-2 rounded-full transition-all ${index === activeSlide ? "w-8 bg-[#B0E454]" : "w-2 bg-white/25 hover:bg-white/50"}`} aria-label={`Sorotan ${index + 1}`} />)}</div><Link href={current.ctaHref} className="text-sm font-semibold hover:text-[#B0E454]">{current.ctaLabel} ↗</Link></div>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => changeSlide("previous")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/20 text-lg text-white transition hover:border-[#B0E454] hover:text-[#B0E454]" aria-label="Slide sebelumnya">←</button>
+                  <button type="button" onClick={() => changeSlide("next")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/20 text-lg text-white transition hover:border-[#B0E454] hover:text-[#B0E454]" aria-label="Slide berikutnya">→</button>
+                </div>
+                <Link href={current.ctaHref} className="text-sm font-semibold hover:text-[#B0E454]">{current.ctaLabel} ↗</Link>
+              </div>
             </div>
           </article>
           <aside className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">

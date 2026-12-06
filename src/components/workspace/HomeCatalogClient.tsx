@@ -30,15 +30,70 @@ export interface HomeWorkspaceCardData {
 }
 
 const CATEGORY_FILTERS = [
-  { id: "ALL", label: "Semua Kategori" },
-  { id: "STUDY_CAFE", label: "Study Cafe" },
-  { id: "COWORKING", label: "Coworking" },
-  { id: "CREATIVE_HUB", label: "Creative Hub" },
-  { id: "EXECUTIVE_LOUNGE", label: "Executive Lounge" },
-];
+  { id: "ALL", label: "Semua", icon: "layout-grid" },
+  { id: "STUDY_CAFE", label: "Study Cafe", icon: "coffee" },
+  { id: "COWORKING", label: "Coworking", icon: "monitor" },
+  { id: "CREATIVE_HUB", label: "Creative Hub", icon: "sparkles" },
+  { id: "EXECUTIVE_LOUNGE", label: "Executive Lounge", icon: "armchair" },
+] as const;
 
 function formatCurrency(amount: number) {
   return `Rp ${amount.toLocaleString("id-ID")}`;
+}
+
+function CategoryIcon({ name, active }: { name: string; active: boolean }) {
+  const iconClass = `w-4 h-4 stroke-[1.75] shrink-0 ${
+    active ? "text-foreground" : "text-foreground/55 group-hover:text-foreground"
+  }`;
+
+  switch (name) {
+    case "layout-grid":
+      return (
+        <svg aria-hidden="true" className={iconClass} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <rect width="7" height="7" x="3" y="3" rx="1" />
+          <rect width="7" height="7" x="14" y="3" rx="1" />
+          <rect width="7" height="7" x="14" y="14" rx="1" />
+          <rect width="7" height="7" x="3" y="14" rx="1" />
+        </svg>
+      );
+    case "coffee":
+      return (
+        <svg aria-hidden="true" className={iconClass} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <path d="M10 2v2" />
+          <path d="M14 2v2" />
+          <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+          <path d="M6 2v2" />
+        </svg>
+      );
+    case "monitor":
+      return (
+        <svg aria-hidden="true" className={iconClass} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <rect width="20" height="14" x="2" y="3" rx="2" />
+          <line x1="8" x2="16" y1="21" y2="21" />
+          <line x1="12" x2="12" y1="17" y2="21" />
+        </svg>
+      );
+    case "sparkles":
+      return (
+        <svg aria-hidden="true" className={iconClass} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+          <path d="M20 2v4" />
+          <path d="M22 4h-4" />
+          <circle cx="4" cy="20" r="2" />
+        </svg>
+      );
+    case "armchair":
+      return (
+        <svg aria-hidden="true" className={iconClass} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" />
+          <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z" />
+          <path d="M5 18v2" />
+          <path d="M19 18v2" />
+        </svg>
+      );
+    default:
+      return null;
+  }
 }
 
 export function HomeCatalogClient({
@@ -253,24 +308,31 @@ export function HomeCatalogClient({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {CATEGORY_FILTERS.map((cat) => {
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-[12px] text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#B0E454] text-[#0D0D0D]"
-                    : "border border-line bg-background text-muted hover:text-foreground hover:bg-surface-muted"
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+        <div className="mt-5 -mx-4 sm:-mx-5 px-4 sm:px-5 border-b border-line">
+          <div className="flex items-center justify-start sm:justify-between gap-6 overflow-x-auto no-scrollbar">
+            {CATEGORY_FILTERS.map((cat) => {
+              const active = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  aria-pressed={active}
+                  className={`group relative pb-3.5 pt-1 px-2 flex items-center gap-2 text-sm transition-colors whitespace-nowrap shrink-0 min-h-11 cursor-pointer ${
+                    active
+                      ? "text-foreground font-semibold"
+                      : "text-foreground/60 hover:text-foreground"
+                  }`}
+                >
+                  <CategoryIcon name={cat.icon} active={active} />
+                  <span>{cat.label}</span>
+                  {active && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

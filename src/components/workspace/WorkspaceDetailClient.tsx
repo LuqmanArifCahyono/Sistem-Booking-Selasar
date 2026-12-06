@@ -209,7 +209,7 @@ export function WorkspaceDetailClient({
   return (
     <div className="flex-1 flex flex-col">
       {/* Banner Workspace */}
-      <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-900 border-b border-line">
+      <div className="relative h-72 sm:h-[420px] w-full overflow-hidden bg-surface-muted border-b border-line">
         {workspace.imageUrl ? (
           <img
             src={workspace.imageUrl}
@@ -217,13 +217,13 @@ export function WorkspaceDetailClient({
             className="w-full h-full object-cover"
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+        <div className="absolute inset-0 bg-black/55" />
 
         {/* Back link */}
         <div className="absolute top-5 left-4 sm:left-8 z-10">
           <Link
             href="/"
-            className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 rounded-control bg-black/70 border border-white/15 text-xs font-semibold text-white hover:bg-black/85 transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/35 bg-white px-4 py-2.5 text-sm font-bold text-[#0D0D0D] shadow-[0_8px_20px_rgba(0,0,0,0.2)] transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             Kembali ke Katalog
           </Link>
@@ -232,13 +232,13 @@ export function WorkspaceDetailClient({
         {/* Hero info */}
         <div className="absolute bottom-6 left-4 sm:left-8 right-4 sm:right-8 z-10 max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
-            <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-amber-500 text-slate-950 uppercase tracking-wider">
+            <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-accent text-slate-950 uppercase tracking-wider">
               {workspace.faculty.replace(/_/g, " ")}
             </span>
-            <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-black/70 text-amber-300 border border-white/15 inline-flex items-center gap-1 tabular-nums">
+            <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-black/55 text-white border border-white/20 inline-flex items-center gap-1 tabular-nums">
               <svg
                 aria-hidden="true"
-                className="w-3.5 h-3.5 text-amber-400 fill-amber-400"
+                className="w-3.5 h-3.5 text-white fill-white"
                 viewBox="0 0 20 20"
               >
                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -280,84 +280,67 @@ export function WorkspaceDetailClient({
 
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 space-y-8">
-        {/* Ringkasan & CTA */}
-        <div className="p-6 rounded-panel bg-surface border border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="max-w-3xl">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-              Profil Mitra Workspace
-            </h2>
-            <p className="text-sm text-muted mt-1.5 leading-relaxed">
-              {workspace.description}
-            </p>
+        {/* Profil mitra workspace */}
+        <section className="relative overflow-hidden rounded-[24px] border border-line bg-surface p-5 sm:p-7">
+          <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full border-[24px] border-accent/10" />
+          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="max-w-3xl">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1.5">
+                <span className="h-2 w-2 rounded-full bg-accent" />
+                <h2 className="text-xs font-bold uppercase tracking-[.14em] text-accent">Profil Mitra Workspace</h2>
+              </div>
+              <p className="text-base leading-relaxed text-foreground/80">{workspace.description}</p>
+              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-muted">
+                <span className="rounded-full border border-line px-3 py-1.5">{workspace.city}</span>
+                <span className="rounded-full border border-line px-3 py-1.5">★ {workspace.rating.toFixed(1)} rating</span>
+                <span className="rounded-full border border-line px-3 py-1.5">{workspace.rooms.length} pilihan ruangan</span>
+              </div>
+            </div>
+            <button type="button" onClick={() => handleOpenBooking()} className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover cursor-pointer">
+              Cari waktu booking <span className="ml-2" aria-hidden="true">↗</span>
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => handleOpenBooking()}
-            className="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition-colors shrink-0 cursor-pointer active:scale-[0.99]"
-          >
-            Sewa Ruangan Sekarang
-          </button>
-        </div>
+        </section>
 
         {/* Tab Navigation */}
         <div
           role="tablist"
           aria-label="Menu detail workspace"
-          className="flex flex-wrap items-center gap-2 border-b border-line pb-3"
+          className="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-line"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "rooms"}
-            onClick={() => setActiveTab("rooms")}
-            className={`px-4 py-2 rounded-control text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-              activeTab === "rooms"
-                ? "bg-amber-500 text-slate-950"
-                : "text-muted hover:text-foreground hover:bg-surface-muted"
-            }`}
-          >
-            Pilihan Ruangan ({workspace.rooms.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "menu"}
-            onClick={() => setActiveTab("menu")}
-            className={`px-4 py-2 rounded-control text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-              activeTab === "menu"
-                ? "bg-amber-500 text-slate-950"
-                : "text-muted hover:text-foreground hover:bg-surface-muted"
-            }`}
-          >
-            Menu &amp; Paket Rekomendasi ({menuPackages.length + menuItems.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "calendar"}
-            onClick={() => setActiveTab("calendar")}
-            className={`px-4 py-2 rounded-control text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-              activeTab === "calendar"
-                ? "bg-amber-500 text-slate-950"
-                : "text-muted hover:text-foreground hover:bg-surface-muted"
-            }`}
-          >
-            Kalender Ketersediaan ({bookings.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "facilities"}
-            onClick={() => setActiveTab("facilities")}
-            className={`px-4 py-2 rounded-control text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-              activeTab === "facilities"
-                ? "bg-amber-500 text-slate-950"
-                : "text-muted hover:text-foreground hover:bg-surface-muted"
-            }`}
-          >
-            Fasilitas Peralatan ({equipmentFacilities.length})
-          </button>
+          {(
+            [
+              { id: "rooms", label: `Pilihan Ruangan (${workspace.rooms.length})` },
+              {
+                id: "menu",
+                label: `Menu & Paket Rekomendasi (${menuPackages.length + menuItems.length})`,
+              },
+              { id: "calendar", label: `Kalender Ketersediaan (${bookings.length})` },
+              {
+                id: "facilities",
+                label: `Fasilitas Peralatan (${equipmentFacilities.length})`,
+              },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`group relative min-h-11 shrink-0 px-1 pt-1 pb-3.5 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  active ? "text-foreground" : "text-muted hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+                {active && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full" />
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* TAB 1: DAFTAR RUANGAN */}
@@ -372,36 +355,35 @@ export function WorkspaceDetailClient({
             {workspace.rooms.map((room) => (
               <div
                 key={room.id}
-                className="rounded-panel border border-line bg-surface overflow-hidden flex flex-col hover:border-amber-500/50 transition-colors group"
+                className="rounded-[20px] border border-line bg-surface overflow-hidden flex flex-col hover:border-accent/40 transition-colors group"
               >
-                <div className="relative h-48 w-full bg-surface-muted overflow-hidden">
+                <div className="relative w-full aspect-[4/3] bg-surface-muted overflow-hidden">
                   {room.imageUrl ? (
                     <img
                       src={room.imageUrl}
                       alt={room.name}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted font-semibold text-sm">
                       {room.name}
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-control bg-black/75 border border-white/15 text-[11px] font-semibold text-white uppercase tracking-wider">
-                    {room.type.replace(/_/g, " ")}
-                  </span>
+                  <span className="absolute left-3.5 top-3.5 inline-flex min-h-8 items-center rounded-full border border-white/35 bg-[#0D0D0D]/90 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[.09em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)] backdrop-blur-sm">
+                                      {room.type.replace(/_/g, " ")}
+                                    </span>
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="flex-1">
-                    <h3 className="font-bold text-foreground text-base group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
+                    <h3 className="text-[17px] font-bold text-foreground tracking-[-0.02em] leading-snug group-hover:text-accent transition-colors">
                       {room.name}
                     </h3>
-                    <p className="text-sm text-muted mt-1.5 line-clamp-2 leading-relaxed">
+                    <p className="text-sm text-muted mt-1 line-clamp-2 leading-relaxed">
                       {room.description}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-sm text-muted tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
                         <svg
                           aria-hidden="true"
@@ -419,7 +401,7 @@ export function WorkspaceDetailClient({
                         </svg>
                         Kapasitas {room.capacity} orang
                       </span>
-                      <span className="inline-flex items-center gap-1.5 font-mono">
+                      <span className="inline-flex items-center gap-1.5">
                         <svg
                           aria-hidden="true"
                           className="w-4 h-4"
@@ -439,18 +421,18 @@ export function WorkspaceDetailClient({
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-line flex items-center justify-between gap-3">
+                  <div className="mt-4 pt-4 border-t border-line flex items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs text-muted block">Tarif Sewa</span>
-                      <span className="text-sm sm:text-base font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-                        Rp {Number(room.pricePerHour).toLocaleString("id-ID")}/jam
+                      <span className="text-[15px] font-extrabold text-foreground tracking-[-0.01em] tabular-nums block">
+                        Rp {Number(room.pricePerHour).toLocaleString("id-ID")}
+                        <span className="text-muted font-semibold"> /jam</span>
                       </span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleOpenBooking(room.id, calendarDate)}
-                      className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition-colors cursor-pointer active:scale-[0.99]"
+                      className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-accent text-white text-sm font-semibold hover:bg-accent/85 transition-colors cursor-pointer active:scale-[0.99]"
                     >
                       Sewa Ruang
                     </button>
@@ -465,9 +447,9 @@ export function WorkspaceDetailClient({
         {activeTab === "menu" && (
           <div className="space-y-8">
             {menuCartSummary.totalCount > 0 && (
-              <div className="p-4 sm:p-5 rounded-panel bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-panel bg-accent/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-accent">
                     Pesanan Menu Siap Digabung dengan Ruangan
                   </span>
                   <p className="text-sm font-bold text-foreground mt-0.5 tabular-nums">
@@ -478,7 +460,7 @@ export function WorkspaceDetailClient({
                 <button
                   type="button"
                   onClick={() => handleOpenBooking()}
-                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
+                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
                 >
                   Lanjutkan Pilih Ruangan &amp; Bayar
                 </button>
@@ -487,13 +469,13 @@ export function WorkspaceDetailClient({
 
             {/* Paket Rekomendasi Berdasarkan Jumlah Orang */}
             <section className="space-y-4">
-              <div>
-                <h3 className="text-lg font-bold text-foreground">
-                  Paket Menu Rekomendasi untuk Rombongan
-                </h3>
-                <p className="text-xs sm:text-sm text-muted mt-0.5">
-                  Bundling makanan &amp; minuman praktis yang disesuaikan dengan kapasitas peserta rapat atau diskusi Anda.
-                </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-[.14em] text-accent">Siap untuk kelompok</p>
+                  <h3 className="mt-1 text-xl font-bold tracking-[-.03em] text-foreground">Paket yang cocok untuk sesi Anda</h3>
+                  <p className="mt-1 text-sm text-muted">Bundling makanan dan minuman praktis untuk rapat atau diskusi.</p>
+                </div>
+                <span className="w-fit rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted">{menuPackages.length} paket tersedia</span>
               </div>
 
               {menuPackages.length === 0 ? (
@@ -507,21 +489,17 @@ export function WorkspaceDetailClient({
                     return (
                       <article
                         key={pkg.id}
-                        className="p-5 rounded-panel bg-surface border border-line flex flex-col justify-between gap-4 hover:border-amber-500/45 transition-colors"
+                        className="group relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-[0_12px_28px_rgba(13,13,13,0.08)]"
                       >
                         <div>
-                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                            <span className="px-2.5 py-0.5 rounded-control text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 tabular-nums">
-                              {pkg.servings
-                                ? `Rekomendasi ${pkg.servings} Orang`
-                                : "Paket Hemat"}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="rounded-full bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent tabular-nums">
+                              {pkg.servings ? `Untuk ${pkg.servings} orang` : "Paket hemat"}
                             </span>
-                            <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-                              Rp {Number(pkg.price).toLocaleString("id-ID")}
-                            </span>
+                            <span className="font-mono text-sm font-bold text-foreground tabular-nums">Rp {Number(pkg.price).toLocaleString("id-ID")}</span>
                           </div>
 
-                          <h4 className="text-base font-bold text-foreground">{pkg.name}</h4>
+                          <h4 className="mt-5 text-lg font-bold tracking-[-.025em] text-foreground">{pkg.name}</h4>
                           {pkg.description && (
                             <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
                               {pkg.description}
@@ -556,7 +534,7 @@ export function WorkspaceDetailClient({
                           <button
                             type="button"
                             onClick={() => handleOrderWithFacility(pkg.id)}
-                            className="px-3 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-3 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
                           >
                             Pesan Paket Ini
                           </button>
@@ -606,7 +584,7 @@ export function WorkspaceDetailClient({
                               {item.description}
                             </p>
                           )}
-                          <p className="text-sm font-bold font-mono text-amber-700 dark:text-amber-400 mt-2 tabular-nums">
+                          <p className="text-sm font-bold font-mono text-accent mt-2 tabular-nums">
                             Rp {Number(item.price).toLocaleString("id-ID")}{" "}
                             <span className="text-xs font-sans font-normal text-muted">
                               / porsi
@@ -641,7 +619,7 @@ export function WorkspaceDetailClient({
                             <button
                               type="button"
                               onClick={() => handleOrderWithFacility(item.id)}
-                              className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                             >
                               + Pesan dengan Ruang
                             </button>
@@ -659,112 +637,69 @@ export function WorkspaceDetailClient({
         {/* TAB 2: KALENDER KETERSEDIAAN INTERAKTIF PER RUANGAN */}
         {activeTab === "calendar" && (
           <div className="space-y-6">
-            {/* Toolbar Tanggal */}
-            <div className="p-4 sm:p-5 rounded-panel bg-surface border border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-base font-bold text-foreground">
-                  Matriks Jam Kosong & Terisi — {workspace.shortName}
-                </h3>
-                <p className="text-xs text-muted mt-0.5">
-                  Klik kotak jam yang tersedia untuk langsung memesan ruangan pada tanggal terpilih.
-                </p>
+            {/* Toolbar tanggal dan ringkasan ketersediaan */}
+            <div className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-[0_12px_35px_rgba(13,13,13,0.06)]">
+              <div className="bg-foreground px-5 py-5 text-background sm:px-7">
+                <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                  <div>
+                    <p className="font-mono text-[11px] font-bold uppercase tracking-[.16em] text-accent">Live availability</p>
+                    <h3 className="mt-2 text-xl font-bold tracking-[-.03em]">Pilih waktu terbaik untuk booking</h3>
+                    <p className="mt-1.5 max-w-xl text-sm text-background/65">Lihat slot kosong per ruangan. Klik slot hijau untuk langsung membuka formulir pemesanan.</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 rounded-full border border-background/15 px-3 py-2 text-xs text-background/70">
+                    <span className="h-2 w-2 rounded-full bg-accent" /> Sinkron dengan jadwal aktif
+                  </div>
+                </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {quickDates.map((qd) => (
-                  <button
-                    key={qd.value}
-                    type="button"
-                    onClick={() => setCalendarDate(qd.value)}
-                    className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-colors cursor-pointer ${
-                      calendarDate === qd.value
-                        ? "bg-amber-500 border-amber-500 text-slate-950"
-                        : "bg-background border-line text-foreground hover:bg-surface-muted"
-                    }`}
-                  >
-                    {qd.label}
-                  </button>
-                ))}
-                <input
-                  type="date"
-                  aria-label="Pilih tanggal ketersediaan"
-                  value={calendarDate}
-                  onChange={(e) => setCalendarDate(e.target.value)}
-                  className="px-3 py-1.5 rounded-control text-xs font-mono border border-line bg-background text-foreground"
-                />
+              <div className="flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[.12em] text-muted">Tanggal terpilih</p>
+                  <p className="mt-1 font-mono text-sm font-bold tabular-nums text-foreground">{new Date(`${calendarDate}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {quickDates.map((qd) => (
+                    <button key={qd.value} type="button" onClick={() => setCalendarDate(qd.value)} className={`min-h-11 rounded-full border px-4 text-xs font-bold transition-colors cursor-pointer ${calendarDate === qd.value ? "border-accent bg-accent text-accent-foreground" : "border-line bg-background text-foreground hover:border-accent hover:bg-accent/10"}`}>
+                      {qd.label}
+                    </button>
+                  ))}
+                  <input type="date" aria-label="Pilih tanggal ketersediaan" value={calendarDate} onChange={(e) => setCalendarDate(e.target.value)} className="min-h-11 rounded-full border border-line bg-background px-4 text-xs font-mono text-foreground" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-line border-b border-line sm:grid-cols-4">
+                <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-foreground">{workspace.rooms.length}</p><p className="mt-1 text-xs text-muted">Ruangan tersedia</p></div>
+                <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-accent">{HOURS.length * workspace.rooms.length - dayBookings.length}</p><p className="mt-1 text-xs text-muted">Slot potensial kosong</p></div>
+                <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-status-cancelled">{dayBookings.length}</p><p className="mt-1 text-xs text-muted">Jadwal terisi</p></div>
+                <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-foreground">08–21</p><p className="mt-1 text-xs text-muted">Jam operasional</p></div>
               </div>
             </div>
 
-            {/* Grid Slot Jam per Ruangan */}
-            <div className="space-y-4">
+            {/* Kartu slot per ruangan */}
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               {workspace.rooms.map((room) => {
                 const roomDayBookings = dayBookings.filter((b) => b.roomId === room.id);
-
                 return (
-                  <div
-                    key={room.id}
-                    className="p-5 rounded-panel bg-surface border border-line space-y-3.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-sm font-bold text-foreground">{room.name}</h4>
-                        <p className="text-xs text-muted tabular-nums">
-                          Kapasitas {room.capacity} org · Rp{" "}
-                          {Number(room.pricePerHour).toLocaleString("id-ID")}/jam
-                        </p>
+                  <div key={room.id} className="overflow-hidden rounded-[22px] border border-line bg-surface transition-shadow hover:shadow-[0_12px_30px_rgba(13,13,13,0.08)]">
+                    <div className="flex items-start justify-between gap-3 border-b border-line p-5">
+                      <div className="min-w-0">
+                        <div className="mb-2 flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-accent" /><span className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-accent">{roomDayBookings.length ? `${roomDayBookings.length} jadwal aktif` : "Hari ini masih longgar"}</span></div>
+                        <h4 className="truncate text-base font-bold tracking-[-.02em] text-foreground">{room.name}</h4>
+                        <p className="mt-1 text-xs text-muted">Kapasitas {room.capacity} orang <span className="mx-1 text-line">·</span> Rp {Number(room.pricePerHour).toLocaleString("id-ID")}/jam</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenBooking(room.id, calendarDate)}
-                        className="px-3.5 py-1.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        Pesan Ruangan Ini
-                      </button>
+                      <button type="button" onClick={() => handleOpenBooking(room.id, calendarDate)} className="min-h-11 shrink-0 rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-colors hover:bg-accent-hover cursor-pointer">Pesan</button>
                     </div>
-
-                    <div className="grid grid-cols-7 sm:grid-cols-14 gap-1.5">
+                    <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
                       {HOURS.map((hour) => {
                         const slotStart = hour * 60;
                         const slotEnd = (hour + 1) * 60;
-                        const overlapping = roomDayBookings.find((b) => {
-                          const bStart = toMinutes(b.startTime);
-                          const bEnd = toMinutes(b.endTime);
-                          return bStart < slotEnd && bEnd > slotStart;
-                        });
-
+                        const overlapping = roomDayBookings.find((b) => toMinutes(b.startTime) < slotEnd && toMinutes(b.endTime) > slotStart);
                         const label = `${String(hour).padStart(2, "0")}:00`;
-
-                        if (overlapping) {
-                          return (
-                            <div
-                              key={hour}
-                              title={`Terisi: ${overlapping.title} (${overlapping.startTime}–${overlapping.endTime})`}
-                              className="p-2 rounded-control border border-status-cancelled/30 bg-status-cancelled/10 text-center"
-                            >
-                              <span className="block font-mono text-xs font-semibold text-status-cancelled tabular-nums">
-                                {label}
-                              </span>
-                              <span className="block text-[11px] font-medium text-status-cancelled truncate mt-0.5">
-                                Terisi
-                              </span>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <button
-                            key={hour}
-                            type="button"
-                            onClick={() => handleOpenBooking(room.id, calendarDate, hour)}
-                            title={`Tersedia pukul ${label} — klik untuk memesan`}
-                            className="p-2 rounded-control border border-status-done/30 bg-status-done/10 hover:bg-amber-500/20 hover:border-amber-500 text-center transition-colors cursor-pointer"
-                          >
-                            <span className="block font-mono text-xs font-semibold text-foreground tabular-nums">
-                              {label}
-                            </span>
-                            <span className="block text-[11px] font-medium text-status-done mt-0.5">
-                              Kosong
-                            </span>
+                        return overlapping ? (
+                          <div key={hour} title={`Terisi: ${overlapping.title} (${overlapping.startTime}–${overlapping.endTime})`} className="min-h-[68px] rounded-[14px] border border-status-cancelled/25 bg-status-cancelled/10 p-3">
+                            <span className="block font-mono text-xs font-bold tabular-nums text-status-cancelled">{label}</span><span className="mt-2 block truncate text-[11px] font-semibold text-status-cancelled">Terisi</span>
+                          </div>
+                        ) : (
+                          <button key={hour} type="button" onClick={() => handleOpenBooking(room.id, calendarDate, hour)} title={`Tersedia pukul ${label} — klik untuk memesan`} className="min-h-[68px] rounded-[14px] border border-accent/20 bg-accent/5 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 cursor-pointer">
+                            <span className="block font-mono text-xs font-bold tabular-nums text-foreground">{label}</span><span className="mt-2 block text-[11px] font-semibold text-accent">Tersedia <span aria-hidden="true">↗</span></span>
                           </button>
                         );
                       })}
@@ -792,7 +727,7 @@ export function WorkspaceDetailClient({
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-control text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                          <span className="px-2 py-0.5 rounded-control text-xs font-semibold bg-accent/15 text-accent border border-accent/30">
                             {b.roomName}
                           </span>
                           <span className="text-sm font-semibold text-foreground truncate">
@@ -825,45 +760,36 @@ export function WorkspaceDetailClient({
 
         {/* TAB 4: FASILITAS PERALATAN & KENYAMANAN */}
         {activeTab === "facilities" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {equipmentFacilities.length === 0 ? (
-              <div className="col-span-full p-6 rounded-panel bg-surface border border-line text-sm text-muted">
-                Tidak ada peralatan tambahan terpisah untuk workspace ini.
+          <section className="space-y-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[.14em] text-accent">Lengkapi sesi Anda</p>
+                <h3 className="mt-1 text-xl font-bold tracking-[-.03em] text-foreground">Peralatan siap pakai di lokasi</h3>
+                <p className="mt-1 text-sm text-muted">Tambahkan kebutuhan pendukung saat memilih ruangan.</p>
               </div>
+              <span className="w-fit rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted">{equipmentFacilities.length} fasilitas tambahan</span>
+            </div>
+            {equipmentFacilities.length === 0 ? (
+              <div className="rounded-[20px] border border-line bg-surface p-8 text-center text-sm text-muted">Tidak ada peralatan tambahan terpisah untuk workspace ini.</div>
             ) : (
-              equipmentFacilities.map((fac) => (
-                <div
-                  key={fac.id}
-                  className="p-5 rounded-panel bg-surface border border-line flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="font-bold text-sm text-foreground">{fac.name}</span>
-                      <span className="text-sm font-bold text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
-                        +Rp {Number(fac.price).toLocaleString("id-ID")}
-                      </span>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {equipmentFacilities.map((fac, index) => (
+                  <article key={fac.id} className="group flex min-h-[230px] flex-col justify-between rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-[0_12px_28px_rgba(13,13,13,0.08)]">
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/10 font-mono text-sm font-bold text-accent">{String(index + 1).padStart(2, "0")}</span>
+                        <span className="rounded-full border border-accent/25 bg-accent/5 px-3 py-1.5 font-mono text-xs font-bold tabular-nums text-accent">+Rp {Number(fac.price).toLocaleString("id-ID")}</span>
+                      </div>
+                      <p className="mt-6 text-[11px] font-bold uppercase tracking-[.13em] text-muted">{fac.category.replace(/_/g, " ")} · per sesi</p>
+                      <h4 className="mt-2 text-lg font-bold tracking-[-.025em] text-foreground">{fac.name}</h4>
+                      {fac.description && <p className="mt-2 text-sm leading-relaxed text-muted">{fac.description}</p>}
                     </div>
-                    <span className="text-xs text-muted uppercase tracking-wider mt-1 block">
-                      {fac.category} · per sesi
-                    </span>
-                    {fac.description && (
-                      <p className="text-xs text-muted mt-2 leading-relaxed">
-                        {fac.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleOrderWithFacility(fac.id)}
-                    className="w-full py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
-                  >
-                    + Tambahkan ke Pesanan
-                  </button>
-                </div>
-              ))
+                    <button type="button" onClick={() => handleOrderWithFacility(fac.id)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line bg-background px-4 text-xs font-bold text-foreground transition-colors hover:border-accent hover:bg-accent/10 cursor-pointer">Tambahkan ke pesanan <span className="ml-2" aria-hidden="true">+</span></button>
+                  </article>
+                ))}
+              </div>
             )}
-          </div>
+          </section>
         )}
       </main>
 

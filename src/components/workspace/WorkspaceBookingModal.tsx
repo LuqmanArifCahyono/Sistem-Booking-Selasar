@@ -126,6 +126,15 @@ export function WorkspaceBookingModal({
     initialFacilityQtys,
   ]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const currentRoom = rooms.find((r) => r.id === selectedRoomId) || rooms[0];
@@ -277,51 +286,57 @@ export function WorkspaceBookingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="relative w-full max-w-2xl rounded-panel bg-surface border border-line text-foreground shadow-xl max-h-[90dvh] flex flex-col overflow-hidden">
-        {/* Header Modal */}
-        <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-4 shrink-0">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-              Reservasi Ruangan
-            </span>
-            <h2 id="booking-modal-title" className="text-xl font-bold text-foreground mt-0.5">
-              {workspaceName}
-            </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Pilih ruangan, tentukan jadwal sewa, dan tambahkan fasilitas yang dibutuhkan.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup jendela pemesanan"
-            className="p-2 rounded-control border border-line bg-background hover:bg-surface-muted text-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
-          >
-            <svg
-              aria-hidden="true"
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
+      <div className="relative w-full max-w-3xl overflow-hidden rounded-[24px] sm:rounded-[28px] border border-line bg-surface text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.28)] max-h-[92dvh] flex flex-col">
+        {/* Header Modal — selaras dengan card Profil Mitra Workspace */}
+        <div className="relative shrink-0 overflow-hidden border-b border-line bg-surface px-5 py-5 sm:px-7">
+          <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border-[22px] border-accent/10" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.14em] text-accent">
+                <span className="h-2 w-2 rounded-full bg-accent" />
+                Reservasi Ruangan
+              </div>
+              <h2 id="booking-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-snug break-words">
+                Rancang sesi di {workspaceName}
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Pilih ruangan, tentukan waktu, lalu lengkapi kebutuhan sesi Anda.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup jendela pemesanan"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-background text-muted transition-colors hover:bg-surface-muted hover:text-foreground cursor-pointer"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+              <svg
+                aria-hidden="true"
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Konten Scrollable Tanpa Scrollbar Terlihat */}
-        <div className="p-6 overflow-y-auto no-scrollbar flex-1">
+        <div className="space-y-6 overflow-y-auto p-5 sm:p-7 no-scrollbar flex-1">
           {successInvoice ? (
             /* INVOICE KONFIRMASI */
             <div className="space-y-6 text-center py-2">
-              <div className="w-14 h-14 rounded-xl bg-status-done/15 border border-status-done/30 text-status-done flex items-center justify-center mx-auto">
+              <div className="w-14 h-14 rounded-2xl bg-status-done/15 border border-status-done/30 text-status-done flex items-center justify-center mx-auto">
                 <svg
                   aria-hidden="true"
                   className="w-7 h-7"
@@ -335,57 +350,57 @@ export function WorkspaceBookingModal({
               </div>
 
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-status-done bg-status-done/10 px-3 py-1 rounded-control border border-status-done/25">
+                <span className="text-xs font-semibold uppercase tracking-wider text-status-done bg-status-done/10 px-3 py-1 rounded-full border border-status-done/25">
                   Pembayaran Terkonfirmasi
                 </span>
                 <h3 className="text-2xl font-bold text-foreground mt-3">
                   Reservasi Berhasil Disimpan
                 </h3>
-                <p className="text-xs text-muted mt-1">
+                <p className="text-sm text-muted mt-1">
                   Jadwal Anda telah tercatat di sistem {workspaceName}.
                 </p>
               </div>
 
-              <div className="p-5 rounded-panel bg-background border border-line text-left space-y-4 text-xs">
+              <div className="p-5 rounded-[20px] bg-background border border-line text-left space-y-4 text-xs">
                 <div className="flex items-center justify-between pb-3 border-b border-line">
                   <div>
                     <span className="text-xs text-muted block">No. Invoice</span>
-                    <span className="font-mono font-bold text-amber-700 dark:text-amber-400 text-sm">
+                    <span className="font-mono font-bold text-accent text-sm">
                       {successInvoice.invoiceNumber || "INV-CAMPUS-2026"}
                     </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-control bg-status-done/10 text-status-done font-semibold border border-status-done/25">
+                  <span className="px-3 py-1 rounded-full bg-status-done/10 text-status-done font-semibold border border-status-done/25">
                     LUNAS
                   </span>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3">
+                <dl className="grid grid-cols-2 gap-3.5 text-sm">
                   <div>
-                    <dt className="text-muted">Workspace</dt>
+                    <dt className="text-xs text-muted">Workspace</dt>
                     <dd className="font-semibold text-foreground mt-0.5">{workspaceName}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted">Ruangan</dt>
+                    <dt className="text-xs text-muted">Ruangan</dt>
                     <dd className="font-semibold text-foreground mt-0.5">{currentRoom?.name}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted">Tanggal &amp; Jam</dt>
-                    <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums">
+                    <dt className="text-xs text-muted">Tanggal &amp; Jam</dt>
+                    <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums text-xs sm:text-sm">
                       {date} · {startTime}–{endTime}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted">Atas Nama</dt>
+                    <dt className="text-xs text-muted">Atas Nama</dt>
                     <dd className="font-semibold text-foreground mt-0.5">{pjName.trim()}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted">No. WhatsApp</dt>
-                    <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums">
+                    <dt className="text-xs text-muted">No. WhatsApp</dt>
+                    <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums text-xs sm:text-sm">
                       {pjContact.trim()}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted">Metode Bayar</dt>
+                    <dt className="text-xs text-muted">Metode Bayar</dt>
                     <dd className="font-semibold text-foreground mt-0.5">
                       {paymentMethod === "QRIS_SIMULASI" ? "QRIS Instan" : "Virtual Account"}
                     </dd>
@@ -409,7 +424,7 @@ export function WorkspaceBookingModal({
                   ))}
                   <div className="flex justify-between text-foreground font-bold pt-2 border-t border-line text-sm">
                     <span>Total Terbayar</span>
-                    <span className="font-mono text-amber-700 dark:text-amber-400">
+                    <span className="font-mono text-accent">
                       Rp {totalPrice.toLocaleString("id-ID")}
                     </span>
                   </div>
@@ -419,14 +434,14 @@ export function WorkspaceBookingModal({
               <div className="flex flex-wrap gap-3 justify-center pt-1">
                 <Link
                   href="/profile"
-                  className="px-5 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors"
+                  className="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-sm transition-colors"
                 >
                   Lihat di Profil &amp; Total Sewa
                 </Link>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-control border border-line bg-background hover:bg-surface-muted text-foreground font-semibold text-xs transition-colors cursor-pointer"
+                  className="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-full border border-line bg-background hover:bg-surface-muted text-foreground font-semibold text-sm transition-colors cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -434,28 +449,37 @@ export function WorkspaceBookingModal({
             </div>
           ) : (
             /* FORMULIR PEMESANAN */
-            <form onSubmit={handleBookingSubmit} className="space-y-5">
+            <form onSubmit={handleBookingSubmit} className="space-y-6">
               {!currentUser && (
-                <div className="p-3.5 rounded-control bg-amber-500/10 border border-amber-500/30 text-xs flex items-center justify-between gap-3">
+                <div className="p-4 rounded-[20px] bg-accent/10 border border-accent/25 text-xs sm:text-sm flex items-center justify-between gap-3">
                   <span className="text-foreground font-medium">
                     Masuk terlebih dahulu untuk menyelesaikan pemesanan ruangan.
                   </span>
                   <button
                     type="button"
                     onClick={() => openAuthModal("login")}
-                    className="px-3 py-1.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shrink-0 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-xs shrink-0 transition-colors cursor-pointer"
                   >
                     Masuk
                   </button>
                 </div>
               )}
 
-              {/* Pilihan Ruangan (Daftar Terstruktur Tanpa Sel Kosong) */}
-              <div>
-                <label className="block text-xs font-semibold text-foreground mb-2">
-                  Pilih Ruangan
-                </label>
-                <div className="divide-y divide-line rounded-panel border border-line bg-background overflow-hidden">
+              {/* Step 01: Pilihan Ruangan */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-bold text-accent">
+                      01
+                    </span>
+                    <label className="text-sm font-bold text-foreground">
+                      Pilih Ruangan
+                    </label>
+                  </div>
+                  <span className="text-xs text-muted">{rooms.length} pilihan tersedia</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {rooms.map((r) => {
                     const isSelected = r.id === selectedRoomId;
                     const typeLabel = ROOM_TYPE_LABEL[r.type] ?? r.type.replace(/_/g, " ");
@@ -464,152 +488,187 @@ export function WorkspaceBookingModal({
                         type="button"
                         key={r.id}
                         onClick={() => setSelectedRoomId(r.id)}
-                        className={`w-full px-4 py-3 text-left flex items-center justify-between gap-4 transition-colors cursor-pointer ${
+                        className={`flex flex-col justify-between gap-3 w-full rounded-[20px] border p-4 text-left transition-all cursor-pointer ${
                           isSelected
-                            ? "bg-amber-500/12"
-                            : "hover:bg-surface-muted/60"
+                            ? "border-accent bg-accent/10 shadow-[0_6px_20px_rgba(37,99,235,0.12)]"
+                            : "border-line bg-background hover:border-accent/45 hover:bg-accent/5"
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                              isSelected
-                                ? "border-amber-500 bg-amber-500"
-                                : "border-line bg-surface"
-                            }`}
-                          >
-                            {isSelected && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-950" />
-                            )}
-                          </span>
-                          <div className="min-w-0">
-                            <span className="font-semibold text-sm text-foreground block truncate">
-                              {r.name}
+                        <div className="flex items-start justify-between gap-3 w-full">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <span
+                              className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                isSelected
+                                  ? "border-accent bg-accent"
+                                  : "border-line bg-surface"
+                              }`}
+                            >
+                              {isSelected && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              )}
                             </span>
-                            <span className="text-xs text-muted block">
-                              {typeLabel} · Kapasitas {r.capacity} orang
-                            </span>
+                            <div className="min-w-0">
+                              <span className="font-bold text-sm text-foreground block truncate">
+                                {r.name}
+                              </span>
+                              <span className="text-xs text-muted block mt-0.5">
+                                {typeLabel} · Kapasitas {r.capacity} orang
+                              </span>
+                            </div>
                           </div>
                         </div>
 
-                        <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 shrink-0">
-                          Rp {Number(r.pricePerHour).toLocaleString("id-ID")}/jam
-                        </span>
+                        <div className="flex items-center justify-between pt-2.5 border-t border-line/70 w-full">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                            Tarif per jam
+                          </span>
+                          <span
+                            className={`text-xs sm:text-sm font-bold font-mono tabular-nums shrink-0 ${
+                              isSelected ? "text-accent" : "text-foreground"
+                            }`}
+                          >
+                            Rp {Number(r.pricePerHour).toLocaleString("id-ID")}/jam
+                          </span>
+                        </div>
                       </button>
                     );
                   })}
                 </div>
-              </div>
+              </section>
 
-              {/* Tanggal & Jam */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label htmlFor="booking-date" className="block text-xs font-semibold text-foreground mb-1.5">
-                    Tanggal Sewa
-                  </label>
-                  <input
-                    id="booking-date"
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-control border border-line bg-background px-3 py-2.5 text-sm font-mono text-foreground [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:border-amber-500"
-                    required
-                  />
+              {/* Step 02: Jadwal & Detail Sesi */}
+              <section className="space-y-4 rounded-[20px] border border-line bg-background/60 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-bold text-accent">
+                      02
+                    </span>
+                    <span className="text-sm font-bold text-foreground">
+                      Jadwal &amp; Informasi Pemesan
+                    </span>
+                  </div>
+                  {!timeRangeInvalid && (
+                    <span className="rounded-full border border-accent/25 bg-accent/10 px-3 py-1 font-mono text-xs font-bold text-accent tabular-nums">
+                      Durasi {formatHoursLabel(durationHours)} jam
+                    </span>
+                  )}
                 </div>
 
-                <div>
-                  <label htmlFor="booking-start" className="block text-xs font-semibold text-foreground mb-1.5">
-                    Jam Mulai
-                  </label>
-                  <input
-                    id="booking-start"
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full rounded-control border border-line bg-background px-3 py-2.5 text-sm font-mono text-foreground [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:border-amber-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="booking-end" className="block text-xs font-semibold text-foreground mb-1.5">
-                    Jam Selesai
-                  </label>
-                  <input
-                    id="booking-end"
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full rounded-control border border-line bg-background px-3 py-2.5 text-sm font-mono text-foreground [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:border-amber-500"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Judul, Atas Nama & Kontak */}
-              <div className="space-y-3">
-                <div>
-                  <label htmlFor="booking-title" className="block text-xs font-semibold text-foreground mb-1.5">
-                    Nama Kegiatan / Keperluan Sewa
-                  </label>
-                  <input
-                    id="booking-title"
-                    type="text"
-                    placeholder="Contoh: Diskusi Proyek Akhir"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full rounded-control border border-line bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
-                    required
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Tanggal & Jam */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label htmlFor="booking-pj-name" className="block text-xs font-semibold text-foreground mb-1.5">
-                      Atas Nama Pemesan
+                    <label htmlFor="booking-date" className="block text-xs font-semibold text-foreground mb-1.5">
+                      Tanggal Sewa
                     </label>
                     <input
-                      id="booking-pj-name"
+                      id="booking-date"
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm font-mono text-foreground [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="booking-start" className="block text-xs font-semibold text-foreground mb-1.5">
+                      Jam Mulai
+                    </label>
+                    <input
+                      id="booking-start"
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm font-mono text-foreground [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="booking-end" className="block text-xs font-semibold text-foreground mb-1.5">
+                      Jam Selesai
+                    </label>
+                    <input
+                      id="booking-end"
+                      type="time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm font-mono text-foreground [color-scheme:light] dark:[color-scheme:dark] focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Judul, Atas Nama & Kontak */}
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="booking-title" className="block text-xs font-semibold text-foreground mb-1.5">
+                      Nama Kegiatan / Keperluan Sewa
+                    </label>
+                    <input
+                      id="booking-title"
                       type="text"
-                      placeholder="Nama lengkap pemesan / tim"
-                      value={pjName}
-                      onChange={(e) => setPjName(e.target.value)}
-                      className="w-full rounded-control border border-line bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+                      placeholder="Contoh: Diskusi Proyek Akhir"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
                       required
                     />
                   </div>
 
-                  <div>
-                    <label htmlFor="booking-phone" className="block text-xs font-semibold text-foreground mb-1.5">
-                      No. WhatsApp Penanggung Jawab
-                    </label>
-                    <input
-                      id="booking-phone"
-                      type="tel"
-                      placeholder="0812xxxxxxxx"
-                      value={pjContact}
-                      onChange={(e) => setPjContact(e.target.value)}
-                      className="w-full rounded-control border border-line bg-background px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
-                      required
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="booking-pj-name" className="block text-xs font-semibold text-foreground mb-1.5">
+                        Atas Nama Pemesan
+                      </label>
+                      <input
+                        id="booking-pj-name"
+                        type="text"
+                        placeholder="Nama lengkap pemesan / tim"
+                        value={pjName}
+                        onChange={(e) => setPjName(e.target.value)}
+                        className="w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="booking-phone" className="block text-xs font-semibold text-foreground mb-1.5">
+                        No. WhatsApp Penanggung Jawab
+                      </label>
+                      <input
+                        id="booking-phone"
+                        type="tel"
+                        placeholder="0812xxxxxxxx"
+                        value={pjContact}
+                        onChange={(e) => setPjContact(e.target.value)}
+                        className="w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm font-mono text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors"
+                        required
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              </section>
 
-              {/* Paket Menu Rekomendasi (Rombongan) */}
+              {/* Step 03: Paket Menu Rekomendasi (Rombongan) */}
               {menuPackages.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <label className="text-xs font-semibold text-foreground">
-                      Paket Menu Rekomendasi (Sesuai Jumlah Orang)
-                    </label>
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-bold text-accent">
+                        03
+                      </span>
+                      <label className="text-sm font-bold text-foreground">
+                        Paket Menu Rekomendasi
+                      </label>
+                    </div>
                     {currentRoom && (
-                      <span className="text-[11px] text-muted">
+                      <span className="rounded-full border border-line px-2.5 py-1 text-xs font-medium text-muted">
                         Kapasitas {currentRoom.name}: {currentRoom.capacity} org
                       </span>
                     )}
                   </div>
-                  <div className="divide-y divide-line rounded-panel border border-line bg-background overflow-hidden">
+                  <div className="divide-y divide-line rounded-[20px] border border-line bg-background overflow-hidden">
                     {menuPackages.map((pkg) => {
                       const qty = facilityQtys[pkg.id] ?? 0;
                       const isBestFit =
@@ -618,8 +677,8 @@ export function WorkspaceBookingModal({
                       return (
                         <div
                           key={pkg.id}
-                          className={`px-4 py-3 flex items-center justify-between gap-4 transition-colors ${
-                            qty > 0 ? "bg-amber-500/10" : "hover:bg-surface-muted/40"
+                          className={`px-4 py-3.5 flex items-center justify-between gap-4 transition-colors ${
+                            qty > 0 ? "bg-accent/8" : "hover:bg-surface-muted/40"
                           }`}
                         >
                           <div className="min-w-0 flex-1">
@@ -628,33 +687,33 @@ export function WorkspaceBookingModal({
                                 {pkg.name}
                               </span>
                               {pkg.servings && (
-                                <span className="px-2 py-0.5 rounded-control text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 tabular-nums">
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent/10 text-accent border border-accent/25 tabular-nums">
                                   {pkg.servings} Org
                                 </span>
                               )}
                               {isBestFit && (
-                                <span className="px-2 py-0.5 rounded-control text-[11px] font-semibold bg-status-done/10 text-status-done border border-status-done/25">
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-done/10 text-status-done border border-status-done/25">
                                   Pas untuk ruangan ini
                                 </span>
                               )}
                             </div>
                             {pkg.description && (
-                              <p className="text-xs text-muted mt-0.5 line-clamp-2">
+                              <p className="text-xs text-muted mt-1 line-clamp-2">
                                 {pkg.description}
                               </p>
                             )}
-                            <span className="text-xs font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 mt-1 block">
+                            <span className="text-xs font-bold font-mono tabular-nums text-accent mt-1.5 block">
                               Rp {Number(pkg.price).toLocaleString("id-ID")} / paket
                             </span>
                           </div>
 
-                          <div className="inline-flex items-center rounded-control border border-line bg-surface shrink-0">
+                          <div className="inline-flex items-center rounded-full border border-line bg-surface p-0.5 shrink-0">
                             <button
                               type="button"
                               aria-label={`Kurangi ${pkg.name}`}
                               onClick={() => updateItemQty(pkg.id, -1)}
                               disabled={qty === 0}
-                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
                             >
                               -
                             </button>
@@ -665,7 +724,7 @@ export function WorkspaceBookingModal({
                               type="button"
                               aria-label={`Tambah ${pkg.name}`}
                               onClick={() => updateItemQty(pkg.id, 1)}
-                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted cursor-pointer"
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-accent hover:bg-accent/10 cursor-pointer"
                             >
                               +
                             </button>
@@ -674,46 +733,46 @@ export function WorkspaceBookingModal({
                       );
                     })}
                   </div>
-                </div>
+                </section>
               )}
 
               {/* Daftar Menu Kafe & Tambahan (Satuan) */}
               {menuItems.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-2">
-                    Pesan Menu Makanan &amp; Minuman Mitra (Opsional)
+                <section className="space-y-2.5">
+                  <label className="block text-sm font-bold text-foreground">
+                    Pesan Menu Makanan &amp; Minuman Mitra <span className="text-xs font-normal text-muted">(Opsional)</span>
                   </label>
-                  <div className="divide-y divide-line rounded-panel border border-line bg-background overflow-hidden">
+                  <div className="divide-y divide-line rounded-[20px] border border-line bg-background overflow-hidden">
                     {menuItems.map((item) => {
                       const qty = facilityQtys[item.id] ?? 0;
                       return (
                         <div
                           key={item.id}
-                          className={`px-4 py-2.5 flex items-center justify-between gap-4 transition-colors ${
-                            qty > 0 ? "bg-amber-500/10" : "hover:bg-surface-muted/40"
+                          className={`px-4 py-3 flex items-center justify-between gap-4 transition-colors ${
+                            qty > 0 ? "bg-accent/8" : "hover:bg-surface-muted/40"
                           }`}
                         >
                           <div className="min-w-0 flex-1">
-                            <span className="text-sm font-medium text-foreground block">
+                            <span className="text-sm font-semibold text-foreground block">
                               {item.name}
                             </span>
                             {item.description && (
-                              <span className="text-xs text-muted block truncate">
+                              <span className="text-xs text-muted block truncate mt-0.5">
                                 {item.description}
                               </span>
                             )}
-                            <span className="text-xs font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
+                            <span className="text-xs font-bold font-mono tabular-nums text-accent mt-1 block">
                               +Rp {Number(item.price).toLocaleString("id-ID")} / porsi
                             </span>
                           </div>
 
-                          <div className="inline-flex items-center rounded-control border border-line bg-surface shrink-0">
+                          <div className="inline-flex items-center rounded-full border border-line bg-surface p-0.5 shrink-0">
                             <button
                               type="button"
                               aria-label={`Kurangi ${item.name}`}
                               onClick={() => updateItemQty(item.id, -1)}
                               disabled={qty === 0}
-                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
                             >
                               -
                             </button>
@@ -724,7 +783,7 @@ export function WorkspaceBookingModal({
                               type="button"
                               aria-label={`Tambah ${item.name}`}
                               onClick={() => updateItemQty(item.id, 1)}
-                              className="w-8 h-8 flex items-center justify-center text-sm font-bold text-foreground hover:bg-surface-muted cursor-pointer"
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-accent hover:bg-accent/10 cursor-pointer"
                             >
                               +
                             </button>
@@ -733,23 +792,23 @@ export function WorkspaceBookingModal({
                       );
                     })}
                   </div>
-                </div>
+                </section>
               )}
 
               {/* Fasilitas Peralatan & Kenyamanan (Opsional) */}
               {equipmentFacilities.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-2">
-                    Fasilitas Peralatan &amp; Dukungan (Opsional)
+                <section className="space-y-2.5">
+                  <label className="block text-sm font-bold text-foreground">
+                    Fasilitas Peralatan &amp; Dukungan <span className="text-xs font-normal text-muted">(Opsional)</span>
                   </label>
-                  <div className="divide-y divide-line rounded-panel border border-line bg-background overflow-hidden">
+                  <div className="divide-y divide-line rounded-[20px] border border-line bg-background overflow-hidden">
                     {equipmentFacilities.map((fac) => {
                       const isChecked = (facilityQtys[fac.id] ?? 0) > 0;
                       return (
                         <label
                           key={fac.id}
-                          className={`px-4 py-2.5 flex items-center justify-between gap-4 cursor-pointer transition-colors ${
-                            isChecked ? "bg-amber-500/10" : "hover:bg-surface-muted/60"
+                          className={`px-4 py-3 flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                            isChecked ? "bg-accent/8" : "hover:bg-surface-muted/60"
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -757,38 +816,49 @@ export function WorkspaceBookingModal({
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => toggleEquipment(fac.id)}
-                              className="w-4 h-4 rounded border-line accent-amber-500 shrink-0"
+                              className="w-4 h-4 rounded border-line accent-accent shrink-0"
                             />
                             <span className="text-sm font-medium text-foreground truncate">
                               {fac.name}
                             </span>
                           </div>
-                          <span className="text-xs font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 shrink-0">
+                          <span className="text-xs font-bold font-mono tabular-nums text-accent shrink-0">
                             +Rp {Number(fac.price).toLocaleString("id-ID")}
                           </span>
                         </label>
                       );
                     })}
                   </div>
-                </div>
+                </section>
               )}
 
-              {/* Metode Pembayaran */}
-              <div>
-                <label className="block text-xs font-semibold text-foreground mb-2">
-                  Metode Pembayaran
-                </label>
+              {/* Step 04: Metode Pembayaran */}
+              <section className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-bold text-accent">
+                    04
+                  </span>
+                  <label className="text-sm font-bold text-foreground">
+                    Metode Pembayaran
+                  </label>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("QRIS_SIMULASI")}
-                    className={`p-3.5 rounded-panel border text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                    className={`p-3.5 rounded-[18px] border text-left flex items-center gap-3 transition-all cursor-pointer ${
                       paymentMethod === "QRIS_SIMULASI"
-                        ? "border-amber-500 bg-amber-500/12"
-                        : "border-line bg-background hover:bg-surface-muted/60"
+                        ? "border-accent bg-accent/10 shadow-[0_4px_16px_rgba(37,99,235,0.1)]"
+                        : "border-line bg-background hover:border-accent/40 hover:bg-accent/5"
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-control bg-surface border border-line flex items-center justify-center shrink-0 text-foreground">
+                    <div
+                      className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        paymentMethod === "QRIS_SIMULASI"
+                          ? "border-accent bg-accent text-white"
+                          : "border-line bg-surface text-foreground"
+                      }`}
+                    >
                       <svg
                         aria-hidden="true"
                         className="w-5 h-5"
@@ -810,7 +880,7 @@ export function WorkspaceBookingModal({
                       </svg>
                     </div>
                     <div>
-                      <span className="text-sm font-semibold block text-foreground">
+                      <span className="text-sm font-bold block text-foreground">
                         QRIS Instan
                       </span>
                       <span className="text-xs text-muted">Verifikasi otomatis</span>
@@ -820,13 +890,19 @@ export function WorkspaceBookingModal({
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("VA_SIMULASI")}
-                    className={`p-3.5 rounded-panel border text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                    className={`p-3.5 rounded-[18px] border text-left flex items-center gap-3 transition-all cursor-pointer ${
                       paymentMethod === "VA_SIMULASI"
-                        ? "border-amber-500 bg-amber-500/12"
-                        : "border-line bg-background hover:bg-surface-muted/60"
+                        ? "border-accent bg-accent/10 shadow-[0_4px_16px_rgba(37,99,235,0.1)]"
+                        : "border-line bg-background hover:border-accent/40 hover:bg-accent/5"
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-control bg-surface border border-line flex items-center justify-center shrink-0 text-foreground">
+                    <div
+                      className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        paymentMethod === "VA_SIMULASI"
+                          ? "border-accent bg-accent text-white"
+                          : "border-line bg-surface text-foreground"
+                      }`}
+                    >
                       <svg
                         aria-hidden="true"
                         className="w-5 h-5"
@@ -843,17 +919,17 @@ export function WorkspaceBookingModal({
                       </svg>
                     </div>
                     <div>
-                      <span className="text-sm font-semibold block text-foreground">
+                      <span className="text-sm font-bold block text-foreground">
                         Virtual Account
                       </span>
                       <span className="text-xs text-muted">BCA, Mandiri, BNI</span>
                     </div>
                   </button>
                 </div>
-              </div>
+              </section>
 
               {/* Ringkasan Tagihan */}
-              <div className="p-4 rounded-panel bg-background border border-line space-y-2 text-xs tabular-nums">
+              <div className="p-4 sm:p-5 rounded-[20px] bg-accent/5 border border-accent/25 space-y-2 text-xs sm:text-sm tabular-nums">
                 <div className="flex justify-between gap-4 text-muted">
                   <span>
                     Sewa {currentRoom?.name} ({formatHoursLabel(durationHours)} jam @ Rp{" "}
@@ -873,9 +949,9 @@ export function WorkspaceBookingModal({
                     </span>
                   </div>
                 ))}
-                <div className="flex justify-between gap-4 font-bold text-foreground pt-2 border-t border-line text-sm">
+                <div className="flex justify-between gap-4 font-bold text-foreground pt-2.5 border-t border-accent/20 text-sm sm:text-base">
                   <span>Total Tagihan</span>
-                  <span className="font-mono text-amber-700 dark:text-amber-400">
+                  <span className="font-mono text-accent">
                     Rp {totalPrice.toLocaleString("id-ID")}
                   </span>
                 </div>
@@ -884,14 +960,14 @@ export function WorkspaceBookingModal({
               {error && (
                 <div
                   role="alert"
-                  className="p-3 rounded-control bg-status-cancelled/10 border border-status-cancelled/30 text-status-cancelled text-xs font-medium"
+                  className="p-3.5 rounded-[16px] bg-status-cancelled/10 border border-status-cancelled/30 text-status-cancelled text-xs sm:text-sm font-medium"
                 >
                   {error}
                 </div>
               )}
 
               {timeRangeInvalid && (
-                <p className="text-xs font-semibold text-status-cancelled">
+                <p className="text-xs sm:text-sm font-semibold text-status-cancelled">
                   Jam selesai harus setelah jam mulai.
                 </p>
               )}
@@ -899,7 +975,7 @@ export function WorkspaceBookingModal({
               <button
                 type="submit"
                 disabled={isSubmitting || !currentUser || timeRangeInvalid}
-                className="w-full min-h-12 py-3 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
+                className="w-full min-h-12 py-3.5 px-6 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-bold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
               >
                 {isSubmitting
                   ? "Memproses Pemesanan..."
