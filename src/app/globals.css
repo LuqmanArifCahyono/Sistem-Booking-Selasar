@@ -283,33 +283,125 @@ body {
   animation: wrappedSlidePrevious 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Transisi halus saat beralih tema terang/gelap */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 500ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+/* ===== Animasi transisi tema: Radial Wave Reveal dari sudut kanan atas =====
+   Dua layer aplikasi hidup secara bersamaan (warna lama = layer utama, warna baru
+   = layer salinan yang diklip). clip-path meluas dari sudut kanan atas sehingga
+   tema baru muncul SEIRINGAN pergerakan gelombang. */
+
+/* Layer salinan: menimpa seluruh viewport, diklip sehingga hanya area dalam
+   lingkaran yang terlihat. Hidden default agar tidak mengganggu.
+   clip-path di container (position:fixed) agar selalu relatif VIEWPORT,
+   bukan dokumen — titik pusat tetap di sudut kanan atas layar yang
+   sedang terlihat, apapun posisi scroll. */
+.theme-reveal-container {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  visibility: hidden;
+  overflow: hidden;
+  clip-path: circle(0% at 100% 0%);
+  /* isolate layer reveal dari layout/scroll dokumen utama.
+     contain:layout paint → konten di dalam layer (salinan app, tinggi ~5940px)
+     tidak boleh memengaruhi scroll anchor dokumen, sehingga wave tidak
+     menyebabkan viewport melompat ke atas saat tema berpindah. */
+  contain: layout paint;
 }
 
-html.theme-transitioning,
-html.theme-transitioning * {
-  transition-property: background-color, color, box-shadow, fill, stroke, opacity !important;
-  transition-duration: 480ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+.theme-reveal-layer {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  color: var(--foreground);
+  /* Lapisan visual murni: tidak ikut reflow/scroll dokumen. */
+  contain: layout paint;
+  overflow-anchor: none;
 }
 
-/* Animasi berkedip lembut tanpa efek patah saat beralih tema */
-@keyframes themeColorBlink {
-  0% {
-    opacity: 1;
+/* Paksa layer reveal ke tema LIGHT secara eksplisit (untuk transisi Dark→Light).
+   Mengoverride CSS variables ke nilai light di dalam layer ini saja, sehingga
+   layer reveal tampil light sementara layer utama masih dark. */
+.theme-reveal-layer.theme-force-light {
+  --background: #FFFFFF;
+  --foreground: #0C3B2E;
+  --surface: #FFFFFF;
+  --surface-muted: #F2F6F3;
+  --muted: #526B62;
+  --line: rgba(12, 59, 46, 0.08);
+  --accent: #0C3B2E;
+  --accent-hover: #145342;
+  --accent-soft: rgba(109, 151, 115, 0.14);
+  --accent-foreground: #FFFFFF;
+  --status-scheduled: #0C3B2E;
+  --status-done: #6D9773;
+  --status-expired: #FFBA00;
+  --status-cancelled: #8A8A8A;
+}
+
+/* Paksa layer reveal ke tema DARK secara eksplisit (untuk transisi Light→Dark).
+   Mengoverride CSS variables ke nilai dark di dalam layer ini saja, sehingga
+   layer reveal tampil dark sementara layer utama masih light. */
+.theme-reveal-layer.dark {
+  --background: #071A14;
+  --foreground: #F8FAF9;
+  --surface: #0C3B2E;
+  --surface-muted: #144B3B;
+  --muted: #A7C2B4;
+  --line: rgba(255, 255, 255, 0.12);
+  --accent: #FFBA00;
+  --accent-hover: #FFD04D;
+  --accent-soft: rgba(255, 186, 0, 0.16);
+  --accent-foreground: #172033;
+  --status-scheduled: #FFBA00;
+  --status-done: #6D9773;
+  --status-expired: #FFBA00;
+  --status-cancelled: #9CB5AA;
+}
+
+/* Saat transisi berjalan: tampilkan layer, kembangkan clip-path dari pojok
+   kanan atas (100% 0%) hingga menutup layar penuh. clip-path di container
+   (fixed) → selalu relatif viewport.
+   scroll-behavior: auto → matikan smooth scroll selama transisi, agar reflow
+   kecil akibat pergantian tema tidak ter-animasi menjadi lompatan viewport.
+   overflow-anchor: none → dokumen tidak re-anchor posisi scroll saat konten
+   utama reflow karena perubahan tema. */
+html.theme-ripple-trigger {
+  scroll-behavior: auto;
+}
+
+html.theme-ripple-trigger .theme-reveal-container {
+  visibility: visible;
+  animation: themeRadialReveal 900ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Cegah re-anchor scroll saat konten utama reflow karena theme (light↔dark).
+   Diterapkan selama trigger + fadeout agar posisi viewport tidak melompat. */
+html.theme-ripple-trigger,
+html.theme-reveal-fadeout {
+  overflow-anchor: none;
+}
+
+@keyframes themeRadialReveal {
+  from {
+    clip-path: circle(0% at 100% 0%);
   }
-  45% {
-    opacity: 0.88;
-  }
-  100% {
-    opacity: 1;
+  to {
+    clip-path: circle(150% at 100% 0%);
   }
 }
 
+/* Cleanup: saat trigger dihapus, fade-out layer reveal secara halus (tanpa
+   reset clip-path yang menyebabkan repaint mendadak pada button). */
+html.theme-reveal-fadeout .theme-reveal-container {
+  visibility: visible;
+}
+
+html.theme-reveal-fadeout .theme-reveal-layer {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+/* Tombol toggle: feedback halus */
 @keyframes themeButtonBlink {
   0% {
     transform: scale(1);
@@ -329,12 +421,16 @@ html.theme-transitioning * {
   }
 }
 
-html.theme-blinking body {
-  animation: themeColorBlink 480ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 .animate-theme-blink {
   animation: themeButtonBlink 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Saat prefers-reduced-motion: langsung tampil tanpa wave */
+@media (prefers-reduced-motion: reduce) {
+  html.theme-ripple-trigger .theme-reveal-container {
+    animation: none;
+    clip-path: circle(150% at 100% 0%);
+  }
 }
 
 @keyframes calendar-day-select {

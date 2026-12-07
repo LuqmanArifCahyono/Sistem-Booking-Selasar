@@ -42,6 +42,91 @@ function formatCurrency(amount: number) {
   return `Rp ${amount.toLocaleString("id-ID")}`;
 }
 
+/**
+ * Split array menjadi baris-baris sesuai aturan auto-layout:
+ * - Baris pertama: `firstRowSize` item (default 2)
+ * - Baris kedua dan seterusnya: dimaksimalkan `maxPerRowAfterFirst` item per baris
+ * - Sisa 1 item di baris terakhir: item ditengah dengan lebar lebih besar dari item biasa
+ * - Sisa 2 item di baris terakhir: grid 2 kolom
+ * Return array dari baris, masing-masing berisi { items, rowClass, itemClass }
+ */
+function chunkAutoLayout<T>(
+  items: T[],
+  opts: { firstRowSize?: number; maxPerRowAfterFirst?: number } = {},
+): Array<{ items: T[]; rowClass: string; itemClass: string }> {
+  const { firstRowSize = 2, maxPerRowAfterFirst = 3 } = opts;
+  const result: Array<{ items: T[]; rowClass: string; itemClass: string }> = [];
+  if (items.length === 0) return result;
+
+  const actualFirstRowSize = items.length < firstRowSize ? items.length : firstRowSize;
+  const firstRow = items.slice(0, actualFirstRowSize);
+
+  // Jika seluruh list muat di baris pertama saja
+  if (actualFirstRowSize === items.length) {
+    if (firstRow.length === 1) {
+      result.push({
+        items: firstRow,
+        rowClass: "flex justify-center",
+        itemClass: "w-full md:w-2/3 lg:w-3/5",
+      });
+    } else {
+      result.push({
+        items: firstRow,
+        rowClass: `grid grid-cols-${firstRow.length} md:grid-cols-${firstRow.length} lg:grid-cols-${firstRow.length}`,
+        itemClass: "",
+      });
+    }
+    return result;
+  }
+
+  // Grid untuk baris pertama sesuai jumlah item di baris tersebut
+  const firstRowClass =
+    firstRow.length === 1
+      ? "flex justify-center"
+      : firstRow.length === 2
+        ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2"
+        : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
+  const firstItemClass = firstRow.length === 1 ? "w-full md:w-2/3 lg:w-3/5" : "";
+  result.push({ items: firstRow, rowClass: firstRowClass, itemClass: firstItemClass });
+
+  const remaining = items.slice(actualFirstRowSize);
+  const totalRemaining = remaining.length;
+  let offset = 0;
+
+  while (offset < totalRemaining) {
+    const isLastRow = offset + maxPerRowAfterFirst >= totalRemaining;
+    const chunkSize = isLastRow ? totalRemaining - offset : maxPerRowAfterFirst;
+    const row = remaining.slice(offset, offset + chunkSize);
+
+    if (isLastRow && row.length === 1) {
+      // 1 item: ditengah, lebar lebih besar dari item biasa
+      result.push({
+        items: row,
+        rowClass: "flex justify-center",
+        itemClass: "w-full md:w-2/3 lg:w-3/5",
+      });
+    } else if (isLastRow && row.length === 2) {
+      // 2 item: grid 2 kolom
+      result.push({
+        items: row,
+        rowClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2",
+        itemClass: "",
+      });
+    } else {
+      // Baris penuh 3 item
+      result.push({
+        items: row,
+        rowClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3",
+        itemClass: "",
+      });
+    }
+
+    offset += chunkSize;
+  }
+
+  return result;
+}
+
 function CategoryIcon({ name, active }: { name: string; active: boolean }) {
   const iconClass = `w-4 h-4 stroke-[1.75] shrink-0 ${
     active ? "text-foreground" : "text-foreground/55 group-hover:text-foreground"
@@ -170,6 +255,11 @@ export function HomeCatalogClient({
           {rankIndex === 0 && ws.sessions > 0 && isUnfiltered && (
             <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00] text-[#0C3B2E] text-xs font-bold tracking-tight shadow-sm">
               #1 Terpopuler
+            </div>
+          )}
+          {rankIndex === 1 && isUnfiltered && (
+            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00]/90 text-[#0C3B2E] text-xs font-bold tracking-tight shadow-sm">
+              #2 Terpopuler
             </div>
           )}
 
@@ -370,10 +460,23 @@ export function HomeCatalogClient({
           )}
 
           {remaining.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {remaining.map((ws, idx) =>
-                renderWorkspaceCard(ws, false, isUnfiltered ? idx + 2 : idx),
-              )}
+            <div className="space-y-6 sm:space-y-8">
+              {chunkAutoLayout(remaining, {
+                firstRowSize: isUnfiltered ? 3 : 2,
+                maxPerRowAfterFirst: 3,
+              }).map((row, rowIdx) => (
+                <div key={rowIdx} className={`${row.rowClass} gap-6 sm:gap-8`}>
+                  {row.items.map((ws, idx) =>
+                    row.itemClass ? (
+                      <div key={ws.id} className={row.itemClass}>
+                        {renderWorkspaceCard(ws, false, isUnfiltered ? idx + 2 : idx)}
+                      </div>
+                    ) : (
+                      renderWorkspaceCard(ws, false, isUnfiltered ? idx + 2 : idx)
+                    ),
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>

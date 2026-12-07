@@ -53,6 +53,20 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-200">
         <SplashScreen />
         <AuthModalProvider>{children}</AuthModalProvider>
+
+        {/* Layer tema baru (radial reveal dari sudut kanan atas).
+            Salinan aplikasi lengkap yang diklip oleh clip-path yang meluas,
+            sehingga warna tema berganti mengikuti pergerakan gelombang. */}
+        <div
+          aria-hidden="true"
+          className="theme-reveal-container"
+          data-theme-reveal="true"
+        >
+          <div className="theme-reveal-layer">
+            <SplashScreen />
+            <AuthModalProvider>{children}</AuthModalProvider>
+          </div>
+        </div>
       </body>
     </html>
   );

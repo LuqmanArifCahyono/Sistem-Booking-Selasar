@@ -32,11 +32,15 @@ export function ThemeToggle() {
   const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [isBlinking, setIsBlinking] = useState(false);
   const blinkTimerRef = useRef<number | null>(null);
+  const fadeoutTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (blinkTimerRef.current !== null) {
         window.clearTimeout(blinkTimerRef.current);
+      }
+      if (fadeoutTimerRef.current !== null) {
+        window.clearTimeout(fadeoutTimerRef.current);
       }
     };
   }, []);
@@ -55,6 +59,9 @@ export function ThemeToggle() {
     if (blinkTimerRef.current !== null) {
       window.clearTimeout(blinkTimerRef.current);
     }
+    if (fadeoutTimerRef.current !== null) {
+      window.clearTimeout(fadeoutTimerRef.current);
+    }
 
     setIsBlinking(true);
 
@@ -62,23 +69,58 @@ export function ThemeToggle() {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const docWithTransition = document as Document & {
-      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-    };
+    const doc = document.documentElement;
 
-    if (!prefersReduced && typeof docWithTransition.startViewTransition === "function") {
-      docWithTransition.startViewTransition(() => {
-        applySwitch();
-      });
-    } else {
-      document.documentElement.classList.add("theme-transitioning", "theme-blinking");
-      applySwitch();
+    // Target theme: kebalikan dari theme saat ini di <html>
+    const targetDark = !doc.classList.contains("dark");
+
+    const layer = doc.querySelector<HTMLElement>(".theme-reveal-layer");
+
+    // Set layer reveal ke theme target via class:
+    // - targetDark=true  → class `dark` (component Tailwind dark: variant trigger
+    //   karena :where(.dark, .dark *), CSS variables dark di-override lokal).
+    // - targetDark=false → class `theme-force-light` (override CSS variables ke light
+    //   di dalam layer reveal, agar layer reveal tampil light sementara layer utama
+    //   masih dark).
+    if (layer) {
+      layer.classList.toggle("dark", targetDark);
+      layer.classList.toggle("theme-force-light", !targetDark);
     }
 
-    blinkTimerRef.current = window.setTimeout(() => {
-      document.documentElement.classList.remove("theme-transitioning", "theme-blinking");
+    // Trigger ripple radial dari pojok kanan atas VIEWPORT.
+    // clip-path di container (position:fixed) → titik pusat selalu di sudut
+    // kanan atas layar yang sedang terlihat, apapun posisi scroll.
+    doc.classList.remove("theme-ripple-trigger", "theme-reveal-fadeout");
+    void doc.offsetWidth;
+    doc.classList.add("theme-ripple-trigger");
+
+    if (prefersReduced) {
+      // Tanpa animasi: langsung apply theme
+      applySwitch();
+      doc.classList.remove("theme-ripple-trigger");
       setIsBlinking(false);
-    }, 540);
+      return;
+    }
+
+    // Fase 1: wave berjalan 880ms. Selama ini layer utama masih theme lama.
+    blinkTimerRef.current = window.setTimeout(() => {
+      // Fase 2: apply theme baru + mulai fadeout layer reveal
+      applySwitch();
+      doc.classList.remove("theme-ripple-trigger");
+      doc.classList.add("theme-reveal-fadeout");
+
+      // Fase 3: setelah fadeout (180ms), bersihkan layer reveal sepenuhnya
+      fadeoutTimerRef.current = window.setTimeout(() => {
+        doc.classList.remove("theme-reveal-fadeout");
+        // Reset class theme di layer reveal agar netral setelah transisi.
+        // Layer reveal di-hidden saat idle, jadi class tidak berdampak.
+        const reveal = doc.querySelector<HTMLElement>(".theme-reveal-layer");
+        if (reveal) {
+          reveal.classList.remove("dark", "theme-force-light");
+        }
+        setIsBlinking(false);
+      }, 200);
+    }, 880);
   }, []);
 
   return (

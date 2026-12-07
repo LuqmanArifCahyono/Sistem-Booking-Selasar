@@ -19,11 +19,14 @@ export function AmbientBackground() {
       {/* Gradient aksen kanan bawah halus */}
       <div className="absolute inset-x-0 bottom-0 h-[360px] bg-gradient-to-t from-[#FFBA00]/[0.05] to-transparent dark:from-[#0C3B2E]/35 dark:to-transparent" />
 
-      {/* Orb Parallax Tengah Bawah */}
-      <ParallaxLayer speed={-0.12} maxOffset={100} className="absolute bottom-8 left-1/3">
+      {/* Orb Parallax Tengah — posisi lebih ke tengah */}
+      <ParallaxLayer
+        speed={-0.12}
+        maxOffset={100}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+      >
         <div className="h-64 w-64 rounded-full bg-[#FFBA00]/14 blur-3xl dark:bg-[#FFBA00]/12 sm:h-80 sm:w-80" />
       </ParallaxLayer>
-
     </div>
   );
 }
