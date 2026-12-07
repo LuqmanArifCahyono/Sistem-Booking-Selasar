@@ -25,6 +25,19 @@ export function ImageUploadField({
     if (!file) return;
 
     setUploadError(null);
+
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError("Format foto harus PNG, JPG/JPEG, WEBP, atau GIF.");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Ukuran foto maksimal 10 MB.");
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
+
     setUploading(true);
 
     try {
@@ -55,77 +68,65 @@ export function ImageUploadField({
 
   return (
     <div className="space-y-2">
-      <label htmlFor={inputId} className="block text-xs font-semibold text-muted">
-        {label}
-      </label>
-
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        {/* Preview Thumbnail */}
-        <div className="w-20 h-14 rounded-control border border-line bg-background overflow-hidden flex items-center justify-center shrink-0">
-          {value ? (
-            <img
-              src={value}
-              alt="Pratinjau foto"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="text-[11px] text-muted px-2 text-center">Belum ada</span>
-          )}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <label htmlFor={inputId} className="block text-sm font-bold text-foreground">
+            {label}
+          </label>
+          <p className="mt-0.5 text-xs text-muted">Drag and drop untuk mengunggah foto atau pilih file dari perangkat.</p>
         </div>
+      </div>
 
-        {/* Input URL + Tombol Upload */}
-        <div className="flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <svg
-                aria-hidden="true"
-                className="w-3.5 h-3.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
-                />
-              </svg>
-              <span>{uploading ? "Mengunggah..." : "Upload Foto dari Perangkat"}</span>
-            </button>
-
-            {value && (
-              <button
-                type="button"
-                onClick={() => onChange("")}
-                className="px-2.5 py-1.5 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-medium text-muted hover:text-foreground cursor-pointer"
-              >
-                Hapus Foto
-              </button>
-            )}
-          </div>
-
-          <input
-            id={inputId}
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            className="w-full px-3 py-1.5 rounded-control border border-line bg-background text-xs text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent"
-          />
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => fileRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") fileRef.current?.click();
+        }}
+        className="rounded-2xl border-2 border-dashed border-[#B0E454] bg-[#F7FAF3] p-5 text-center cursor-pointer hover:bg-[#F0F5EA] transition-colors"
+      >
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#3F6B0F] shadow-sm">
+          <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V3m0 0L7.5 7.5M12 3l4.5 4.5M4.5 14.25v2.25A2.25 2.25 0 006.75 18.75h10.5a2.25 2.25 0 002.25-2.25v-2.25" />
+          </svg>
         </div>
+        <p className="mt-3 text-sm text-muted">Drag and drop file di sini atau <button type="button" onClick={() => fileRef.current?.click()} className="font-semibold text-[#3F6B0F] underline cursor-pointer">Pilih file</button></p>
+      </div>
+      <div className="flex justify-between gap-3 text-[11px] text-muted">
+        <span>Format foto: PNG, JPG/JPEG, WEBP, GIF</span>
+        <span>Maksimal ukuran: 10 MB</span>
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
+
+      <div className="mt-5 space-y-2">
+        <label htmlFor={inputId} className="block text-xs font-semibold text-muted">URL</label>
+        <input
+          id={inputId}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full px-3 py-2 rounded-control border border-line bg-background text-xs text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent"
+        />
+      </div>
+
+      <div className="flex justify-end pt-1">
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          disabled={!value}
+          className="px-3 py-1.5 rounded-control border border-red-500 bg-red-600 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Hapus Foto
+        </button>
       </div>
 
       {uploadError && (

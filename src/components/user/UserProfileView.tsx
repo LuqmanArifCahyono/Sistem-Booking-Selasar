@@ -291,14 +291,14 @@ export function UserProfileView({
   }
 
   return (
-    <main className="flex-1 max-w-[1340px] w-full mx-auto px-5 sm:px-7 py-8 sm:py-10">
+    <main className="flex-1 w-full bg-[#F7F9F3] dark:bg-[#0C3B2E] px-5 sm:px-7 py-8 sm:py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* KOLOM KIRI: PROFIL (EDITABLE) & PANEL TOTAL SEWA */}
         <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-6 self-start">
           {/* Kartu Identitas Pengguna + Ubah Profil */}
-          <section className="rounded-panel border border-line bg-surface p-6 space-y-5">
+          <section className="rounded-panel border border-accent/25 bg-surface p-6 space-y-5 shadow-[0_10px_30px_rgba(255,186,0,0.08)]">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-accent text-accent-foreground font-bold text-lg flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 rounded-xl bg-[#FFBA00] text-[#0C3B2E] font-bold text-lg flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(255,186,0,0.25)]">
                 {initials || "CS"}
               </div>
               <div className="min-w-0">
@@ -390,7 +390,7 @@ export function UserProfileView({
                 </button>
                 <Link
                   href="/ganti-sandi"
-                  className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors"
+                  className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control border border-line bg-background/80 dark:bg-[#173D31] hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors"
                 >
                   Ganti Sandi
                 </Link>
@@ -401,14 +401,14 @@ export function UserProfileView({
 
           {/* Ringkasan Sewa */}
           <section
-            aria-label="Ringkasan Sewa"
-            className="rounded-panel border border-line bg-surface p-6 space-y-5"
-          >
+                      aria-label="Ringkasan Sewa"
+                      className="rounded-panel border border-white bg-white dark:border-[#2C5A49] dark:bg-[#173D31] p-6 space-y-5 text-[#0C3B2E] dark:text-[#F4F7F2]"
+                    >
             <div>
               <span className="text-sm font-semibold text-foreground">
                 Ringkasan Sewa
               </span>
-              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-foreground mt-1">
+              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#FFBA00] mt-1">
                 Rp {totalSpent.toLocaleString("id-ID")}
               </div>
               <p className="text-xs text-muted mt-1">
@@ -539,14 +539,14 @@ export function UserProfileView({
                 </p>
               </div>
 
-              <div className="inline-flex rounded-control border border-line bg-surface p-1 self-center">
+              <div className="inline-flex items-center gap-1 self-center text-[#0C3B2E] dark:text-[#F4F7F2]">
                 <button
                   type="button"
                   onClick={() => setFilterTab("semua")}
                   className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
                     filterTab === "semua"
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted hover:bg-background hover:text-foreground"
+                      ? "bg-[#FFBA00] text-[#0C3B2E]"
+                      : "text-muted hover:bg-[#FFF3C4] hover:text-[#0C3B2E]"
                   }`}
                 >
                   Semua ({bookings.length})
@@ -556,8 +556,8 @@ export function UserProfileView({
                   onClick={() => setFilterTab("aktif")}
                   className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
                     filterTab === "aktif"
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted hover:bg-background hover:text-foreground"
+                      ? "bg-[#FFBA00] text-[#0C3B2E]"
+                      : "text-muted hover:bg-[#FFF3C4] hover:text-[#0C3B2E]"
                   }`}
                 >
                   Aktif ({upcomingCount})
@@ -567,8 +567,8 @@ export function UserProfileView({
                   onClick={() => setFilterTab("riwayat")}
                   className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
                     filterTab === "riwayat"
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted hover:bg-background hover:text-foreground"
+                      ? "bg-[#FFBA00] text-[#0C3B2E]"
+                      : "text-muted hover:bg-[#FFF3C4] hover:text-[#0C3B2E]"
                   }`}
                 >
                   Riwayat ({bookings.length - upcomingCount})
@@ -700,7 +700,7 @@ export function UserProfileView({
                             )}
                             <Link
                               href={`/workspace/${b.workspaceSlug}?room=${b.roomId}`}
-                              className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-transparent bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
+                              className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-transparent bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] text-xs font-semibold transition-colors"
                             >
                               Pesan Lagi
                             </Link>

@@ -498,14 +498,14 @@ export function RevenueReportSection({
       </div>
 
       {/* Grafik SVG Pendapatan */}
-      <div className="-mx-5 sm:-mx-6 rounded-panel border-y border-line bg-background px-0 py-4 overflow-x-auto no-scrollbar">
+      <div className="-mx-5 sm:-mx-6 rounded-panel border-y border-line bg-transparent px-0 py-4 overflow-x-auto no-scrollbar">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-5 sm:px-6 text-xs">
           <span className="font-semibold text-foreground">{horizonTitle}</span>
           <div className="flex items-center gap-4 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-xs inline-block"
-                style={{ backgroundColor: "#B0E454" }}
+                style={{ backgroundColor: mode === "admin" ? "#FFBA00" : "#B0E454" }}
               />
                             Omzet Kotor
             </span>
@@ -577,7 +577,7 @@ export function RevenueReportSection({
                   width={barW}
                   height={grossH}
                   rx={4}
-                  fill="#B0E454"
+                  fill={mode === "admin" ? "#FFBA00" : "#B0E454"}
                 />
                 {primaryH > 0 && (
                   <rect

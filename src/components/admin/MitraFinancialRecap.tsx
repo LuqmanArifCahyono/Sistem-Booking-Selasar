@@ -144,7 +144,7 @@ export function MitraFinancialRecap({
                       </span>
                     </div>
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-surface-muted overflow-hidden">
+                  <div className="h-2.5 w-full rounded-full bg-transparent overflow-hidden">
                     <div
                       className="h-full rounded-full bg-status-expired transition-all duration-500"
                       style={{ width: `${rm.grossRevenue > 0 ? Math.max(6, pct) : 0}%` }}
@@ -226,7 +226,7 @@ export function MitraFinancialRecap({
                             {item.facilityNames.map((fName, idx) => (
                               <span
                                 key={idx}
-                                className="px-2 py-0.5 rounded-control bg-background border border-line text-xs text-foreground"
+                                className="px-2 py-0.5 rounded-control bg-transparent border border-line text-xs text-foreground"
                               >
                                 {fName}
                               </span>
@@ -258,7 +258,7 @@ export function MitraFinancialRecap({
                           <button
                             type="button"
                             onClick={() => onCancelBooking(item)}
-                            className="px-2.5 py-1 rounded-control border border-status-cancelled/50 bg-status-cancelled/10 text-status-cancelled hover:bg-status-cancelled/20 text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-control border border-red-500 bg-red-600 text-white hover:bg-red-700 text-xs font-semibold transition-colors cursor-pointer"
                           >
                             Batalkan
                           </button>
