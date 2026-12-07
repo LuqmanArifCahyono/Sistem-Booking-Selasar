@@ -84,14 +84,14 @@ export function ImageUploadField({
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") fileRef.current?.click();
         }}
-        className="rounded-2xl border-2 border-dashed border-[#B0E454] bg-[#F7FAF3] p-5 text-center cursor-pointer hover:bg-[#F0F5EA] transition-colors"
+        className="rounded-2xl border-2 border-dashed border-[#FFBA00] bg-[#F8F8F8] p-5 text-center cursor-pointer hover:bg-[#F0F0F0] transition-colors"
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#3F6B0F] shadow-sm">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#6B6B6B] shadow-sm">
           <svg aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V3m0 0L7.5 7.5M12 3l4.5 4.5M4.5 14.25v2.25A2.25 2.25 0 006.75 18.75h10.5a2.25 2.25 0 002.25-2.25v-2.25" />
           </svg>
         </div>
-        <p className="mt-3 text-sm text-muted">Drag and drop file di sini atau <button type="button" onClick={() => fileRef.current?.click()} className="font-semibold text-[#3F6B0F] underline cursor-pointer">Pilih file</button></p>
+        <p className="mt-3 text-sm text-muted">Drag and drop file di sini atau <button type="button" onClick={() => fileRef.current?.click()} className="font-semibold text-[#FFBA00] underline cursor-pointer">Pilih file</button></p>
       </div>
       <div className="flex justify-between gap-3 text-[11px] text-muted">
         <span>Format foto: PNG, JPG/JPEG, WEBP, GIF</span>

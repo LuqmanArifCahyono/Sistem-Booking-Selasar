@@ -340,7 +340,7 @@ export function MitraPanelClient({
     {
       id: workspace.id,
       name: wsName,
-      colorHex: "#B0E454",
+      colorHex: "#FFBA00",
       dotClass: "bg-accent-lime",
       checked: true,
     },
@@ -1137,7 +1137,7 @@ export function MitraPanelClient({
                   onClick={() => handleDateChange(shiftIso(selectedDateISO, -1))}
                   aria-label="Hari sebelumnya"
                   title="Hari sebelumnya"
-                  className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#0C3B2E] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#1C1C1C] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
                                   >
                                     <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -1155,7 +1155,7 @@ export function MitraPanelClient({
                   onClick={() => handleDateChange(shiftIso(selectedDateISO, 1))}
                   aria-label="Hari berikutnya"
                   title="Hari berikutnya"
-                  className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#0C3B2E] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#1C1C1C] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
                                   >
                                     <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -1403,7 +1403,7 @@ export function MitraPanelClient({
                         <button
                           type="button"
                           onClick={() => openEditRoomModal(rm)}
-                          className="flex-1 px-3 py-1.5 rounded-control bg-[#DCE9DF] text-[#0C3B2E] hover:bg-[#C9DDCE] text-xs font-semibold cursor-pointer transition-colors"
+                          className="flex-1 px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer transition-colors"
                                                   >
                                                     Ubah Ruangan
                         </button>
@@ -1467,7 +1467,7 @@ export function MitraPanelClient({
                               <span className="font-bold font-mono text-accent">Rp {rm.pricePerHour.toLocaleString("id-ID")}/jam</span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <button type="button" onClick={() => openEditRoomModal(rm)} className="flex-1 px-3 py-1.5 rounded-control bg-[#DCE9DF] text-[#0C3B2E] hover:bg-[#C9DDCE] text-xs font-semibold cursor-pointer transition-colors">Ubah Ruangan</button>
+                              <button type="button" onClick={() => openEditRoomModal(rm)} className="flex-1 px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer transition-colors">Ubah Ruangan</button>
                               <button type="button" onClick={() => handleToggleRoomActive(rm, true)} className="px-3 py-1.5 rounded-control border border-[#FFBA00] bg-[#FFBA00] text-[#172033] hover:bg-[#FFD04D] text-xs font-semibold cursor-pointer transition-colors">Aktifkan</button>
                             </div>
                           </div>
@@ -1496,14 +1496,14 @@ export function MitraPanelClient({
                   <button
                     type="button"
                     onClick={() => openCreateFacilityModal("MENU_PACKAGE")}
-                    className="px-3.5 py-2 rounded-control border border-[#B0E454] bg-[#B0E454] hover:bg-[#C5F276] text-[#193B0B] text-xs font-semibold cursor-pointer transition-colors"
+                    className="px-3.5 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold cursor-pointer transition-colors"
                   >
                     + Paket Menu
                   </button>
                   <button
                     type="button"
                     onClick={() => openCreateFacilityModal("MENU")}
-                    className="px-3.5 py-2 rounded-control border border-[#B0E454] bg-[#B0E454] hover:bg-[#C5F276] text-[#193B0B] text-xs font-semibold cursor-pointer transition-colors"
+                    className="px-3.5 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold cursor-pointer transition-colors"
                   >
                     + Menu Satuan
                   </button>
@@ -1564,7 +1564,7 @@ export function MitraPanelClient({
                           <button
                             type="button"
                             onClick={() => openEditFacilityModal(fac)}
-                            className="flex-1 px-3 py-1.5 rounded-control bg-[#DCE9DF] text-[#0C3B2E] hover:bg-[#C9DDCE] text-xs font-semibold cursor-pointer"
+                            className="flex-1 px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer"
                                                       >
                                                         Ubah
                           </button>

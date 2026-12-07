@@ -237,7 +237,7 @@ export function AccountTable({ accounts }: AccountTableProps) {
               <button
                 type="submit"
                 disabled={busyId !== null}
-                className="rounded-control bg-accent px-3.5 py-2 text-xs font-bold text-accent-foreground hover:bg-accent/90 disabled:opacity-50"
+                className="rounded-control bg-[#FFBA00] px-3.5 py-2 text-xs font-bold text-[#1C1C1C] hover:bg-[#FFD04D] disabled:opacity-50"
               >
                 {busyId ? "Menyimpan..." : "Simpan Sandi Baru"}
               </button>

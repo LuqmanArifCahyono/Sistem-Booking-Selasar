@@ -129,9 +129,9 @@ export function PartnerRegisterClient() {
       {/* Hero Pengajuan Mitra (Tanpa Garis & Margin Sama dengan Navbar) */}
       <section className="py-10 sm:py-14 lg:py-16">
         <div className="mx-auto w-full max-w-[1340px] px-4 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center rounded-[28px] bg-surface p-6 sm:p-10 lg:p-12 shadow-[0_12px_36px_rgba(12,59,46,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.4)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center rounded-[28px] bg-surface p-6 sm:p-10 lg:p-12 shadow-[0_12px_36px_rgba(0,0,0,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.4)]">
             <div className="lg:col-span-7 space-y-5">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFBA00]/20 text-[#0C3B2E] dark:text-[#FFBA00] text-xs font-semibold uppercase tracking-wider">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFBA00]/20 text-[#1C1C1C] dark:text-[#FFBA00] text-xs font-semibold uppercase tracking-wider">
                 Kemitraan Resmi VeteranSpace
               </span>
               <h1 className="text-3xl sm:text-5xl font-bold text-foreground tracking-tight leading-[1.1] text-balance">
@@ -144,13 +144,13 @@ export function PartnerRegisterClient() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href="#form-mitra"
-                  className="inline-flex min-h-12 items-center justify-center px-6 py-3 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-sm shadow-[0_8px_20px_rgba(12,59,46,0.16)] transition-all hover:-translate-y-0.5 dark:shadow-[0_8px_20px_rgba(255,186,0,0.2)]"
+                  className="inline-flex min-h-12 items-center justify-center px-6 py-3 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-sm shadow-[0_8px_20px_rgba(0,0,0,0.16)] transition-all hover:-translate-y-0.5 dark:shadow-[0_8px_20px_rgba(255,186,0,0.2)]"
                 >
                   Daftarkan Tempat Anda Sekarang
                 </a>
                 <a
                   href="#rate-card"
-                  className="inline-flex min-h-12 items-center justify-center px-6 py-3 rounded-full bg-surface-muted hover:bg-[#6D9773]/18 text-foreground font-semibold text-sm transition-colors"
+                  className="inline-flex min-h-12 items-center justify-center px-6 py-3 rounded-full bg-surface-muted hover:bg-[#8A8A8A]/18 text-foreground font-semibold text-sm transition-colors"
                 >
                   Lihat Rate Card Langganan
                 </a>
@@ -169,21 +169,21 @@ export function PartnerRegisterClient() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 tabular-nums">
-                <div className="p-3.5 rounded-2xl bg-[#DCE9DF] dark:bg-[#24483B]">
-                  <div className="text-2xl font-bold font-mono text-[#6D9773] dark:text-[#FFBA00]">90%</div>
+                <div className="p-3.5 rounded-2xl bg-[#F0F0F0] dark:bg-[#2A2A2A]">
+                  <div className="text-2xl font-bold font-mono text-[#8A8A8A] dark:text-[#FFBA00]">90%</div>
                   <div className="text-xs text-muted mt-0.5">Hak Bersih Pemilik Mitra</div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[#DCE9DF] dark:bg-[#24483B]">
+                <div className="p-3.5 rounded-2xl bg-[#F0F0F0] dark:bg-[#2A2A2A]">
                   <div className="text-2xl font-bold font-mono text-foreground">10%</div>
                   <div className="text-xs text-muted mt-0.5">Komisi Sistem per Transaksi</div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[#DCE9DF] dark:bg-[#24483B]">
+                <div className="p-3.5 rounded-2xl bg-[#F0F0F0] dark:bg-[#2A2A2A]">
                   <div className="text-xl font-bold font-mono text-[#FFBA00] dark:text-[#FFBA00]">
                     Rp 175rb
                   </div>
                   <div className="text-xs text-muted mt-0.5">Mulai per bulan (Paket 1 Thn)</div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-[#DCE9DF] dark:bg-[#24483B]">
+                <div className="p-3.5 rounded-2xl bg-[#F0F0F0] dark:bg-[#2A2A2A]">
                   <div className="text-xl font-bold font-mono text-foreground">H-7</div>
                   <div className="text-xs text-muted mt-0.5">Notifikasi Batas Langganan</div>
                 </div>
@@ -215,9 +215,9 @@ export function PartnerRegisterClient() {
           {BENEFIT_PILLARS.map((item) => (
             <div
               key={item.code}
-              className="p-6 rounded-[22px] bg-surface shadow-[0_8px_28px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] flex items-start gap-4"
+              className="p-6 rounded-[22px] bg-surface shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)] flex items-start gap-4"
             >
-              <span className="w-10 h-10 rounded-2xl bg-[#FFBA00]/20 text-[#0C3B2E] dark:text-[#FFBA00] font-mono font-bold text-sm flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-2xl bg-[#FFBA00]/20 text-[#1C1C1C] dark:text-[#FFBA00] font-mono font-bold text-sm flex items-center justify-center shrink-0">
                 {item.code}
               </span>
               <div>
@@ -229,18 +229,18 @@ export function PartnerRegisterClient() {
         </div>
 
         {/* Alur Aktivasi (Timeline) */}
-        <div className="rounded-[24px] bg-surface p-6 sm:p-8 shadow-[0_8px_28px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+        <div className="rounded-[24px] bg-surface p-6 sm:p-8 shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
                   <h3 className="text-center text-sm font-bold uppercase tracking-wider text-muted mb-6">
                                       Alur Bergabung Menjadi Mitra VeteranSpace
                                     </h3>
                   <div className="relative grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 md:gap-4">
-                    <div aria-hidden="true" className="absolute left-[16.66%] right-[16.66%] top-5 hidden border-t-2 border-dashed border-[#B9CEC0] dark:border-[#416B59] md:block" />
+                    <div aria-hidden="true" className="absolute left-[16.66%] right-[16.66%] top-5 hidden border-t-2 border-dashed border-[#CCCCCC] dark:border-[#3A3A3A] md:block" />
                     {WORKFLOW_STEPS.map((w) => (
                       <div key={w.step} className="relative flex h-full flex-col items-center gap-4">
-                        <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] text-sm font-bold text-[#0C3B2E] shadow-[0_0_0_5px_rgba(255,186,0,0.16),0_0_22px_rgba(255,186,0,0.55)] dark:bg-[#FFBA00] dark:text-[#0C3B2E] dark:shadow-[0_0_0_5px_rgba(255,186,0,0.18),0_0_26px_rgba(255,186,0,0.7)]">
+                        <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] text-sm font-bold text-[#1C1C1C] shadow-[0_0_0_5px_rgba(255,186,0,0.16),0_0_22px_rgba(255,186,0,0.55)] dark:bg-[#FFBA00] dark:text-[#242424] dark:shadow-[0_0_0_5px_rgba(255,186,0,0.18),0_0_26px_rgba(255,186,0,0.7)]">
                           {w.step.replace("Langkah ", "")}
                         </div>
-                        <div className="flex w-full flex-1 flex-col justify-center rounded-2xl bg-[#DCE9DF] p-5 space-y-1.5 text-center dark:bg-[#24483B]">
+                        <div className="flex w-full flex-1 flex-col justify-center rounded-2xl bg-[#F0F0F0] p-5 space-y-1.5 text-center dark:bg-[#2A2A2A]">
                                                   <p className="text-sm font-bold text-foreground">{w.title}</p>
                                                   <p className="text-xs text-muted leading-relaxed">{w.desc}</p>
                         </div>
@@ -280,12 +280,12 @@ export function PartnerRegisterClient() {
                   onClick={() => setSelectedPlan(plan.id)}
                   className={`group relative text-left p-5 rounded-[22px] flex flex-col justify-between gap-5 transition-all cursor-pointer ${plan.highlight ? "hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(255,186,0,0.24)]" : "hover:-translate-y-0.5"} ${
                     isSelected
-                                                                                  ? "bg-[#0C3B2E] text-white shadow-[0_12px_32px_rgba(12,59,46,0.28)]"
-                                                                                  : "bg-surface shadow-[0_8px_28px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
+                                                                                  ? "bg-[#1C1C1C] text-white shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
+                                                                                  : "bg-surface shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
                   }`}
                 >
                   {plan.highlight && (
-                    <span className="absolute -top-3 left-4 rounded-r-full rounded-tl-full bg-[#FFBA00] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0C3B2E] shadow-md">
+                    <span className="absolute -top-3 left-4 rounded-r-full rounded-tl-full bg-[#FFBA00] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#1C1C1C] shadow-md">
                       Pilihan Favorit
                     </span>
                   )}
@@ -293,7 +293,7 @@ export function PartnerRegisterClient() {
                     <div className="flex items-center justify-between gap-2">
                       <span className={`text-sm font-bold ${isSelected ? "text-white" : "text-foreground"}`}>{plan.label}</span>
                       {plan.discountLabel && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFBA00] text-[#0C3B2E]">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFBA00] text-[#1C1C1C]">
                           {plan.discountLabel}
                         </span>
                       )}
@@ -324,7 +324,7 @@ export function PartnerRegisterClient() {
                   <div
                     className={`w-full py-2.5 rounded-full text-center text-xs font-semibold transition-colors ${
                       isSelected
-                        ? "bg-[#FFBA00] text-[#0C3B2E]"
+                        ? "bg-[#FFBA00] text-[#1C1C1C]"
                         : "bg-surface-muted text-foreground"
                     }`}
                   >
@@ -340,8 +340,8 @@ export function PartnerRegisterClient() {
       {/* Formulir Pendaftaran Mitra Baru (Tanpa Garis & Margin Sama dengan Navbar) */}
       <section id="form-mitra" className="mx-auto w-full max-w-[1340px] px-4 sm:px-8 py-12">
         {submittedInfo ? (
-          <div className="p-8 rounded-[24px] bg-surface shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-5">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#6D9773]/18 text-[#0C3B2E] dark:text-[#FFBA00] text-xs font-semibold uppercase tracking-wider">
+          <div className="p-8 rounded-[24px] bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-5">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#8A8A8A]/18 text-[#1C1C1C] dark:text-[#FFBA00] text-xs font-semibold uppercase tracking-wider">
               Pengajuan Mitra Diterima
             </span>
             <h2 className="text-2xl font-bold text-foreground">
@@ -366,7 +366,7 @@ export function PartnerRegisterClient() {
                   setShortName("");
                   setAdminEmail("");
                 }}
-                className="px-5 py-2.5 rounded-full bg-surface-muted hover:bg-[#6D9773]/18 text-foreground text-xs font-semibold cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-surface-muted hover:bg-[#8A8A8A]/18 text-foreground text-xs font-semibold cursor-pointer"
               >
                 Daftarkan Lokasi Lain
               </button>
@@ -375,7 +375,7 @@ export function PartnerRegisterClient() {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="rounded-[26px] bg-surface p-6 sm:p-8 lg:p-10 shadow-[0_12px_36px_rgba(12,59,46,0.07)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.4)] space-y-8"
+            className="rounded-[26px] bg-surface p-6 sm:p-8 lg:p-10 shadow-[0_12px_36px_rgba(0,0,0,0.07)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.4)] space-y-8"
           >
             <div className="pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -386,7 +386,7 @@ export function PartnerRegisterClient() {
                   Pengajuan akan ditinjau dan disetujui oleh Super Admin sebelum tayang di VeteranSpace.
                 </p>
               </div>
-              <span className="px-3.5 py-1.5 rounded-full bg-[#FFBA00]/20 text-xs font-semibold text-[#0C3B2E] dark:text-[#FFBA00] shrink-0 tabular-nums">
+              <span className="px-3.5 py-1.5 rounded-full bg-[#FFBA00]/20 text-xs font-semibold text-[#1C1C1C] dark:text-[#FFBA00] shrink-0 tabular-nums">
                 {activePlan.label} · Rp {activePlan.totalPrice.toLocaleString("id-ID")}
               </span>
             </div>
@@ -653,7 +653,7 @@ export function PartnerRegisterClient() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-6 py-3 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm shadow-[0_8px_20px_rgba(255,186,0,0.22)] transition-all disabled:opacity-60 cursor-pointer shrink-0"
+                className="px-6 py-3 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-sm shadow-[0_8px_20px_rgba(255,186,0,0.22)] transition-all disabled:opacity-60 cursor-pointer shrink-0"
               >
                 {isSubmitting ? "Mengirim Pengajuan..." : "Kirim Pengajuan Mitra"}
               </button>

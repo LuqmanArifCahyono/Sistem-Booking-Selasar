@@ -458,7 +458,7 @@ export function WorkspaceBookingModal({
                   <button
                     type="button"
                     onClick={() => openAuthModal("login")}
-                    className="px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-xs shrink-0 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-semibold text-xs shrink-0 transition-colors cursor-pointer"
                   >
                     Masuk
                   </button>
@@ -975,7 +975,7 @@ export function WorkspaceBookingModal({
               <button
                 type="submit"
                 disabled={isSubmitting || !currentUser || timeRangeInvalid}
-                className="w-full min-h-12 py-3.5 px-6 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-bold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
+                className="w-full min-h-12 py-3.5 px-6 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
               >
                 {isSubmitting
                   ? "Memproses Pemesanan..."

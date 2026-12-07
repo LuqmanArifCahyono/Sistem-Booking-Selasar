@@ -691,7 +691,7 @@ export function CampusCalendarClient({
         {/* 1. HERO GAMBAR KALENDER KETERSEDIAAN WORKSPACE */}
         <section
           aria-label="Kalender Ketersediaan Workspace"
-          className="relative min-h-[260px] sm:min-h-[320px] lg:min-h-[360px] w-full overflow-hidden rounded-[28px] bg-[#0C3B2E] shadow-[0_16px_44px_rgba(12,59,46,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.45)] flex flex-col justify-end"
+          className="relative min-h-[260px] sm:min-h-[320px] lg:min-h-[360px] w-full overflow-hidden rounded-[28px] bg-[#1C1C1C] shadow-[0_16px_44px_rgba(0,0,0,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.45)] flex flex-col justify-end"
         >
           <ParallaxLayer
             speed={-0.08}
@@ -710,11 +710,11 @@ export function CampusCalendarClient({
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071A14]/92 via-[#0C3B2E]/55 to-[#071A14]/25"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#151515]/92 via-[#1C1C1C]/55 to-[#151515]/25"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071A14]/75 via-[#071A14]/25 to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#151515]/75 via-[#151515]/25 to-transparent"
           />
 
           <div className="relative z-10 p-6 sm:p-10 lg:p-12 max-w-2xl text-left">
@@ -730,7 +730,7 @@ export function CampusCalendarClient({
         {/* 2. CARD UTAMA DI BAWAH PAS (MINIMAL SHAPE NESTING, TANPA GARIS) */}
         <section
           aria-label="Workspace Kalender, Buku Log, dan Booking Cepat"
-          className="rounded-[28px] bg-surface p-5 sm:p-7 lg:p-8 shadow-[0_14px_42px_rgba(12,59,46,0.07)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] space-y-7"
+          className="rounded-[28px] bg-surface p-5 sm:p-7 lg:p-8 shadow-[0_14px_42px_rgba(0,0,0,0.07)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] space-y-7"
         >
           {/* BAR ATAS CARD: Kiri = Kalender & Buku Log (dengan icon) | Kanan = Search bar (dengan icon) */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -740,8 +740,8 @@ export function CampusCalendarClient({
                 onClick={() => setMainTab("kalender")}
                 className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   mainTab === "kalender"
-                    ? "bg-[#0C3B2E] text-white shadow-[0_6px_18px_rgba(12,59,46,0.2)] dark:bg-[#FFBA00] dark:text-[#0C3B2E]"
-                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#6D9773]/18"
+                    ? "bg-[#1C1C1C] text-white shadow-[0_6px_18px_rgba(0,0,0,0.2)] dark:bg-[#FFBA00] dark:text-[#242424]"
+                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#8A8A8A]/18"
                 }`}
               >
                 <svg
@@ -766,8 +766,8 @@ export function CampusCalendarClient({
                 onClick={() => setMainTab("bukulog")}
                 className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   mainTab === "bukulog"
-                    ? "bg-[#0C3B2E] text-white shadow-[0_6px_18px_rgba(12,59,46,0.2)] dark:bg-[#FFBA00] dark:text-[#0C3B2E]"
-                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#6D9773]/18"
+                    ? "bg-[#1C1C1C] text-white shadow-[0_6px_18px_rgba(0,0,0,0.2)] dark:bg-[#FFBA00] dark:text-[#242424]"
+                    : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#8A8A8A]/18"
                 }`}
               >
                 <svg
@@ -785,7 +785,7 @@ export function CampusCalendarClient({
                   />
                 </svg>
                 <span>Buku Log</span>
-                <span className="absolute -right-2 -top-2 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-[#FFBA00] px-1.5 text-[10px] font-bold text-[#0C3B2E] shadow-[0_3px_8px_rgba(255,186,0,0.3)] ring-2 ring-surface">
+                <span className="absolute -right-2 -top-2 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-[#FFBA00] px-1.5 text-[10px] font-bold text-[#1C1C1C] shadow-[0_3px_8px_rgba(255,186,0,0.3)] ring-2 ring-surface">
                   {filteredBookings.length}
                 </span>
               </button>
@@ -794,7 +794,7 @@ export function CampusCalendarClient({
                 aria-label="Booking cepat"
                 title="Booking Cepat"
                 onClick={() => setShowQuickBooking(true)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#FFBA00] px-4 py-2.5 text-xs font-semibold text-[#0C3B2E] shadow-[0_4px_12px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#FFBA00] px-4 py-2.5 text-xs font-semibold text-[#1C1C1C] shadow-[0_4px_12px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer"
               >
                 <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" d="M12 5v14M5 12h14" />
@@ -807,7 +807,7 @@ export function CampusCalendarClient({
             <div className="relative w-full md:w-80 lg:w-96">
               <svg
                 aria-hidden="true"
-                className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none ${searchQuery ? "text-[#FFBA00]" : "text-[#6D9773]"}`}
+                className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none ${searchQuery ? "text-[#FFBA00]" : "text-[#8A8A8A]"}`}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={2}
@@ -870,7 +870,7 @@ export function CampusCalendarClient({
                     <ul className="space-y-2">
                       {GUIDANCE_ITEMS.map((item) => (
                         <li key={item.number} className="flex items-start gap-2.5">
-                          <span className="text-xs font-bold font-mono text-[#6D9773] dark:text-[#6D9773] underline decoration-[#FFBA00] decoration-2 underline-offset-4 shrink-0 pt-0.5">
+                          <span className="text-xs font-bold font-mono text-[#8A8A8A] dark:text-[#8A8A8A] underline decoration-[#FFBA00] decoration-2 underline-offset-4 shrink-0 pt-0.5">
                             {item.number}
                           </span>
                           <div className="min-w-0">
@@ -897,7 +897,7 @@ export function CampusCalendarClient({
                   <button
                     type="button"
                     onClick={toggleAllWorkspaces}
-                    className="text-[11px] font-semibold text-[#FFBA00] dark:text-[#FFBA00] hover:text-[#0C3B2E] dark:hover:text-white hover:underline transition-colors cursor-pointer"
+                    className="text-[11px] font-semibold text-[#FFBA00] dark:text-[#FFBA00] hover:text-[#1C1C1C] dark:hover:text-white hover:underline transition-colors cursor-pointer"
                   >
                     Semua
                   </button>
@@ -914,7 +914,7 @@ export function CampusCalendarClient({
                         className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs transition-colors hover:bg-surface-muted cursor-pointer"
                       >
                         <span className="flex items-center gap-2 min-w-0">
-                          <span className={`w-4 h-4 rounded-md flex items-center justify-center border ${checked ? "bg-[#FFBA00] border-[#FFBA00] text-[#0C3B2E]" : "border-line text-transparent"}`}>
+                          <span className={`w-4 h-4 rounded-md flex items-center justify-center border ${checked ? "bg-[#FFBA00] border-[#FFBA00] text-[#1C1C1C]" : "border-line text-transparent"}`}>
                             <svg aria-hidden="true" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                           </span>
                           <span className="truncate">{ws.shortName}</span>
@@ -939,7 +939,7 @@ export function CampusCalendarClient({
                       for (const h of himaOrganizers) next[h.id] = true;
                       setCheckedHimaIds(next);
                     }}
-                    className="text-[11px] font-semibold text-[#6D9773] dark:text-[#FFBA00] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#8A8A8A] dark:text-[#FFBA00] hover:underline cursor-pointer"
                   >
                     Semua
                   </button>
@@ -962,7 +962,7 @@ export function CampusCalendarClient({
                                 ? "text-white"
                                 : "bg-surface-muted text-transparent"
                             }`}
-                            style={checked ? { backgroundColor: hima.colorHex || "#6D9773" } : undefined}
+                            style={checked ? { backgroundColor: hima.colorHex || "#8A8A8A" } : undefined}
                           >
                             <svg
                               aria-hidden="true"
@@ -1000,7 +1000,7 @@ export function CampusCalendarClient({
                         type="button"
                         onClick={() => shiftMonthOrPeriod(-1)}
                         aria-label="Periode sebelumnya"
-                        className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#0C3B2E] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#1C1C1C] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
                       >
                         <svg
                           aria-hidden="true"
@@ -1022,7 +1022,7 @@ export function CampusCalendarClient({
                         type="button"
                         onClick={() => shiftMonthOrPeriod(1)}
                         aria-label="Periode berikutnya"
-                        className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#0C3B2E] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-surface-muted text-foreground hover:bg-[#FFBA00] hover:text-[#1C1C1C] flex items-center justify-center transition-colors duration-200 ease-out cursor-pointer"
                       >
                         <svg
                           aria-hidden="true"
@@ -1052,7 +1052,7 @@ export function CampusCalendarClient({
                           onClick={() => setCalendarMode(opt.id)}
                           className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 ease-out cursor-pointer ${
                             calendarMode === opt.id
-                              ? "bg-[#FFBA00] text-[#0C3B2E]"
+                              ? "bg-[#FFBA00] text-[#1C1C1C]"
                               : "text-muted hover:text-foreground hover:bg-surface-muted"
                           }`}
                         >
@@ -1087,21 +1087,21 @@ export function CampusCalendarClient({
                               key={cell.iso}
                               type="button"
                               onClick={() => handleSelectDateFromCalendar(cell.iso)}
-                              className={`calendar-cell min-h-[82px] sm:min-h-[92px] p-1.5 rounded-[4px] border border-[#E7ECE8] dark:border-[#6D9773]/40 flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group ${
+                              className={`calendar-cell min-h-[82px] sm:min-h-[92px] p-1.5 rounded-[4px] border border-[#E5E5E5] dark:border-[#3A3A3A]/40 flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group ${
                                 isSelected
-                                  ? "bg-gradient-to-br from-[#0C3B2E] via-[#145541] to-[#1F6B52] text-white shadow-[0_8px_20px_rgba(12,59,46,0.2)]"
+                                  ? "bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)]"
                                   : cell.inMonth
-                                  ? "bg-white dark:bg-[#245A48] text-foreground dark:text-white shadow-[0_3px_10px_rgba(12,59,46,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F1F7F3] dark:hover:bg-[#2D6A55]"
-                                  : "bg-surface-muted/35 dark:bg-[#102C25] text-muted/55 dark:text-[#91A79C] hover:bg-surface-muted/55 dark:hover:bg-[#173F32]"
+                                  ? "bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"
+                                  : "bg-surface-muted/35 dark:bg-[#1C1C1C] text-muted/55 dark:text-[#A3A3A3] hover:bg-surface-muted/55 dark:hover:bg-[#303030]"
                               }`}
                             >
                               <div className="w-full flex items-center justify-between">
                                 <span
                                   className={`w-7 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center transition-all duration-500 ease-out ${
                                     !cell.inMonth
-                                      ? "text-[#AAB8AF] dark:text-[#6F8178]"
+                                      ? "text-[#A3A3A3] dark:text-[#A3A3A3]"
                                       : isToday
-                                      ? "bg-[#FFBA00] text-[#0C3B2E]"
+                                      ? "bg-[#FFBA00] text-[#1C1C1C]"
                                       : isSelected
                                       ? "text-white"
                                       : "text-[#FFBA00]"
@@ -1115,12 +1115,12 @@ export function CampusCalendarClient({
                                   <span
                                     key={booking.id}
                                     onClick={(event) => { event.stopPropagation(); setInspectBooking(booking); }}
-                                    className={`block w-full truncate rounded-md border-l-2 px-1.5 py-1 text-[9px] font-semibold text-[#0C3B2E] dark:text-white ${booking.organizationShortName?.toLowerCase().includes("sinergi") ? "border-[#D86A98] bg-[#F1C6D8] dark:border-[#9A5576] dark:bg-[#4A293A]" : "border-[#4C9AC4] bg-[#C4E2F0] dark:border-[#397A9B] dark:bg-[#203B49]"}`}
+                                    className={`block w-full truncate rounded-md border-l-2 px-1.5 py-1 text-[9px] font-semibold text-[#1C1C1C] dark:text-white ${booking.organizationShortName?.toLowerCase().includes("sinergi") ? "border-[#D86A98] bg-[#F1C6D8] dark:border-[#9A5576] dark:bg-[#4A293A]" : "border-[#4C9AC4] bg-[#C4E2F0] dark:border-[#397A9B] dark:bg-[#203B49]"}`}
                                   >
                                     <span className="block truncate">{booking.startTime} {booking.organizationShortName || booking.organizationName}</span>
                                   </span>
                                 ))}
-                                {cellItems.length > 3 && <span className="block text-[9px] font-semibold text-[#0C3B2E] dark:text-[#FFBA00]">+{cellItems.length - 3} jadwal</span>}
+                                {cellItems.length > 3 && <span className="block text-[9px] font-semibold text-[#1C1C1C] dark:text-[#FFBA00]">+{cellItems.length - 3} jadwal</span>}
                               </div>
                             </button>
                           );
@@ -1144,13 +1144,13 @@ export function CampusCalendarClient({
                           const [, , dayNumber] = iso.split("-").map(Number);
                           return (
                             <button key={iso} type="button" onClick={() => handleSelectDateFromCalendar(iso)}
-                              className={`calendar-cell min-h-[120px] p-1.5 rounded-[4px] border border-[#E7ECE8] dark:border-[#6D9773]/40 flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer ${isSelected ? "bg-gradient-to-br from-[#0C3B2E] via-[#145541] to-[#1F6B52] text-white shadow-[0_8px_20px_rgba(12,59,46,0.2)]" : "bg-white dark:bg-[#245A48] text-foreground dark:text-white shadow-[0_3px_10px_rgba(12,59,46,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F1F7F3] dark:hover:bg-[#2D6A55]"}`}>
+                              className={`calendar-cell min-h-[120px] p-1.5 rounded-[4px] border border-[#E5E5E5] dark:border-[#3A3A3A]/40 flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer ${isSelected ? "bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)]" : "bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
                               <div className="flex w-full items-center justify-start">
-                                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isSelected ? "bg-[#FFBA00] text-[#0C3B2E]" : "text-[#0C3B2E] dark:text-[#FFBA00]"}`}>{dayNumber}</span>
+                                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isSelected ? "bg-[#FFBA00] text-[#1C1C1C]" : "text-[#1C1C1C] dark:text-[#FFBA00]"}`}>{dayNumber}</span>
                               </div>
                               <div className="mt-2 w-full space-y-1">
                                 {cellItems.slice(0, 3).map((b) => (
-                                  <span key={b.id} onClick={(e) => { e.stopPropagation(); setInspectBooking(b); }} className={`block truncate rounded-md border-l-2 px-1.5 py-1 text-[9px] font-semibold text-[#0C3B2E] dark:text-white ${b.organizationShortName?.toLowerCase().includes("sinergi") ? "border-[#D86A98] bg-[#F1C6D8] dark:border-[#9A5576] dark:bg-[#4A293A]" : "border-[#4C9AC4] bg-[#C4E2F0] dark:border-[#397A9B] dark:bg-[#203B49]"}`}>{b.title}<span className="block text-[8px] font-mono font-normal opacity-70">◷ {b.startTime}</span></span>
+                                  <span key={b.id} onClick={(e) => { e.stopPropagation(); setInspectBooking(b); }} className={`block truncate rounded-md border-l-2 px-1.5 py-1 text-[9px] font-semibold text-[#1C1C1C] dark:text-white ${b.organizationShortName?.toLowerCase().includes("sinergi") ? "border-[#D86A98] bg-[#F1C6D8] dark:border-[#9A5576] dark:bg-[#4A293A]" : "border-[#4C9AC4] bg-[#C4E2F0] dark:border-[#397A9B] dark:bg-[#203B49]"}`}>{b.title}<span className="block text-[8px] font-mono font-normal opacity-70">◷ {b.startTime}</span></span>
                                 ))}
                               </div>
                             </button>
@@ -1191,7 +1191,7 @@ export function CampusCalendarClient({
                             ))}
                           </div>
                         ) : (
-                          <div className="rounded-2xl bg-white dark:bg-[#0C3B2E] px-4 py-8 text-center text-xs text-muted">Tidak ada jadwal terisi pada tanggal ini.</div>
+                          <div className="rounded-2xl bg-white dark:bg-[#242424] px-4 py-8 text-center text-xs text-muted">Tidak ada jadwal terisi pada tanggal ini.</div>
                         )}
                       </div>
                     </div>
@@ -1224,8 +1224,8 @@ export function CampusCalendarClient({
                         className="w-16 h-12 mx-auto"
                         fill="none"
                       >
-                        <rect x="8" y="6" width="56" height="44" rx="10" fill="#6D9773" fillOpacity="0.16" />
-                        <rect x="18" y="18" width="36" height="5" rx="2.5" fill="#6D9773" fillOpacity="0.45" />
+                        <rect x="8" y="6" width="56" height="44" rx="10" fill="#8A8A8A" fillOpacity="0.16" />
+                        <rect x="18" y="18" width="36" height="5" rx="2.5" fill="#8A8A8A" fillOpacity="0.45" />
                         <rect x="18" y="29" width="24" height="5" rx="2.5" fill="#BB8A52" fillOpacity="0.45" />
                       </svg>
                       <p className="text-sm font-semibold text-foreground">
@@ -1242,11 +1242,11 @@ export function CampusCalendarClient({
                           key={b.id}
                           type="button"
                           onClick={() => setInspectBooking(b)}
-                          className="w-full rounded-2xl bg-surface-muted/55 p-3.5 text-left hover:bg-[#6D9773]/14 shadow-[0_2px_7px_rgba(12,59,46,0.07)] transition-colors space-y-1.5 cursor-pointer"
+                          className="w-full rounded-2xl bg-surface-muted/55 p-3.5 text-left hover:bg-[#8A8A8A]/14 shadow-[0_2px_7px_rgba(0,0,0,0.07)] transition-colors space-y-1.5 cursor-pointer"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <span className="text-[11px] font-semibold text-[#6D9773] dark:text-[#FFBA00] block">
+                              <span className="text-[11px] font-semibold text-[#8A8A8A] dark:text-[#FFBA00] block">
                                 {b.organizationShortName || b.organizationName}
                               </span>
                               <h3 className="text-sm font-bold text-foreground break-words mt-0.5">
@@ -1257,7 +1257,7 @@ export function CampusCalendarClient({
                             <span
                               className={`text-[11px] font-semibold shrink-0 ${
                                 b.status === "SELESAI"
-                                  ? "text-[#6D9773]"
+                                  ? "text-[#8A8A8A]"
                                   : "text-[#FFBA00] dark:text-[#FFBA00]"
                               }`}
                             >
@@ -1312,7 +1312,7 @@ export function CampusCalendarClient({
                 </div>
 
                 {/* Preview Gambar Ruangan & Info Mitra */}
-                <div className="relative h-24 w-full overflow-hidden rounded-[14px] bg-[#0C3B2E]">
+                <div className="relative h-24 w-full overflow-hidden rounded-[14px] bg-[#1C1C1C]">
                   <img
                     src={roomPreviewSrc}
                     alt={activeQuickRoom?.name || "Ruang workspace"}
@@ -1321,11 +1321,11 @@ export function CampusCalendarClient({
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071A14]/90 via-[#0C3B2E]/35 to-transparent"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#151515]/90 via-[#1C1C1C]/35 to-transparent"
                   />
                   <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-2 text-white">
                     <div className="min-w-0">
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-[#FFBA00] text-[#0C3B2E] text-[10px] font-bold">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-[10px] font-bold">
                         {activeQuickWorkspace?.shortName || "Mitra"}
                       </span>
                       <p className="text-sm font-bold truncate mt-1">
@@ -1358,7 +1358,7 @@ export function CampusCalendarClient({
                         id="quick-mitra"
                         value={activeQuickWorkspace?.id ?? ""}
                         onChange={(e) => handleQuickWorkspaceChange(e.target.value)}
-                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                       >
                         {workspaces.map((ws) => (
                           <option key={ws.id} value={ws.id}>
@@ -1385,7 +1385,7 @@ export function CampusCalendarClient({
                           setQuickRoomId(e.target.value);
                           setBookingError(null);
                         }}
-                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                       >
                         {quickRooms.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -1413,12 +1413,12 @@ export function CampusCalendarClient({
                         handleOpenQuickDatePicker();
                       }
                     }}
-                    className="relative flex items-center justify-between gap-2 rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs font-semibold text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] hover:bg-[#F1F7F3] dark:hover:bg-[#245A48] transition-colors cursor-pointer"
+                    className="relative flex items-center justify-between gap-2 rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs font-semibold text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:bg-[#F0F0F0] dark:hover:bg-[#2A2A2A] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <svg
                         aria-hidden="true"
-                        className="w-4 h-4 text-[#6D9773] dark:text-[#FFBA00] shrink-0"
+                        className="w-4 h-4 text-[#8A8A8A] dark:text-[#FFBA00] shrink-0"
                         fill="none"
                         stroke="currentColor"
                         strokeWidth={2}
@@ -1467,7 +1467,7 @@ export function CampusCalendarClient({
                         id="quick-start-time"
                         value={quickStartTime}
                         onChange={(e) => handleChooseStartTime(e.target.value)}
-                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-mono font-semibold text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-mono font-semibold text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                       >
                         {START_TIME_OPTIONS.map((t) => (
                           <option key={t} value={t}>
@@ -1495,7 +1495,7 @@ export function CampusCalendarClient({
                           setQuickEndTime(e.target.value);
                           setBookingError(null);
                         }}
-                        className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-mono font-semibold text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-mono font-semibold text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                       >
                         {validEndTimes.map((t) => (
                           <option key={t} value={t}>
@@ -1537,7 +1537,7 @@ export function CampusCalendarClient({
                       value={quickEventTitle}
                       onChange={(e) => setQuickEventTitle(e.target.value)}
                       placeholder="Misal: Rapat Koordinasi Program Kerja"
-                      className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </div>
 
@@ -1554,7 +1554,7 @@ export function CampusCalendarClient({
                           id="quick-organizer"
                           value={quickOrganizer}
                           onChange={(e) => setQuickOrganizer(e.target.value)}
-                          className="w-full appearance-none rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                          className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                         >
                           {himaOrganizers.map((h) => (
                             <option key={h.id} value={h.shortName}>
@@ -1581,7 +1581,7 @@ export function CampusCalendarClient({
                         value={quickBorrowerName}
                         onChange={(e) => setQuickBorrowerName(e.target.value)}
                         placeholder="Nama penanggung jawab"
-                        className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                        className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
                       />
                     </div>
                   </div>
@@ -1600,7 +1600,7 @@ export function CampusCalendarClient({
                       value={quickContact}
                       onChange={(e) => setQuickContact(e.target.value)}
                       placeholder="0812xxxxxxxx"
-                      className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs font-mono text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs font-mono text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </div>
 
@@ -1617,7 +1617,7 @@ export function CampusCalendarClient({
                       value={quickPurpose}
                       onChange={(e) => setQuickPurpose(e.target.value)}
                       placeholder="Jelaskan singkat kebutuhan peminjaman ruangan..."
-                      className="w-full rounded-xl border border-[#6D9773]/35 bg-white dark:bg-[#173F32] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(12,59,46,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </div>
                 </div>
@@ -1644,7 +1644,7 @@ export function CampusCalendarClient({
                           onClick={() => setQuickPaymentMethod(pm.id)}
                           className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                             quickPaymentMethod === pm.id
-                              ? "bg-[#6D9773] text-white dark:bg-[#FFBA00] dark:text-[#0C3B2E]"
+                              ? "bg-[#8A8A8A] text-white dark:bg-[#FFBA00] dark:text-[#242424]"
                               : "bg-surface text-muted hover:text-foreground"
                           }`}
                         >
@@ -1653,7 +1653,7 @@ export function CampusCalendarClient({
                       ))}
                     </div>
 
-                    <span className="text-lg font-bold font-mono text-[#0C3B2E] dark:text-[#FFBA00] tabular-nums">
+                    <span className="text-lg font-bold font-mono text-[#1C1C1C] dark:text-[#FFBA00] tabular-nums">
                       {formatRupiah(totalRentalPrice)}
                     </span>
                   </div>
@@ -1671,9 +1671,9 @@ export function CampusCalendarClient({
                 {bookingSuccess && (
                   <div
                     role="status"
-                    className="rounded-xl bg-[#6D9773]/18 p-3.5 space-y-1 text-xs"
+                    className="rounded-xl bg-[#8A8A8A]/18 p-3.5 space-y-1 text-xs"
                   >
-                    <p className="font-bold text-[#0C3B2E] dark:text-[#FFBA00]">
+                    <p className="font-bold text-[#1C1C1C] dark:text-[#FFBA00]">
                       Jadwal Terkunci &amp; Terbayar!
                     </p>
                     <p className="text-foreground">
@@ -1688,7 +1688,7 @@ export function CampusCalendarClient({
                     </p>
                     <Link
                       href="/profile"
-                      className="inline-block pt-1 text-[11px] font-semibold text-[#0C3B2E] dark:text-[#FFBA00] underline"
+                      className="inline-block pt-1 text-[11px] font-semibold text-[#1C1C1C] dark:text-[#FFBA00] underline"
                     >
                       Lihat di Profil &amp; Invoice Saya
                     </Link>
@@ -1698,7 +1698,7 @@ export function CampusCalendarClient({
                 <button
                   type="submit"
                   disabled={isSubmitting || Boolean(conflictDetails) || isTimeInvalid}
-                  className="w-full py-3.5 px-5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm shadow-[0_10px_24px_rgba(255,186,0,0.25)] transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
+                  className="w-full py-3.5 px-5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-sm shadow-[0_10px_24px_rgba(255,186,0,0.25)] transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
                 >
                   {isSubmitting
                     ? "Memproses Pembayaran..."

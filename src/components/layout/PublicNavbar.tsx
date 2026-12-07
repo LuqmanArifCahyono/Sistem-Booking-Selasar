@@ -24,7 +24,7 @@ const NAV_ITEMS: { href: string; label: string; match: PublicNavbarProps["active
 export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
   return (
     <header className="sticky top-0 z-40 px-4 pt-4 transition-colors sm:px-8">
-      <div className="mx-auto flex max-w-[1340px] flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-full bg-white/72 px-5 py-2.5 shadow-[0_12px_36px_rgba(12,59,46,0.08)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 dark:bg-[#0C3B2E]/72 dark:shadow-[0_14px_38px_rgba(0,0,0,0.45)] sm:px-7">
+      <div className="mx-auto flex max-w-[1340px] flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-full bg-white/72 px-5 py-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.08)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 dark:bg-[#242424]/72 dark:shadow-[0_14px_38px_rgba(0,0,0,0.45)] sm:px-7">
         {/* Brand tanpa titik & tanpa teks "Surabaya" */}
         <Link href="/" className="group flex shrink-0 items-center">
           <span className="block text-base font-bold tracking-tight text-foreground sm:text-lg">
@@ -56,7 +56,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                   className={`pointer-events-none absolute bottom-0 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                     isActive
                       ? "w-full bg-accent"
-                      : "w-0 bg-[#6D9773] group-hover:w-full dark:bg-[#FFBA00]"
+                      : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
                   }`}
                 />
               </Link>
@@ -80,7 +80,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
               className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                 activePath === "/wrapped"
                   ? "w-full bg-accent"
-                  : "w-0 bg-[#6D9773] group-hover:w-full dark:bg-[#FFBA00]"
+                  : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
               }`}
             />
           </Link>
@@ -98,7 +98,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
               className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                 activePath === "/kalender"
                   ? "w-full bg-accent"
-                  : "w-0 bg-[#6D9773] group-hover:w-full dark:bg-[#FFBA00]"
+                  : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
               }`}
             />
           </Link>
@@ -108,7 +108,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           {user ? (
             <Link
               href={homePathForRole(user.role)}
-              className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(12,59,46,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
+              className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
             >
               <span>
                 {user.role === "SUPER_ADMIN"
@@ -118,7 +118,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                     : "Profil Saya"}
               </span>
               {user.role === "USER" && (user.unreadNotifications ?? 0) > 0 && (
-                <span className="rounded-full bg-[#FFBA00] px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums leading-none text-[#0C3B2E]">
+                <span className="rounded-full bg-[#FFBA00] px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums leading-none text-[#1C1C1C]">
                   {user.unreadNotifications}
                 </span>
               )}
@@ -126,7 +126,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
           ) : (
             <AuthTriggerButton
               tab="login"
-              className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(12,59,46,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
+              className="inline-flex min-h-10 cursor-pointer items-center whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
             >
               Masuk
             </AuthTriggerButton>

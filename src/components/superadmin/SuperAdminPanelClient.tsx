@@ -191,7 +191,7 @@ export function SuperAdminPanelClient({
                 aria-current={activeView === key ? "page" : undefined}
                 className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
                   activeView === key
-                    ? "bg-accent text-accent-foreground"
+                    ? "bg-[#FFBA00] text-[#1C1C1C]"
                     : "border border-line bg-surface text-muted"
                 }`}
               >

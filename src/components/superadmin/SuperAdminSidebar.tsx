@@ -151,7 +151,7 @@ export function SuperAdminSidebar({
               aria-current={isActive ? "page" : undefined}
               className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all ${
                 isActive
-                  ? "bg-accent text-accent-foreground shadow-sm"
+                  ? "bg-[#FFBA00] text-[#1C1C1C] shadow-sm"
                   : "text-foreground/70 hover:bg-surface-muted hover:text-foreground"
               }`}
             >
@@ -163,7 +163,7 @@ export function SuperAdminSidebar({
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     isActive
-                      ? "bg-white/20 text-accent-foreground"
+                      ? "bg-[#1C1C1C]/15 text-[#1C1C1C]"
                       : "bg-surface-muted text-muted"
                   }`}
                 >

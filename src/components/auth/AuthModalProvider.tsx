@@ -237,7 +237,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={closeAuthModal}
                 aria-label="Tutup jendela masuk"
-                className="p-2 rounded-full bg-surface-muted hover:bg-[#6D9773]/20 text-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
+                className="p-2 rounded-full bg-surface-muted hover:bg-[#8A8A8A]/20 text-muted hover:text-foreground transition-colors cursor-pointer shrink-0"
               >
                 <svg
                   aria-hidden="true"
@@ -259,7 +259,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => switchTab("login")}
                 className={`flex-1 py-2 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === "login"
-                    ? "bg-[#FFBA00] text-[#0C3B2E]"
+                    ? "bg-[#FFBA00] text-[#1C1C1C]"
                     : "text-muted hover:text-foreground hover:bg-surface-muted"
                 }`}
               >
@@ -270,7 +270,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => switchTab("register")}
                 className={`flex-1 py-2 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === "register"
-                    ? "bg-[#FFBA00] text-[#0C3B2E]"
+                    ? "bg-[#FFBA00] text-[#1C1C1C]"
                     : "text-muted hover:text-foreground hover:bg-surface-muted"
                 }`}
               >
@@ -361,7 +361,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full min-h-11 py-2.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                    className="w-full min-h-11 py-2.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
                   >
                     {isSubmitting ? "Membuat Akun..." : "Daftar & Langsung Masuk"}
                   </button>
@@ -393,28 +393,28 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       <button
                         type="button"
                         onClick={() => applyPreset("mahasiswa@campusspace.id", "user12345")}
-                        className="px-2.5 py-1 rounded-full bg-[#FFBA00]/25 text-[#0C3B2E] dark:text-[#FFBA00] font-semibold hover:bg-[#FFBA00]/40 cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-[#FFBA00]/25 text-[#1C1C1C] dark:text-[#FFBA00] font-semibold hover:bg-[#FFBA00]/40 cursor-pointer"
                       >
                         Penyewa (Luqman)
                       </button>
                       <button
                         type="button"
                         onClick={() => applyPreset("admin.nugasspace@campusspace.id", "admin12345")}
-                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#6D9773]/18 cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#8A8A8A]/18 cursor-pointer"
                       >
                         Admin NugasSpace
                       </button>
                       <button
                         type="button"
                         onClick={() => applyPreset("admin.koridor@campusspace.id", "admin12345")}
-                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#6D9773]/18 cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#8A8A8A]/18 cursor-pointer"
                       >
                         Admin Koridor
                       </button>
                       <button
                         type="button"
                         onClick={() => applyPreset("superadmin@campusspace.id", "superadmin2026")}
-                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#6D9773]/18 cursor-pointer"
+                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#8A8A8A]/18 cursor-pointer"
                       >
                         Super Admin
                       </button>
@@ -467,7 +467,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full min-h-11 py-2.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#0C3B2E] font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                      className="w-full min-h-11 py-2.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-sm transition-colors disabled:opacity-60 cursor-pointer"
                     >
                       {isSubmitting ? "Memverifikasi..." : "Masuk"}
                     </button>

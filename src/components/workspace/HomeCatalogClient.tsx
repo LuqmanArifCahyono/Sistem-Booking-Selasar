@@ -231,7 +231,7 @@ export function HomeCatalogClient({
     return (
       <article
         key={ws.id}
-        className="group rounded-[22px] bg-surface overflow-hidden flex flex-col shadow-[0_8px_28px_rgba(12,59,46,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(12,59,46,0.12)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
+        className="group rounded-[22px] bg-surface overflow-hidden flex flex-col shadow-[0_8px_28px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_44px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]"
       >
         <div
           className={`relative w-full overflow-hidden bg-surface-muted ${
@@ -250,20 +250,20 @@ export function HomeCatalogClient({
             </div>
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C3B2E]/85 via-[#0C3B2E]/20 to-black/10 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1C]/85 via-[#1C1C1C]/20 to-black/10 pointer-events-none" />
 
           {rankIndex === 0 && ws.sessions > 0 && isUnfiltered && (
-            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00] text-[#0C3B2E] text-xs font-bold tracking-tight shadow-sm">
+            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-xs font-bold tracking-tight shadow-sm">
               #1 Terpopuler
             </div>
           )}
           {rankIndex === 1 && isUnfiltered && (
-            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00]/90 text-[#0C3B2E] text-xs font-bold tracking-tight shadow-sm">
+            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFBA00]/90 text-[#1C1C1C] text-xs font-bold tracking-tight shadow-sm">
               #2 Terpopuler
             </div>
           )}
 
-          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#0C3B2E]/80 backdrop-blur-md text-xs font-semibold text-[#FFBA00] flex items-center gap-1 tabular-nums">
+          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#1C1C1C]/80 backdrop-blur-md text-xs font-semibold text-[#FFBA00] flex items-center gap-1 tabular-nums">
             <svg
               aria-hidden="true"
               className="w-3.5 h-3.5 text-[#FFBA00] fill-[#FFBA00]"
@@ -275,10 +275,10 @@ export function HomeCatalogClient({
           </div>
 
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs text-white">
-            <span className="px-2.5 py-1 rounded-full bg-[#0C3B2E]/75 backdrop-blur-md font-semibold uppercase tracking-wider text-[11px]">
+            <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 backdrop-blur-md font-semibold uppercase tracking-wider text-[11px]">
               {ws.faculty.replace(/_/g, " ")}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#0C3B2E]/75 backdrop-blur-md font-medium tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 backdrop-blur-md font-medium tabular-nums">
               {ws.rooms.length} ruangan
             </span>
           </div>
@@ -286,7 +286,7 @@ export function HomeCatalogClient({
 
         <div className="p-5 sm:p-6 flex-1 flex flex-col">
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-[#6D9773] dark:group-hover:text-[#FFBA00] transition-colors">
+            <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-[#8A8A8A] dark:group-hover:text-[#FFBA00] transition-colors">
               {ws.name}
             </h3>
 
@@ -334,7 +334,7 @@ export function HomeCatalogClient({
           <div className="mt-6 pt-4 border-t border-line flex items-center justify-between gap-3">
             <div>
               <span className="text-xs font-medium text-muted block">Tarif per jam</span>
-              <span className="text-sm sm:text-base font-bold text-[#0C3B2E] dark:text-[#FFBA00] tabular-nums">
+              <span className="text-sm sm:text-base font-bold text-[#1C1C1C] dark:text-[#FFBA00] tabular-nums">
                 {minPrice === maxPrice
                   ? `${formatCurrency(minPrice)}/jam`
                   : `${formatCurrency(minPrice)} – ${formatCurrency(maxPrice)}`}
@@ -343,7 +343,7 @@ export function HomeCatalogClient({
 
             <Link
               href={`/workspace/${ws.slug}`}
-              className="inline-flex min-h-11 items-center justify-center px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-accent hover:bg-accent-hover text-accent-foreground shadow-[0_6px_16px_rgba(12,59,46,0.16)] transition-all whitespace-nowrap active:scale-[0.98] dark:shadow-[0_6px_16px_rgba(255,186,0,0.2)]"
+              className="inline-flex min-h-11 items-center justify-center px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] shadow-[0_6px_16px_rgba(255,186,0,0.2)] transition-all whitespace-nowrap active:scale-[0.98]"
             >
               Lihat Ruangan
             </Link>
@@ -356,12 +356,12 @@ export function HomeCatalogClient({
   return (
     <div className="space-y-8">
       {/* Bar Pencarian & Filter Kategori tanpa stroke */}
-      <div className="p-4 sm:p-5 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] space-y-4">
+      <div className="p-4 sm:p-5 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] space-y-4">
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           <div className="relative flex-1">
             <svg
               aria-hidden="true"
-              className="w-4 h-4 text-[#6D9773] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#8A8A8A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               fill="none"
               stroke="currentColor"
               strokeWidth={2}
@@ -429,7 +429,7 @@ export function HomeCatalogClient({
 
       {/* Hasil Katalog */}
       {filtered.length === 0 ? (
-        <div className="p-12 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-3">
+        <div className="p-12 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-3">
           <p className="text-base font-semibold text-foreground">
             Tidak ada workspace yang cocok dengan pencarian Anda.
           </p>

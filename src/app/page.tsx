@@ -119,7 +119,7 @@ export default async function HomePage() {
       <main className="relative z-10 flex-1">
         {/* Hero pencarian workspace dengan Parallax Effect & Latar Putih Eye-Catching */}
         <section className="relative overflow-hidden">
-          {/* Lapisan Parallax Dekoratif (Palet #6D9773, #0C3B2E, #FFBA00, #FFBA00 - Tanpa Stroke) */}
+          {/* Lapisan Parallax Dekoratif (Palet #8A8A8A, #1C1C1C, #FFBA00, #FFBA00 - Tanpa Stroke) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <ParallaxLayer speed={-0.14} maxOffset={90} className="absolute bottom-6 left-1/3">
               <div className="h-56 w-56 rounded-full bg-[#FFBA00]/16 blur-3xl dark:bg-[#FFBA00]/15 sm:h-72 sm:w-72" />
@@ -131,7 +131,7 @@ export default async function HomePage() {
               <ParallaxLayer speed={-0.06} maxOffset={50}>
                 <h1 className="mx-auto max-w-[1000px] text-4xl font-semibold tracking-[-0.055em] leading-[1.04] text-foreground text-balance sm:text-6xl lg:text-[76px]">
                   Tempat kerja yang{" "}
-                  <span className="text-[#6D9773] dark:text-[#FFBA00]">pas</span>.
+                  <span className="text-[#8A8A8A] dark:text-[#FFBA00]">pas</span>.
                   <br className="hidden sm:block" /> Waktu Anda tetap{" "}
                   <span className="underline decoration-[#FFBA00] decoration-4 underline-offset-8">
                     milik Anda
@@ -142,7 +142,7 @@ export default async function HomePage() {
 
               {/* Bar Pencarian tanpa stroke tipis */}
               <ParallaxLayer speed={0.03} maxOffset={35} className="mt-12 sm:mt-16">
-                <div className="mx-auto grid w-full max-w-[1200px] gap-3 rounded-[24px] bg-surface p-3 text-left shadow-[0_14px_42px_rgba(12,59,46,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] sm:grid-cols-[1.35fr_1fr_0.8fr_auto] sm:items-end sm:gap-2 sm:p-3">
+                <div className="mx-auto grid w-full max-w-[1200px] gap-3 rounded-[24px] bg-surface p-3 text-left shadow-[0_14px_42px_rgba(0,0,0,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] sm:grid-cols-[1.35fr_1fr_0.8fr_auto] sm:items-end sm:gap-2 sm:p-3">
                   <label className="flex min-h-14 flex-col justify-center rounded-2xl px-3.5 transition-colors focus-within:bg-surface-muted/70">
                     <span className="text-xs font-semibold text-foreground">Area</span>
                     <input
@@ -171,7 +171,7 @@ export default async function HomePage() {
                   </label>
                   <a
                     href="#katalog"
-                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground shadow-[0_8px_20px_rgba(12,59,46,0.2)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:shadow-[0_8px_20px_rgba(255,186,0,0.22)]"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#FFBA00] px-6 text-sm font-semibold text-[#1C1C1C] shadow-[0_8px_20px_rgba(255,186,0,0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#FFD04D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFBA00]"
                   >
                     Cari ruang
                   </a>
@@ -180,9 +180,9 @@ export default async function HomePage() {
 
               {/* Statistik pemakaian workspace tanpa stroke luar */}
               <ParallaxLayer speed={0.05} maxOffset={40} className="mt-6 sm:mt-8">
-                <div className="mx-auto grid w-full max-w-[1200px] grid-cols-2 gap-4 rounded-[22px] bg-surface p-5 text-center shadow-[0_10px_32px_rgba(12,59,46,0.06)] dark:shadow-[0_12px_34px_rgba(0,0,0,0.4)] sm:grid-cols-4 sm:gap-6 sm:p-6">
+                <div className="mx-auto grid w-full max-w-[1200px] grid-cols-2 gap-4 rounded-[22px] bg-surface p-5 text-center shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_34px_rgba(0,0,0,0.4)] sm:grid-cols-4 sm:gap-6 sm:p-6">
                   <div>
-                    <div className="text-2xl font-semibold tracking-tight text-[#0C3B2E] dark:text-[#F8FAF9]">
+                    <div className="text-2xl font-semibold tracking-tight text-[#1C1C1C] dark:text-[#F5F5F5]">
                       {workspaces.length}
                     </div>
                     <div className="mt-1 text-xs text-muted">Mitra aktif</div>
@@ -194,7 +194,7 @@ export default async function HomePage() {
                     <div className="mt-1 text-xs text-muted">Sesi pemesanan</div>
                   </div>
                   <div className="col-span-2 flex flex-col items-center justify-center border-t border-line pt-4 sm:col-span-2 sm:border-l sm:border-t-0 sm:pt-0 sm:pl-5">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D9773] dark:text-[#FFBA00]">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A8A8A] dark:text-[#FFBA00]">
                       Paling sering dipilih
                     </span>
                     <Link

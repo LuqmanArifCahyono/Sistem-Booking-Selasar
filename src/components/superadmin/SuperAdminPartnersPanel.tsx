@@ -216,7 +216,7 @@ export function SuperAdminPartnersPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => runAction(p.id, "APPROVE_NEW", p.name, plan.id)}
-                      className="flex-1 py-2 px-3 rounded-control bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2 px-3 rounded-control bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold cursor-pointer disabled:opacity-50"
                     >
                       {isBusy ? "Memproses..." : "Setujui & Aktifkan"}
                     </button>
@@ -384,7 +384,7 @@ export function SuperAdminPartnersPanel({
                           type="button"
                           disabled={isBusy}
                           onClick={() => runAction(p.id, "EXTEND", p.name, selectedExtendPlan)}
-                          className="px-2.5 py-1 rounded-control bg-accent hover:bg-accent/90 text-accent-foreground font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-control bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Perpanjang
                         </button>

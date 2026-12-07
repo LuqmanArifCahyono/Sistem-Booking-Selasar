@@ -505,14 +505,14 @@ export function RevenueReportSection({
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-xs inline-block"
-                style={{ backgroundColor: mode === "admin" ? "#FFBA00" : "#B0E454" }}
+                style={{ backgroundColor: "#FFBA00" }}
               />
                             Omzet Kotor
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-xs inline-block"
-                style={{ backgroundColor: "#224F10" }}
+                style={{ backgroundColor: "#1C1C1C" }}
               />
                             {mode === "admin" ? "Hak Bersih (90%)" : "Komisi (10%)"}
             </span>
@@ -537,7 +537,7 @@ export function RevenueReportSection({
                   y1={y}
                   x2={chartWidth - padRight}
                   y2={y}
-                  stroke="#C9D6C0"
+                  stroke="#D0D0D0"
                   strokeOpacity={0.28}
                   strokeDasharray={ratio === 0 ? undefined : "3 3"}
                 />
@@ -546,7 +546,7 @@ export function RevenueReportSection({
                   y={y + 4}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#5F6F5E"
+                  fill="#6B6B6B"
                   fontFamily="ui-monospace, monospace"
                 >
                   {formatCompactRp(val)}
@@ -577,7 +577,7 @@ export function RevenueReportSection({
                   width={barW}
                   height={grossH}
                   rx={4}
-                  fill={mode === "admin" ? "#FFBA00" : "#B0E454"}
+                  fill="#FFBA00"
                 />
                 {primaryH > 0 && (
                   <rect
@@ -586,7 +586,7 @@ export function RevenueReportSection({
                     width={barW}
                     height={primaryH}
                     rx={4}
-                    fill="#224F10"
+                    fill="#1C1C1C"
                   />
                 )}
                 {b.gross > 0 && (
@@ -596,7 +596,7 @@ export function RevenueReportSection({
                     textAnchor="middle"
                     fontSize="9"
                     fontWeight="700"
-                    fill="#3F6B0F"
+                    fill="#1C1C1C"
                     fontFamily="ui-monospace, monospace"
                   >
                     {formatCompactRp(b.gross)}
@@ -607,7 +607,7 @@ export function RevenueReportSection({
                   y={chartHeight - 14}
                   textAnchor="middle"
                   fontSize="10"
-                  fill="#5F6F5E"
+                  fill="#6B6B6B"
                 >
                   {b.label}
                 </text>

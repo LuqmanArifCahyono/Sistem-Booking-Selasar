@@ -296,7 +296,7 @@ export function WorkspaceDetailClient({
                 <span className="rounded-full border border-line px-3 py-1.5">{workspace.rooms.length} pilihan ruangan</span>
               </div>
             </div>
-            <button type="button" onClick={() => handleOpenBooking()} className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover cursor-pointer">
+            <button type="button" onClick={() => handleOpenBooking()} className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] px-6 py-3 text-sm font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] cursor-pointer">
               Cari waktu booking <span className="ml-2" aria-hidden="true">↗</span>
             </button>
           </div>
@@ -432,7 +432,7 @@ export function WorkspaceDetailClient({
                     <button
                       type="button"
                       onClick={() => handleOpenBooking(room.id, calendarDate)}
-                      className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-accent text-white text-sm font-semibold hover:bg-accent/85 transition-colors cursor-pointer active:scale-[0.99]"
+                      className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-sm font-semibold hover:bg-[#FFD04D] transition-colors cursor-pointer active:scale-[0.99]"
                     >
                       Sewa Ruang
                     </button>
@@ -460,7 +460,7 @@ export function WorkspaceDetailClient({
                 <button
                   type="button"
                   onClick={() => handleOpenBooking()}
-                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
+                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
                 >
                   Lanjutkan Pilih Ruangan &amp; Bayar
                 </button>
@@ -534,7 +534,7 @@ export function WorkspaceDetailClient({
                           <button
                             type="button"
                             onClick={() => handleOrderWithFacility(pkg.id)}
-                            className="px-3 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-3 py-2 rounded-control bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold transition-colors cursor-pointer"
                           >
                             Pesan Paket Ini
                           </button>
@@ -619,7 +619,7 @@ export function WorkspaceDetailClient({
                             <button
                               type="button"
                               onClick={() => handleOrderWithFacility(item.id)}
-                              className="text-xs font-semibold text-accent hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-[#FFBA00] hover:underline cursor-pointer"
                             >
                               + Pesan dengan Ruang
                             </button>
@@ -658,7 +658,7 @@ export function WorkspaceDetailClient({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {quickDates.map((qd) => (
-                    <button key={qd.value} type="button" onClick={() => setCalendarDate(qd.value)} className={`min-h-11 rounded-full border px-4 text-xs font-bold transition-colors cursor-pointer ${calendarDate === qd.value ? "border-accent bg-accent text-accent-foreground" : "border-line bg-background text-foreground hover:border-accent hover:bg-accent/10"}`}>
+                    <button key={qd.value} type="button" onClick={() => setCalendarDate(qd.value)} className={`min-h-11 rounded-full border px-4 text-xs font-bold transition-colors cursor-pointer ${calendarDate === qd.value ? "border-[#FFBA00] bg-[#FFBA00] text-[#1C1C1C]" : "border-line bg-background text-foreground hover:border-[#FFBA00] hover:bg-[#FFBA00]/10"}`}>
                       {qd.label}
                     </button>
                   ))}
@@ -685,7 +685,7 @@ export function WorkspaceDetailClient({
                         <h4 className="truncate text-base font-bold tracking-[-.02em] text-foreground">{room.name}</h4>
                         <p className="mt-1 text-xs text-muted">Kapasitas {room.capacity} orang <span className="mx-1 text-line">·</span> Rp {Number(room.pricePerHour).toLocaleString("id-ID")}/jam</p>
                       </div>
-                      <button type="button" onClick={() => handleOpenBooking(room.id, calendarDate)} className="min-h-11 shrink-0 rounded-full bg-accent px-4 text-xs font-bold text-accent-foreground transition-colors hover:bg-accent-hover cursor-pointer">Pesan</button>
+                      <button type="button" onClick={() => handleOpenBooking(room.id, calendarDate)} className="min-h-11 shrink-0 rounded-full bg-[#FFBA00] px-4 text-xs font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] cursor-pointer">Pesan</button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
                       {HOURS.map((hour) => {
@@ -698,7 +698,7 @@ export function WorkspaceDetailClient({
                             <span className="block font-mono text-xs font-bold tabular-nums text-status-cancelled">{label}</span><span className="mt-2 block truncate text-[11px] font-semibold text-status-cancelled">Terisi</span>
                           </div>
                         ) : (
-                          <button key={hour} type="button" onClick={() => handleOpenBooking(room.id, calendarDate, hour)} title={`Tersedia pukul ${label} — klik untuk memesan`} className="min-h-[68px] rounded-[14px] border border-accent/20 bg-accent/5 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-accent hover:bg-accent/15 cursor-pointer">
+                          <button key={hour} type="button" onClick={() => handleOpenBooking(room.id, calendarDate, hour)} title={`Tersedia pukul ${label} — klik untuk memesan`} className="min-h-[68px] rounded-[14px] border border-[#FFBA00]/25 bg-[#FFBA00]/5 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-[#FFBA00] hover:bg-[#FFBA00]/15 cursor-pointer">
                             <span className="block font-mono text-xs font-bold tabular-nums text-foreground">{label}</span><span className="mt-2 block text-[11px] font-semibold text-accent">Tersedia <span aria-hidden="true">↗</span></span>
                           </button>
                         );
@@ -784,7 +784,7 @@ export function WorkspaceDetailClient({
                       <h4 className="mt-2 text-lg font-bold tracking-[-.025em] text-foreground">{fac.name}</h4>
                       {fac.description && <p className="mt-2 text-sm leading-relaxed text-muted">{fac.description}</p>}
                     </div>
-                    <button type="button" onClick={() => handleOrderWithFacility(fac.id)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line bg-background px-4 text-xs font-bold text-foreground transition-colors hover:border-accent hover:bg-accent/10 cursor-pointer">Tambahkan ke pesanan <span className="ml-2" aria-hidden="true">+</span></button>
+                    <button type="button" onClick={() => handleOrderWithFacility(fac.id)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#FFBA00] px-4 text-xs font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] cursor-pointer">Tambahkan ke pesanan <span className="ml-2" aria-hidden="true">+</span></button>
                   </article>
                 ))}
               </div>

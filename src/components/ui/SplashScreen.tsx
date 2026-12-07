@@ -39,7 +39,7 @@ export function SplashScreen() {
       <div className="flex flex-col items-center gap-5">
         {/* Pop-out Logo dengan Efek Kilap Diagonal (tanpa stroke border) */}
         <div className="relative animate-splash-logo">
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-surface shadow-[0_14px_38px_rgba(12,59,46,0.16)]">
+          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-surface shadow-[0_14px_38px_rgba(0,0,0,0.16)]">
             <Image
               src="/hanni.jpg"
               alt="Logo VeteranSpace"
@@ -59,8 +59,8 @@ export function SplashScreen() {
         <div className="text-center space-y-1.5">
           <div className="overflow-hidden py-1">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight animate-splash-word">
-              <span className="text-[#0C3B2E] dark:text-[#F8FAF9]">Veteran</span>
-              <span className="text-[#6D9773] dark:text-[#FFBA00]">Space</span>
+              <span className="text-[#1C1C1C] dark:text-[#F5F5F5]">Veteran</span>
+              <span className="text-[#8A8A8A] dark:text-[#FFBA00]">Space</span>
             </p>
           </div>
 

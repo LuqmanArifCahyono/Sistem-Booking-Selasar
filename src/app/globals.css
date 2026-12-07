@@ -4,37 +4,41 @@
 
 /*
  * Token desain VeteranSpace.
- * Palet utama: #0C3B2E (Deep Forest), #6D9773 (Sage), #FFBA00 (Bronze), #FFBA00 (Gold).
- * Mode terang memakai latar putih (#FFFFFF) yang bersih & eye-catching.
+ * Palet monokrom modern: hitam/charcoal sebagai identitas utama, putih/off-white
+ * sebagai dasar, abu-abu sebagai aksen netral. Gradasi digunakan secara
+ * selektif untuk memberi kedalaman visual pada background, card, dan sidebar.
+ * Warna aksen oranye (#FFBA00 / gold) dan status (done/success) dipertahankan
+ * sebagai warna independen, bukan bagian dari sistem tema utama.
  */
 :root {
   /* Dasar */
   --background: #FFFFFF;
-  --foreground: #0C3B2E;
+  --foreground: #1C1C1C;
   --surface: #FFFFFF;
-  --surface-muted: #F2F6F3;
-  --muted: #526B62;
-  --line: rgba(12, 59, 46, 0.08);
+  --surface-muted: #F8F8F8;
+  --muted: #6B6B6B;
+  --line: rgba(0, 0, 0, 0.08);
 
-  /* Palet Brand */
-  --brand-forest: #0C3B2E;
-  --brand-sage: #6D9773;
+  /* Palet Brand — monokrom charcoal; gold/oranye tetap sebagai aksen independen */
+  --brand-forest: #1C1C1C;
+  --brand-sage: #8A8A8A;
   --brand-bronze: #FFBA00;
   --brand-gold: #FFBA00;
 
-  /* Aksen */
-  --accent: #0C3B2E;
-  --accent-hover: #145342;
-  --accent-soft: rgba(109, 151, 115, 0.14);
+  /* Aksen utama (charcoal dengan kedalaman gradasi) */
+  --accent: #1C1C1C;
+  --accent-hover: #333333;
+  --accent-soft: rgba(0, 0, 0, 0.05);
   --accent-foreground: #FFFFFF;
 
-  /* Aksen lime SpaceAnyar (highlight chip) — dipakai pada tema super-admin */
-  --accent-lime: #B0E454;
-  --accent-lime-soft: #EAFFD0;
-  --accent-lime-ink: #193B0B;
+  /* Aksen highlight panel (sebelumnya lime SpaceAnyar) — dipetakan ke gold
+     agar seluruh dashboard (super admin, mitra, profil) seragam monokrom+gold. */
+  --accent-lime: #FFBA00;
+  --accent-lime-soft: rgba(255, 186, 0, 0.14);
+  --accent-lime-ink: #1C1C1C;
 
-  /* Status peminjaman */
-  --status-scheduled: #0C3B2E;
+  /* Status peminjaman — warna fungsional, dipertahankan */
+  --status-scheduled: #1C1C1C;
   --status-done: #6D9773;
   --status-expired: #FFBA00;
   --status-cancelled: #8A8A8A;
@@ -46,14 +50,14 @@
   /* Tipografi */
   --text-body: 14px;
   --text-caption: 12px;
-  --calendar-cell-border: #E2E8F0;
-  --calendar-cell-bg: #F2F6F3;
-  --calendar-cell-muted: #E5ECE8;
-  --calendar-agenda-bg: #0C3B2E;
+  --calendar-cell-border: #E5E5E5;
+  --calendar-cell-bg: #F8F8F8;
+  --calendar-cell-muted: #EFEFEF;
+  --calendar-agenda-bg: #1C1C1C;
   --calendar-agenda-text: #FFFFFF;
-  --calendar-agenda-meta: #D5E1DB;
-  --calendar-focus: #0C3B2E;
-  --calendar-shadow: 0 2px 6px rgba(12, 59, 46, 0.12);
+  --calendar-agenda-meta: #D0D0D0;
+  --calendar-focus: #1C1C1C;
+  --calendar-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 .calendar-focus-visible:focus-visible {
@@ -62,52 +66,55 @@
 } 
 
 .dark {
-  --calendar-cell-border: #6D9773;
-  --calendar-cell-bg: #173F32;
-  --calendar-cell-muted: #102C25;
-  --calendar-agenda-bg: #F2F6F3;
-  --calendar-agenda-text: #0C3B2E;
-  --calendar-agenda-meta: #38584B;
-  --calendar-focus: #FFBA00;
-  --calendar-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --calendar-cell-border: #3A3A3A;
+  --calendar-cell-bg: #1C1C1C;
+  --calendar-cell-muted: #151515;
+  --calendar-agenda-bg: #F5F5F5;
+  --calendar-agenda-text: #1C1C1C;
+  --calendar-agenda-meta: #6B6B6B;
+  --calendar-focus: #F5F5F5;
+  --calendar-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .dark {
-  --background: #071A14;
-  --foreground: #F8FAF9;
-  --surface: #0C3B2E;
-  --surface-muted: #144B3B;
-  --muted: #A7C2B4;
-  --line: rgba(255, 255, 255, 0.12);
+  /* Dark mode monokrom: charcoal/graphite bergradasi, bukan hitam pekat.
+     Hierarki visual: background tergelap, surface lebih terang, surface-muted
+     paling terang antar lapis gelap. */
+  --background: #151515;
+  --foreground: #F5F5F5;
+  --surface: #242424;
+  --surface-muted: #303030;
+  --muted: #A3A3A3;
+  --line: rgba(255, 255, 255, 0.08);
 
-  --accent: #FFBA00;
-  --accent-hover: #FFD04D;
-  --accent-soft: rgba(255, 186, 0, 0.16);
-  --accent-foreground: #172033;
+  --accent: #F5F5F5;
+  --accent-hover: #E5E5E5;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #151515;
 
-  --accent-lime: #B0E454;
-  --accent-lime-soft: rgba(176, 228, 84, 0.16);
-  --accent-lime-ink: #CDF090;
+  --accent-lime: #FFBA00;
+  --accent-lime-soft: rgba(255, 186, 0, 0.16);
+  --accent-lime-ink: #FFBA00;
 
-  --status-scheduled: #FFBA00;
+  --status-scheduled: #F5F5F5;
   --status-done: #6D9773;
   --status-expired: #FFBA00;
-  --status-cancelled: #9CB5AA;
+  --status-cancelled: #9CA3A3;
 }
 
 /*
- * Tema SpaceAnyar — scope khusus panel super admin.
- * Dipakai dengan class .theme-spaceanyar pada shell SuperAdminPanelClient
- * agar token warna mengikuti palet acuan SpaceAnyar tanpa mengubah halaman lain.
+ * Variasi aksen gold untuk panel Admin Mitra / Super Admin.
+ * Ditumpangkan di atas .theme-spaceanyar (yang kini monokrom) agar aksen
+ * utama panel memakai gold — konsisten dengan dashboard profil.
  */
 .theme-spaceanyar.theme-mitra-yellow {
-  --brand-sage: #B0E454;
+  --brand-sage: #8A8A8A;
   --brand-bronze: #FFBA00;
   --brand-gold: #FFBA00;
   --accent: #FFBA00;
   --accent-hover: #FFD04D;
   --accent-soft: rgba(255, 186, 0, 0.16);
-  --accent-foreground: #172033;
+  --accent-foreground: #1C1C1C;
 }
 
 /* Aksen visual khusus Panel Mitra; tidak mengubah panel lain. */
@@ -131,63 +138,70 @@
   background-color: rgba(255, 186, 0, 0.16);
 }
 
+/*
+ * Tema panel Super Admin / Admin Mitra.
+ * Disamakan dengan tema utama monokrom (dashboard profil) — sebelumnya memakai
+ * palet ivory-hijau SpaceAnyar. Token di sini mengikuti palet monokrom utama
+ * (charcoal di light, graphite di dark) dengan aksen gold agar konsisten dengan
+ * seluruh dashboard. --accent-lime dipetakan ke gold supaya chip aksen lama
+ * tetap berfungsi namun tampil seragam.
+ */
 .theme-spaceanyar {
-  --background: #F7FAF3;
-  --foreground: #0D0D0D;
+  --background: #FFFFFF;
+  --foreground: #1C1C1C;
   --surface: #FFFFFF;
-  --surface-muted: #F0F5EA;
-  --muted: #5F6F5E;
-  --line: rgba(13, 13, 13, 0.08);
+  --surface-muted: #F8F8F8;
+  --muted: #6B6B6B;
+  --line: rgba(0, 0, 0, 0.08);
 
-  --brand-forest: #224F10;
-  --brand-sage: #9FD442;
-  --brand-bronze: #B0E454;
-  --brand-gold: #B0E454;
+  --brand-forest: #1C1C1C;
+  --brand-sage: #8A8A8A;
+  --brand-bronze: #FFBA00;
+  --brand-gold: #FFBA00;
 
-  --accent: #224F10;
-  --accent-hover: #193B0B;
-  --accent-soft: rgba(176, 228, 84, 0.16);
+  --accent: #1C1C1C;
+  --accent-hover: #333333;
+  --accent-soft: rgba(0, 0, 0, 0.05);
   --accent-foreground: #FFFFFF;
 
-  --accent-lime: #B0E454;
-  --accent-lime-soft: #EAFFD0;
-  --accent-lime-ink: #193B0B;
+  /* Aksen panel dipetakan ke gold (sama dengan .theme-mitra-yellow),
+     bukan lime SpaceAnyar, agar seragam dengan dashboard mitra/profil. */
+  --accent-lime: #FFBA00;
+  --accent-lime-soft: rgba(255, 186, 0, 0.14);
+  --accent-lime-ink: #1C1C1C;
 
-  /* Status tetap semantik namun diredupkan agar kontras di atas ivory */
-  --status-scheduled: #224F10;
-  --status-done: #3F7A1F;
-  --status-expired: #A16207;
-  --status-cancelled: #6B736B;
-
-  font-family: "Plus Jakarta Sans", var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --status-scheduled: #1C1C1C;
+  --status-done: #6D9773;
+  --status-expired: #FFBA00;
+  --status-cancelled: #8A8A8A;
 }
 
 .dark .theme-spaceanyar {
-  --background: #0B1009;
-  --foreground: #F2F7EE;
-  --surface: #141B10;
-  --surface-muted: #1C2616;
-  --muted: #A7B8A0;
-  --line: rgba(255, 255, 255, 0.1);
+  --background: #151515;
+  --foreground: #F5F5F5;
+  --surface: #242424;
+  --surface-muted: #303030;
+  --muted: #A3A3A3;
+  --line: rgba(255, 255, 255, 0.08);
 
-  --brand-forest: #B0E454;
-  --brand-sage: #9FD442;
-  --brand-bronze: #B0E454;
-  --brand-gold: #B0E454;
+  --brand-forest: #F5F5F5;
+  --brand-sage: #A3A3A3;
+  --brand-bronze: #FFBA00;
+  --brand-gold: #FFBA00;
 
-  --accent: #B0E454;
-  --accent-hover: #C6F080;
-  --accent-soft: rgba(176, 228, 84, 0.14);
-  --accent-foreground: #14200F;
+  --accent: #F5F5F5;
+  --accent-hover: #E5E5E5;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #151515;
 
-  --accent-lime: #B0E454;
-  --accent-lime-soft: rgba(176, 228, 84, 0.16);
-  --accent-lime-ink: #CDF090;
+  --accent-lime: #FFBA00;
+  --accent-lime-soft: rgba(255, 186, 0, 0.14);
+  --accent-lime-ink: #FFBA00;
 
-  --status-scheduled: #B0E454;
-  --status-done: #9FD442;
-  --status-expired: #F0C674;
-  --status-cancelled: #9CB5AA;
+  --status-scheduled: #F5F5F5;
+  --status-done: #6D9773;
+  --status-expired: #FFBA00;
+  --status-cancelled: #9CA3A3;
 }
 
 
@@ -234,7 +248,7 @@ body {
 
 @layer components {
   :where(.rounded-panel, .rounded-2xl, .rounded-3xl, [class*="rounded-["]):where(.bg-surface) {
-    box-shadow: 0 8px 28px rgba(12, 59, 46, 0.06);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
   }
   :where(.dark .rounded-panel, .dark .rounded-2xl, .dark .rounded-3xl, .dark [class*="rounded-["]):where(.bg-surface) {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
@@ -323,16 +337,16 @@ body {
    layer reveal tampil light sementara layer utama masih dark. */
 .theme-reveal-layer.theme-force-light {
   --background: #FFFFFF;
-  --foreground: #0C3B2E;
+  --foreground: #1C1C1C;
   --surface: #FFFFFF;
-  --surface-muted: #F2F6F3;
-  --muted: #526B62;
-  --line: rgba(12, 59, 46, 0.08);
-  --accent: #0C3B2E;
-  --accent-hover: #145342;
-  --accent-soft: rgba(109, 151, 115, 0.14);
+  --surface-muted: #F8F8F8;
+  --muted: #6B6B6B;
+  --line: rgba(0, 0, 0, 0.08);
+  --accent: #1C1C1C;
+  --accent-hover: #333333;
+  --accent-soft: rgba(0, 0, 0, 0.05);
   --accent-foreground: #FFFFFF;
-  --status-scheduled: #0C3B2E;
+  --status-scheduled: #1C1C1C;
   --status-done: #6D9773;
   --status-expired: #FFBA00;
   --status-cancelled: #8A8A8A;
@@ -342,20 +356,20 @@ body {
    Mengoverride CSS variables ke nilai dark di dalam layer ini saja, sehingga
    layer reveal tampil dark sementara layer utama masih light. */
 .theme-reveal-layer.dark {
-  --background: #071A14;
-  --foreground: #F8FAF9;
-  --surface: #0C3B2E;
-  --surface-muted: #144B3B;
-  --muted: #A7C2B4;
-  --line: rgba(255, 255, 255, 0.12);
-  --accent: #FFBA00;
-  --accent-hover: #FFD04D;
-  --accent-soft: rgba(255, 186, 0, 0.16);
-  --accent-foreground: #172033;
-  --status-scheduled: #FFBA00;
+  --background: #151515;
+  --foreground: #F5F5F5;
+  --surface: #242424;
+  --surface-muted: #303030;
+  --muted: #A3A3A3;
+  --line: rgba(255, 255, 255, 0.08);
+  --accent: #F5F5F5;
+  --accent-hover: #E5E5E5;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #151515;
+  --status-scheduled: #F5F5F5;
   --status-done: #6D9773;
   --status-expired: #FFBA00;
-  --status-cancelled: #9CB5AA;
+  --status-cancelled: #9CA3A3;
 }
 
 /* Saat transisi berjalan: tampilkan layer, kembangkan clip-path dari pojok
@@ -413,7 +427,7 @@ html.theme-reveal-fadeout .theme-reveal-layer {
   }
   75% {
     transform: scale(1.05);
-    box-shadow: 0 0 0 4px rgba(109, 151, 115, 0.22);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.22);
   }
   100% {
     transform: scale(1);

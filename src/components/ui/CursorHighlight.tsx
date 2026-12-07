@@ -45,7 +45,7 @@ export function CursorHighlight() {
         willChange: "transform",
       }}
     >
-      <div className="w-9 h-9 rounded-full bg-[#6D9773]/15 dark:bg-[#FFBA00]/15 backdrop-blur-[0.5px] transition-transform duration-75 ease-out" />
+      <div className="w-9 h-9 rounded-full bg-[#8A8A8A]/15 dark:bg-[#FFBA00]/15 backdrop-blur-[0.5px] transition-transform duration-75 ease-out" />
     </div>
   );
 }

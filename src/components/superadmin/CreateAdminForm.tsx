@@ -220,7 +220,7 @@ export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-xs sm:text-sm font-semibold text-accent-foreground shadow-xs transition-all hover:bg-accent-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+        className="flex min-h-11 w-full items-center justify-center rounded-xl bg-[#FFBA00] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#1C1C1C] shadow-xs transition-all hover:bg-[#FFD04D] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
       >
         {isSubmitting ? "Membuat akun..." : "Buat Akun Admin"}
       </button>
