@@ -33,7 +33,7 @@ export function AdminTimelineView({
           <div className="flex items-center gap-2 text-xs text-muted mt-0.5 flex-wrap">
             <span>Jadwal tanggal {dateFormatted}</span>
             <span>•</span>
-            <span className="text-amber-700 dark:text-amber-400 font-medium">
+            <span className="text-accent font-medium">
               Manajemen slot waktu terintegrasi real-time
             </span>
           </div>

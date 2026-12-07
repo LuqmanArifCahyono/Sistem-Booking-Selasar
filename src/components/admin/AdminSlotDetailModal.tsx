@@ -67,21 +67,21 @@ export function AdminSlotDetailModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-slot-title"
-        className="w-full max-w-lg bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] rounded-2xl shadow-xl p-5 sm:p-6 transition-all"
+        className="w-full max-w-lg bg-surface border border-line rounded-2xl shadow-xl p-5 sm:p-6 transition-all"
       >
         {/* Header Modal */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] dark:border-[#1E293B]">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#2563EB]/10 dark:bg-[#93C5FD]/10 border border-[#2563EB]/20 flex items-center justify-center text-[#2563EB] dark:text-[#93C5FD]">
+            <div className="w-8 h-8 rounded-lg bg-accent/10 dark:bg-accent-lime/10 border border-accent/20 flex items-center justify-center text-accent dark:text-accent-lime">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
             <div>
-              <h3 id="modal-slot-title" className="text-base font-bold text-[#0F172B] dark:text-[#F8FAFC]">
+              <h3 id="modal-slot-title" className="text-base font-bold text-foreground">
                 Detail Jadwal Ruangan
               </h3>
-              <p className="text-xs text-[#62748E] dark:text-[#94A3B8]">
+              <p className="text-xs text-muted">
                 Informasi lengkap slot dan peminjam ormawa
               </p>
             </div>
@@ -90,7 +90,7 @@ export function AdminSlotDetailModal({
           {/* Badge Status */}
           <div>
             {isDipesan && (
-              <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+              <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-status-done/12 dark:bg-status-done/15 text-status-done border border-status-done/30 dark:border-status-done/30">
                 Dipesan
               </span>
             )}
@@ -100,7 +100,7 @@ export function AdminSlotDetailModal({
               </span>
             )}
             {isTersedia && (
-              <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300">
+              <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-status-done/12 text-status-done border border-status-done/30">
                 Tersedia
               </span>
             )}
@@ -111,20 +111,20 @@ export function AdminSlotDetailModal({
         <div className="mt-4 space-y-3.5 text-xs">
           {/* Organisasi & Event */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B]">
-              <span className="text-[10px] font-bold text-[#62748E] dark:text-[#94A3B8] uppercase tracking-wider block">
+            <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
+              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
                 Organisasi Penyelenggara
               </span>
-              <span className="text-xs font-bold text-[#0F172B] dark:text-[#F8FAFC] mt-1 block">
+              <span className="text-xs font-bold text-foreground mt-1 block">
                 {slot.organizationName || "Workspace"}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B]">
-              <span className="text-[10px] font-bold text-[#62748E] dark:text-[#94A3B8] uppercase tracking-wider block">
+            <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
+              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
                 Nama Agenda / Event
               </span>
-              <span className="text-xs font-bold text-[#0F172B] dark:text-[#F8FAFC] mt-1 block">
+              <span className="text-xs font-bold text-foreground mt-1 block">
                 {slot.eventName}
               </span>
             </div>
@@ -132,57 +132,57 @@ export function AdminSlotDetailModal({
 
           {/* Tanggal & Waktu */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B]">
-              <span className="text-[10px] font-bold text-[#62748E] dark:text-[#94A3B8] uppercase tracking-wider block">
+            <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
+              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
                 Tanggal Terpilih
               </span>
-              <span className="text-xs font-semibold text-[#0F172B] dark:text-[#F8FAFC] mt-1 block">
+              <span className="text-xs font-semibold text-foreground mt-1 block">
                 {formatSlotDateWithDay(slot.date)}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B]">
-              <span className="text-[10px] font-bold text-[#62748E] dark:text-[#94A3B8] uppercase tracking-wider block">
+            <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
+              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
                 Waktu Pelaksanaan
               </span>
-              <span className="text-xs font-bold text-[#2563EB] dark:text-[#93C5FD] mt-1 block">
+              <span className="text-xs font-bold text-accent dark:text-accent-lime mt-1 block">
                 {slot.timeSlot}
               </span>
             </div>
           </div>
 
           {/* Penanggung Jawab & Kontak */}
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B]">
+          <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-[#62748E] dark:text-[#94A3B8] uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-muted uppercase tracking-wider">
                 Penanggung Jawab (PJ)
               </span>
-              <span className="text-[11px] text-[#2563EB] dark:text-[#93C5FD] font-mono">
+              <span className="text-[11px] text-accent dark:text-accent-lime font-mono">
                 {slot.contactPJ || "Kontak tersedia di akun ormawa"}
               </span>
             </div>
-            <span className="text-xs font-semibold text-[#0F172B] dark:text-[#F8FAFC] mt-1 block">
+            <span className="text-xs font-semibold text-foreground mt-1 block">
               {slot.personInCharge || "Belum ditentukan"}
             </span>
           </div>
 
           {/* Keperluan Peminjaman */}
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[#1E293B]">
-            <span className="text-[10px] font-bold text-[#62748E] dark:text-[#94A3B8] uppercase tracking-wider block mb-1">
+          <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
+            <span className="text-[10px] font-bold text-muted uppercase tracking-wider block mb-1">
               Keperluan Peminjaman
             </span>
-            <p className="text-xs text-[#314158] dark:text-[#CBD5E1] leading-relaxed">
+            <p className="text-xs text-foreground leading-relaxed">
               {slot.purpose || "Pemesanan ruang kerja/meeting melalui sistem VeteranSpace."}
             </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-foreground">
+          <div className="p-3 rounded-xl bg-accent-soft border border-accent/25 text-xs text-foreground">
             <strong>Kontrol Pengelola:</strong> Anda dapat mengubah jadwal atau membatalkan pesanan ini. Jika dibatalkan, pesan alasan akan dikirim otomatis sebagai notifikasi ke akun penyewa.
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-5 pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-2 flex-wrap">
+        <div className="mt-5 pt-3 border-t border-line flex items-center justify-between gap-2 flex-wrap">
           {isDipesan && (isSuperAdmin || userRole === "ADMIN") ? (
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -191,7 +191,7 @@ export function AdminSlotDetailModal({
                   onClose();
                   onEditBooking?.(slot);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-accent hover:bg-accent-hover text-accent-foreground transition-colors cursor-pointer"
               >
                 Ubah Jadwal
               </button>
@@ -213,7 +213,7 @@ export function AdminSlotDetailModal({
                   onClick={handleDeleteClick}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                     confirmDelete
-                      ? "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
+                      ? "bg-red-600 hover:bg-red-700 text-white"
                       : "border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                   }`}
                 >
@@ -229,7 +229,7 @@ export function AdminSlotDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold rounded-lg bg-[#0F172B] dark:bg-[#1E293B] hover:bg-[#334155] text-white transition-all cursor-pointer shadow-xs"
+            className="px-4 py-2 text-xs font-bold rounded-lg bg-accent hover:bg-accent-hover text-accent-foreground transition-all cursor-pointer shadow-xs"
           >
             Tutup Detail
           </button>

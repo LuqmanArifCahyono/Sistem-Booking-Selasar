@@ -460,7 +460,7 @@ export function RevenueReportSection({
               type="checkbox"
               checked={includeUpcoming}
               onChange={(e) => setIncludeUpcoming(e.target.checked)}
-              className={`h-4 w-4 ${mode === "admin" ? "accent-amber-500" : "accent-accent"}`}
+              className="h-4 w-4 accent-accent"
             />
             <span>Sertakan booking lunas mendatang</span>
           </label>
@@ -482,7 +482,7 @@ export function RevenueReportSection({
           <span className="text-[11px] font-semibold text-muted uppercase block">
             {mode === "admin" ? "Hak Bersih Mitra (90%)" : "Komisi Platform (10%)"}
           </span>
-          <span className={`text-lg font-bold font-mono mt-1 block ${mode === "admin" ? "text-amber-700 dark:text-amber-400" : "text-accent"}`}>
+          <span className="text-lg font-bold font-mono mt-1 block text-accent">
             Rp {(mode === "admin" ? summary.net : summary.fee).toLocaleString("id-ID")}
           </span>
         </div>
@@ -505,14 +505,14 @@ export function RevenueReportSection({
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-xs inline-block"
-                style={{ backgroundColor: mode === "admin" ? "#FFBA00" : "#B0E454" }}
+                style={{ backgroundColor: "#B0E454" }}
               />
                             Omzet Kotor
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-xs inline-block"
-                style={{ backgroundColor: mode === "admin" ? "#0C3B2E" : "#224F10" }}
+                style={{ backgroundColor: "#224F10" }}
               />
                             {mode === "admin" ? "Hak Bersih (90%)" : "Komisi (10%)"}
             </span>
@@ -537,7 +537,7 @@ export function RevenueReportSection({
                   y1={y}
                   x2={chartWidth - padRight}
                   y2={y}
-                  stroke={mode === "admin" ? "#94a3b8" : "#C9D6C0"}
+                  stroke="#C9D6C0"
                   strokeOpacity={0.28}
                   strokeDasharray={ratio === 0 ? undefined : "3 3"}
                 />
@@ -546,7 +546,7 @@ export function RevenueReportSection({
                   y={y + 4}
                   textAnchor="end"
                   fontSize="10"
-                  fill={mode === "admin" ? "#64748b" : "#5F6F5E"}
+                  fill="#5F6F5E"
                   fontFamily="ui-monospace, monospace"
                 >
                   {formatCompactRp(val)}
@@ -577,7 +577,7 @@ export function RevenueReportSection({
                   width={barW}
                   height={grossH}
                   rx={4}
-                  fill={mode === "admin" ? "#FFBA00" : "#B0E454"}
+                  fill="#B0E454"
                 />
                 {primaryH > 0 && (
                   <rect
@@ -586,7 +586,7 @@ export function RevenueReportSection({
                     width={barW}
                     height={primaryH}
                     rx={4}
-                    fill={mode === "admin" ? "#0C3B2E" : "#224F10"}
+                    fill="#224F10"
                   />
                 )}
                 {b.gross > 0 && (
@@ -596,7 +596,7 @@ export function RevenueReportSection({
                     textAnchor="middle"
                     fontSize="9"
                     fontWeight="700"
-                    fill={mode === "admin" ? "#FFBA00" : "#3F6B0F"}
+                    fill="#3F6B0F"
                     fontFamily="ui-monospace, monospace"
                   >
                     {formatCompactRp(b.gross)}
@@ -607,7 +607,7 @@ export function RevenueReportSection({
                   y={chartHeight - 14}
                   textAnchor="middle"
                   fontSize="10"
-                  fill={mode === "admin" ? "#64748b" : "#5F6F5E"}
+                  fill="#5F6F5E"
                 >
                   {b.label}
                 </text>
@@ -624,11 +624,7 @@ export function RevenueReportSection({
           <button
             type="button"
             onClick={handlePrintPdfWithChart}
-            className={`px-4 py-2 rounded-control text-xs font-bold transition-colors cursor-pointer ${
-              mode === "admin"
-                ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
-                : "bg-accent hover:bg-accent/90 text-accent-foreground"
-            }`}
+            className="px-4 py-2 rounded-control bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold transition-colors cursor-pointer"
           >
             Cetak / Simpan PDF (Dengan Grafik)
           </button>

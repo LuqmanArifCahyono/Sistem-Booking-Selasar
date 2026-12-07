@@ -72,10 +72,10 @@ export function MitraFinancialRecap({
         </div>
 
         <div className="p-5 rounded-panel bg-surface border border-line">
-          <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">
+          <span className="text-xs font-semibold text-status-expired uppercase tracking-wider block">
             Komisi Platform (10%)
           </span>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
+          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-status-expired">
             -Rp {platformFeeCut.toLocaleString("id-ID")}
           </div>
           <p className="text-xs text-muted mt-1">Potongan otomatis tiap transaksi</p>
@@ -146,7 +146,7 @@ export function MitraFinancialRecap({
                   </div>
                   <div className="h-2.5 w-full rounded-full bg-surface-muted overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                      className="h-full rounded-full bg-status-expired transition-all duration-500"
                       style={{ width: `${rm.grossRevenue > 0 ? Math.max(6, pct) : 0}%` }}
                     />
                   </div>
@@ -168,7 +168,7 @@ export function MitraFinancialRecap({
               Data transaksi terisolasi khusus untuk pengelola workspace ini.
             </p>
           </div>
-          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 px-3 py-1 rounded-control bg-amber-500/15 border border-amber-500/30 tabular-nums">
+          <span className="text-xs font-semibold text-status-expired px-3 py-1 rounded-control bg-status-expired/15 border border-status-expired/30 tabular-nums">
             {bookingRecap.length} Transaksi Tercatat
           </span>
         </div>
@@ -198,7 +198,7 @@ export function MitraFinancialRecap({
                   const isCancelled = item.status === "DIBATALKAN";
                   return (
                     <tr key={item.id} className="hover:bg-surface-muted/50 transition-colors">
-                      <td className="align-top py-3 px-3 font-mono font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                      <td className="align-top py-3 px-3 font-mono font-semibold text-status-expired whitespace-nowrap">
                         {item.invoiceNumber || "INV-CAMPUS"}
                       </td>
                       <td className="align-top py-3 px-3">

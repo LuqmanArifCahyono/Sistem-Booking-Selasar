@@ -139,19 +139,19 @@ export function AdminManualBookingModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-manual-title"
-        className="w-full max-w-lg bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] rounded-2xl shadow-xl p-5 sm:p-6 transition-all"
+        className="w-full max-w-lg bg-surface border border-line rounded-2xl shadow-xl p-5 sm:p-6 transition-all"
       >
         {/* Header Modal */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] dark:border-[#1E293B]">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#2563EB]/10 dark:bg-[#93C5FD]/10 border border-[#2563EB]/20 flex items-center justify-center text-[#2563EB] dark:text-[#93C5FD] font-bold">
+            <div className="w-8 h-8 rounded-lg bg-accent/10 dark:bg-accent-lime/10 border border-accent/20 flex items-center justify-center text-accent dark:text-accent-lime font-bold">
               +
             </div>
             <div>
-              <h3 id="modal-manual-title" className="text-base font-bold text-[#0F172B] dark:text-[#F8FAFC]">
+              <h3 id="modal-manual-title" className="text-base font-bold text-foreground">
                 Tambah Jadwal Manual ({activeDate})
               </h3>
-              <p className="text-xs text-[#62748E] dark:text-[#94A3B8]">
+              <p className="text-xs text-muted">
                 Isi data peminjaman untuk tanggal {activeDate}
               </p>
             </div>
@@ -160,7 +160,7 @@ export function AdminManualBookingModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-white text-lg p-1"
+            className="text-muted hover:text-foreground dark:hover:text-foreground text-lg p-1"
           >
             ✕
           </button>
@@ -177,7 +177,7 @@ export function AdminManualBookingModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5 text-xs">
           {/* Nama Event */}
           <div>
-            <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+            <label className="font-semibold text-foreground block mb-1">
               Nama Event / Kegiatan *
             </label>
             <input
@@ -188,7 +188,7 @@ export function AdminManualBookingModal({
                 setErrorMsg(null);
               }}
               placeholder="Contoh: Rapat Koordinasi Panitia Pameran"
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
               required
             />
           </div>
@@ -196,14 +196,14 @@ export function AdminManualBookingModal({
           {/* Grid Organisasi & PJ */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+              <label className="font-semibold text-foreground block mb-1">
                 Organisasi Penyelenggara
               </label>
               <select
                 value={organizationId}
                 onChange={(e) => setOrganizationId(e.target.value)}
                 disabled={isRestrictedAdmin}
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:opacity-75 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-75 disabled:cursor-not-allowed"
               >
                 {organizations.map((org) => (
                   <option key={org.id} value={org.id}>
@@ -212,14 +212,14 @@ export function AdminManualBookingModal({
                 ))}
               </select>
               {isRestrictedAdmin && (
-                <span className="text-[10px] text-[#62748E] dark:text-[#94A3B8] mt-0.5 block">
+                <span className="text-[10px] text-muted mt-0.5 block">
                   Terkunci pada himpunan Anda
                 </span>
               )}
             </div>
 
             <div>
-              <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+              <label className="font-semibold text-foreground block mb-1">
                 Penanggung Jawab (PJ) *
               </label>
               <input
@@ -230,7 +230,7 @@ export function AdminManualBookingModal({
                   setErrorMsg(null);
                 }}
                 placeholder="Contoh: Farhan Syahputra"
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                 required
               />
             </div>
@@ -239,27 +239,27 @@ export function AdminManualBookingModal({
           {/* Grid Jam Mulai & Selesai */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+              <label className="font-semibold text-foreground block mb-1">
                 Jam Mulai (HH:mm) *
               </label>
               <input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                 required
               />
             </div>
 
             <div>
-              <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+              <label className="font-semibold text-foreground block mb-1">
                 Jam Selesai (HH:mm) *
               </label>
               <input
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                 required
               />
             </div>
@@ -267,7 +267,7 @@ export function AdminManualBookingModal({
 
           {/* Nomor Kontak PJ */}
           <div>
-            <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+            <label className="font-semibold text-foreground block mb-1">
               Nomor Kontak / WhatsApp PJ *
             </label>
             <input
@@ -275,14 +275,14 @@ export function AdminManualBookingModal({
               value={contactPJ}
               onChange={(e) => setContactPJ(e.target.value)}
               placeholder="Contoh: 0812-8899-1122"
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
               required
             />
           </div>
 
           {/* Keperluan Peminjaman */}
           <div>
-            <label className="font-semibold text-[#0F172B] dark:text-[#F8FAFC] block mb-1">
+            <label className="font-semibold text-foreground block mb-1">
               Keperluan Peminjaman
             </label>
             <textarea
@@ -290,24 +290,24 @@ export function AdminManualBookingModal({
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
               placeholder="Kegiatan di workspace..."
-              className="w-full px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172B] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+              className="w-full px-3 py-2 rounded-lg border border-line bg-surface-muted dark:bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
           {/* Footer Actions */}
-          <div className="mt-5 pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-end gap-2">
+          <div className="mt-5 pt-3 border-t border-line flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-[#E2E8F0] dark:border-[#334155] text-[#314158] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B] transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 text-xs font-semibold rounded-lg border border-line text-foreground hover:bg-surface-muted dark:hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 text-xs font-bold rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 text-xs font-bold rounded-lg bg-accent hover:bg-accent-hover text-accent-foreground shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               {loading ? "Menyimpan..." : "Simpan Jadwal"}
             </button>

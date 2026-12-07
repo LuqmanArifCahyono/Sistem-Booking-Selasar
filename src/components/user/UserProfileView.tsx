@@ -104,7 +104,11 @@ function formatDurationHours(hours: number): string {
 function getStatusBadge(status: string): { label: string; className: string } | null {
   switch (status) {
     case "DIJADWALKAN":
-      return null;
+      return {
+        label: "Terjadwal",
+        className:
+          "bg-status-scheduled/10 text-status-scheduled border-status-scheduled/25",
+      };
     case "SELESAI":
       return {
         label: "Selesai",
@@ -287,14 +291,14 @@ export function UserProfileView({
   }
 
   return (
-    <main className="flex-1 max-w-[1340px] w-full mx-auto px-4 sm:px-8 py-8 sm:py-10">
+    <main className="flex-1 max-w-[1340px] w-full mx-auto px-5 sm:px-7 py-8 sm:py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* KOLOM KIRI: PROFIL (EDITABLE) & PANEL TOTAL SEWA */}
-        <aside className="lg:col-span-4 space-y-5">
+        <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-6 self-start">
           {/* Kartu Identitas Pengguna + Ubah Profil */}
           <section className="rounded-panel border border-line bg-surface p-6 space-y-5">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-amber-500 text-slate-950 font-bold text-lg flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 rounded-xl bg-accent text-accent-foreground font-bold text-lg flex items-center justify-center shrink-0">
                 {initials || "CS"}
               </div>
               <div className="min-w-0">
@@ -355,7 +359,7 @@ export function UserProfileView({
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                    className="px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {savingProfile ? "Menyimpan..." : "Simpan Profil"}
                   </button>
@@ -380,7 +384,7 @@ export function UserProfileView({
                     setProfileNotice(null);
                     setIsEditingProfile(true);
                   }}
-                  className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex min-h-10 items-center px-3.5 py-2 rounded-control border border-transparent bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Ubah Profil
                 </button>
@@ -390,19 +394,19 @@ export function UserProfileView({
                 >
                   Ganti Sandi
                 </Link>
-                <SignOutButton />
+                <SignOutButton compact />
               </div>
             )}
           </section>
 
-          {/* Panel Total Sewa */}
+          {/* Ringkasan Sewa */}
           <section
-            aria-label="Panel Total Sewa"
+            aria-label="Ringkasan Sewa"
             className="rounded-panel border border-line bg-surface p-6 space-y-5"
           >
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                Panel Total Sewa
+              <span className="text-sm font-semibold text-foreground">
+                Ringkasan Sewa
               </span>
               <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-foreground mt-1">
                 Rp {totalSpent.toLocaleString("id-ID")}
@@ -413,9 +417,9 @@ export function UserProfileView({
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-4 border-t border-line">
-              <div className="p-3 rounded-control bg-background border border-line">
+              <div className="p-3 rounded-control bg-background border border-line min-w-0">
                 <span className="text-xs text-muted block">Jadwal Aktif</span>
-                <span className="text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
+                <span className="text-lg font-bold font-mono tabular-nums text-accent">
                   {upcomingCount} sesi
                 </span>
               </div>
@@ -439,7 +443,7 @@ export function UserProfileView({
             <div className="pt-2 flex flex-col gap-2">
               <Link
                 href="/#katalog"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
               >
                 Cari & Sewa Ruangan Baru
               </Link>
@@ -459,7 +463,7 @@ export function UserProfileView({
           {notifications.length > 0 && (
             <section
               aria-label="Notifikasi dan Pesan"
-              className="rounded-panel border border-line bg-surface p-5 space-y-3"
+              className="rounded-panel border border-line bg-surface p-6 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line">
                 <div className="flex items-center gap-2">
@@ -467,7 +471,7 @@ export function UserProfileView({
                     Notifikasi & Pesan Mitra
                   </h2>
                   {unreadCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-status-cancelled text-white text-xs font-bold tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full bg-accent text-accent-foreground text-xs font-bold tabular-nums">
                       {unreadCount} baru
                     </span>
                   )}
@@ -476,7 +480,7 @@ export function UserProfileView({
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
-                    className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                   >
                     Tandai Semua Dibaca
                   </button>
@@ -490,23 +494,29 @@ export function UserProfileView({
                     className={`p-3.5 rounded-control border transition-colors flex items-start justify-between gap-3 ${
                       n.isRead
                         ? "bg-background border-line text-muted"
-                        : "bg-status-cancelled/10 border-status-cancelled/35 text-foreground"
+                        : "bg-accent-soft border-accent/40 text-foreground"
                     }`}
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
+                        {!n.isRead && (
+                          <span
+                            className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
+                            aria-label="Belum dibaca"
+                          />
+                        )}
                         <span className="text-xs font-bold text-foreground">{n.title}</span>
-                        <span className="text-[11px] font-mono text-muted">
+                        <span className="text-xs tabular-nums text-muted">
                           {formatDateTimeShort(n.createdAt)}
                         </span>
                       </div>
-                      <p className="text-xs leading-relaxed text-foreground/90">{n.message}</p>
+                      <p className="text-xs leading-relaxed text-foreground">{n.message}</p>
                     </div>
                     {!n.isRead && (
                       <button
                         type="button"
                         onClick={() => handleMarkRead(n.id)}
-                        className="px-2.5 py-1 rounded-control border border-line bg-surface hover:bg-surface-muted text-[11px] font-semibold text-foreground shrink-0 cursor-pointer"
+                        className="px-2.5 py-1 rounded-control border border-line bg-surface hover:bg-surface-muted text-xs font-semibold text-foreground shrink-0 cursor-pointer"
                       >
                         Tandai Dibaca
                       </button>
@@ -529,14 +539,14 @@ export function UserProfileView({
                 </p>
               </div>
 
-              <div className="inline-flex rounded-control border border-line bg-surface p-1 self-start">
+              <div className="inline-flex rounded-control border border-line bg-surface p-1 self-center">
                 <button
                   type="button"
                   onClick={() => setFilterTab("semua")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
                     filterTab === "semua"
-                      ? "bg-amber-500 text-slate-950"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted hover:bg-background hover:text-foreground"
                   }`}
                 >
                   Semua ({bookings.length})
@@ -544,10 +554,10 @@ export function UserProfileView({
                 <button
                   type="button"
                   onClick={() => setFilterTab("aktif")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
                     filterTab === "aktif"
-                      ? "bg-amber-500 text-slate-950"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted hover:bg-background hover:text-foreground"
                   }`}
                 >
                   Aktif ({upcomingCount})
@@ -555,10 +565,10 @@ export function UserProfileView({
                 <button
                   type="button"
                   onClick={() => setFilterTab("riwayat")}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors cursor-pointer ${
                     filterTab === "riwayat"
-                      ? "bg-amber-500 text-slate-950"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted hover:bg-background hover:text-foreground"
                   }`}
                 >
                   Riwayat ({bookings.length - upcomingCount})
@@ -578,7 +588,7 @@ export function UserProfileView({
                 </p>
                 <Link
                   href="/#katalog"
-                  className="inline-flex min-h-11 items-center px-5 py-2.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                  className="inline-flex min-h-11 items-center px-5 py-2.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
                 >
                   Jelajahi 5 Workspace
                 </Link>
@@ -608,19 +618,16 @@ export function UserProfileView({
 
                       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                         <div>
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <Link
-                                href={`/workspace/${b.workspaceSlug}`}
-                                className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline"
-                              >
-                                {b.workspaceName}
-                              </Link>
-                              <h3 className="text-base font-bold text-foreground mt-0.5">
-                                {b.roomName} — {b.title}
-                              </h3>
-                            </div>
-
+                          <Link
+                            href={`/workspace/${b.workspaceSlug}`}
+                            className="text-xs font-semibold text-accent hover:underline"
+                          >
+                            {b.workspaceName}
+                          </Link>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-bold leading-6 text-foreground">
+                              {b.roomName} · {b.title}
+                            </h3>
                             {badge && (
                               <span
                                 className={`px-2.5 py-1 rounded-control text-xs font-semibold border shrink-0 ${badge.className}`}
@@ -637,11 +644,9 @@ export function UserProfileView({
                             <span className="font-mono tabular-nums">
                               {b.startTime} – {b.endTime} ({formatDurationHours(b.durationHours)} jam)
                             </span>
-                            <span>
-                              {b.status === "DIBATALKAN"
-                                ? "Dibatalkan"
-                                : `Lunas via ${formatPaymentLabel(b.paymentMethod)}`}
-                            </span>
+                            {b.status !== "DIBATALKAN" && (
+                              <span>Lunas via {formatPaymentLabel(b.paymentMethod)}</span>
+                            )}
                           </div>
 
                           {b.status === "DIBATALKAN" && b.cancelReason && (
@@ -676,7 +681,7 @@ export function UserProfileView({
                             <button
                               type="button"
                               onClick={() => setActiveTicket(b)}
-                              className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                              className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
                             >
                               Lihat E-Tiket
                             </button>
@@ -688,14 +693,14 @@ export function UserProfileView({
                                   setCancelReason("");
                                   setCancelTarget(b);
                                 }}
-                                className="px-3.5 py-2 rounded-control border border-status-cancelled/35 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold transition-colors cursor-pointer"
+                                className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-status-cancelled/50 bg-status-cancelled/10 text-status-cancelled hover:bg-status-cancelled/20 text-xs font-semibold transition-colors cursor-pointer"
                               >
                                 Batalkan
                               </button>
                             )}
                             <Link
                               href={`/workspace/${b.workspaceSlug}?room=${b.roomId}`}
-                              className="px-3.5 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                              className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-transparent bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
                             >
                               Pesan Lagi
                             </Link>
@@ -722,7 +727,7 @@ export function UserProfileView({
           <div className="w-full max-w-md rounded-panel bg-surface border border-line p-6 space-y-5 shadow-xl">
             <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
               <div>
-                <span className="text-xs font-mono text-amber-700 dark:text-amber-400 font-semibold">
+                <span className="text-xs font-mono text-accent font-semibold">
                   {activeTicket.invoiceNumber}
                 </span>
                 <h3 id="ticket-modal-title" className="text-lg font-bold text-foreground mt-0.5">
@@ -739,7 +744,7 @@ export function UserProfileView({
             </div>
 
             <div className="p-4 rounded-control bg-background border border-line space-y-1">
-              <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <span className="text-xs font-semibold text-accent">
                 {activeTicket.workspaceName}
               </span>
               <p className="text-base font-bold text-foreground">{activeTicket.roomName}</p>
@@ -792,7 +797,7 @@ export function UserProfileView({
                     ? "Status: Dibatalkan"
                     : `Total Lunas (${formatPaymentLabel(activeTicket.paymentMethod)})`}
                 </dt>
-                <dd className="font-mono text-amber-700 dark:text-amber-400 tabular-nums">
+                <dd className="font-mono text-accent tabular-nums">
                   Rp {activeTicket.totalPrice.toLocaleString("id-ID")}
                 </dd>
               </div>
@@ -801,7 +806,7 @@ export function UserProfileView({
             <div className="pt-2 flex justify-end">
               <Link
                 href={`/workspace/${activeTicket.workspaceSlug}`}
-                className="px-4 py-2 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors"
+                className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
               >
                 Buka Halaman Mitra
               </Link>

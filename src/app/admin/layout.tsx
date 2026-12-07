@@ -8,5 +8,16 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   await connection();
   const user = await requireRole(["ADMIN", "SUPER_ADMIN"], "/admin");
   requirePasswordChanged(user);
-  return <>{children}</>;
+  return (
+    <>
+      {/* Tipografi acuan SpaceAnyar, selaras dengan panel super admin */}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      />
+      {children}
+    </>
+  );
 }

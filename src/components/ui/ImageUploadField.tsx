@@ -87,7 +87,7 @@ export function ImageUploadField({
               type="button"
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
             >
               <svg
                 aria-hidden="true"
@@ -123,7 +123,7 @@ export function ImageUploadField({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full px-3 py-1.5 rounded-control border border-line bg-background text-xs text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500"
+            className="w-full px-3 py-1.5 rounded-control border border-line bg-background text-xs text-foreground placeholder:text-muted/70 focus:outline-none focus:border-accent"
           />
         </div>
       </div>
