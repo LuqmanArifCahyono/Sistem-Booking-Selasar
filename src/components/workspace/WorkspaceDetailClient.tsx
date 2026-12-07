@@ -673,8 +673,8 @@ export function WorkspaceDetailClient({
               </div>
             </div>
 
-            {/* Kartu slot per ruangan */}
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {/* Kartu slot per ruangan — 1 ruangan = 1 baris penuh */}
+            <div className="grid grid-cols-1 gap-4">
               {workspace.rooms.map((room) => {
                 const roomDayBookings = dayBookings.filter((b) => b.roomId === room.id);
                 return (
