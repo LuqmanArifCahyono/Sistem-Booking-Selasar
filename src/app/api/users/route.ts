@@ -1,6 +1,6 @@
 import { createAdminAccount, listAccounts, UserError } from "@/lib/users";
 import { createAdminAccountSchema } from "@/lib/validators";
-import { ok, toErrorResponse, readJson, requireActor } from "@/lib/http";
+import { firstIssueMessage, ok, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
 /** Daftar seluruh akun. Hanya Super Admin. */
 export async function GET() {
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
     const parsed = createAdminAccountSchema.safeParse(body);
     if (!parsed.success) {
-      throw new UserError(parsed.error.issues[0]?.message ?? "Data tidak valid.", 422);
+      throw new UserError(firstIssueMessage(parsed.error, "Data tidak valid."), 422);
     }
 
     const account = await createAdminAccount(

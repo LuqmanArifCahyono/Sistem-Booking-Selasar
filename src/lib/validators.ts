@@ -46,6 +46,45 @@ export const timeSchema = z
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Jam harus berformat HH:mm.");
 
 // ---------------------------------------------------------------------------
+// Tanggal & jam operasional
+// ---------------------------------------------------------------------------
+
+/** Tanggal hari ini menurut zona waktu server, format YYYY-MM-DD. */
+export function todayIso(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Tanggal sudah lewat? Format YYYY-MM-DD aman dibandingkan secara leksikografis.
+ * Dipakai untuk menolak pemesanan mundur yang mengotori data dan invoice.
+ */
+export function isPastDate(date: string): boolean {
+  return date < todayIso();
+}
+
+/**
+ * Jam tutup harus setelah jam buka.
+ *
+ * Tanpa aturan ini, ruangan bisa tersimpan dengan rentang terbalik
+ * (mis. buka 18:00, tutup 09:00). Akibatnya ruangan tampil di katalog tetapi
+ * tidak punya satu pun slot yang bisa dipesan, tanpa pesan kesalahan apa pun.
+ */
+export function validateOperatingHours(
+  openTime: string,
+  closeTime: string,
+): string | null {
+  const open = timeToMinutes(openTime);
+  const close = timeToMinutes(closeTime);
+  if (close <= open) return "Jam tutup harus setelah jam buka.";
+  if (close - open < 30) return "Rentang jam operasional minimal 30 menit.";
+  return null;
+}
+
+// ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
 

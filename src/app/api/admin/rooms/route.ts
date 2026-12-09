@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
-import { timeSchema } from "@/lib/validators";
+import {
+  fail,
+  firstIssueMessage,
+  ok,
+  readJson,
+  requireActor,
+  toErrorResponse,
+} from "@/lib/http";
+import { timeSchema, validateOperatingHours } from "@/lib/validators";
 
 const createRoomSchema = z.object({
   organizationId: z.string().trim().min(1).optional(),
@@ -11,8 +18,8 @@ const createRoomSchema = z.object({
   pricePerHour: z.coerce.number().min(0, "Tarif per jam tidak boleh negatif."),
   openTime: timeSchema.default("08:00"),
   closeTime: timeSchema.default("22:00"),
-  description: z.string().trim().max(500).optional().or(z.literal("")),
-  imageUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  description: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  imageUrl: z.string().trim().max(500).nullable().optional().or(z.literal("")),
 });
 
 function slugify(text: string): string {
@@ -32,7 +39,14 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const parsed = createRoomSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data ruangan tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data ruangan tidak valid."), 422);
+    }
+
+    // Jam tutup harus setelah jam buka. Ruangan dengan rentang terbalik akan
+    // tampil di katalog tetapi tidak punya satu slot pun yang bisa dipesan.
+    const hoursError = validateOperatingHours(parsed.data.openTime, parsed.data.closeTime);
+    if (hoursError) {
+      return fail(hoursError, 422);
     }
 
     const targetOrgId =

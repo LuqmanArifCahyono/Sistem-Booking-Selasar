@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
-import { fail, ok, readJson, toErrorResponse } from "@/lib/http";
+import { firstIssueMessage, fail, ok, readJson, toErrorResponse  } from "@/lib/http";
 import { getRateCardPlan } from "@/lib/subscription";
 
 const partnerRegisterSchema = z.object({
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const parsed = partnerRegisterSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data pendaftaran mitra tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data pendaftaran mitra tidak valid."), 422);
     }
 
     const d = parsed.data;

@@ -23,6 +23,7 @@ import {
 import {
   describeConflict,
   findConflict,
+  isPastDate,
   validateTimeRange,
   type ConflictSource,
 } from "./validators";
@@ -99,26 +100,53 @@ type BookingRow = {
   createdBy: { name: string };
 };
 
+/**
+ * Apakah pemakai sesi boleh melihat data pribadi & finansial booking ini?
+ * - Super Admin: semua.
+ * - Pembuat booking: miliknya sendiri.
+ * - Admin mitra: booking di workspace-nya.
+ * - Selain itu (termasuk pengunjung anonim): tidak.
+ */
+function canViewSensitive(row: BookingRow, actor: Actor | null): boolean {
+  if (!actor) return false;
+  if (actor.role === "SUPER_ADMIN") return true;
+  if (row.createdById === actor.id) return true;
+  if (actor.role === "ADMIN" && actor.organizationId === row.organizationId) return true;
+  return false;
+}
+
 function toDTO(row: any, actor: Actor | null): BookingDTO {
+  const base = {
+    id: row.id as string,
+    title: row.title as string,
+    date: row.date as string,
+    startTime: row.startTime as string,
+    endTime: row.endTime as string,
+    // Keperluan bebas-teks bisa memuat info internal, jadi hanya untuk yang berhak.
+    purpose: null as string | null,
+    status: resolveBookingStatus(row) as BookingStatus,
+    organizationId: row.organizationId as string,
+    organizationName: row.organization.name as string,
+    organizationShortName: row.organization.shortName as string,
+    organizationColorHex: row.organization.colorHex as string,
+    roomId: row.roomId as string,
+    roomName: row.room.name as string,
+    createdAt: row.createdAt.toISOString() as string,
+  };
+
+  // Kalender publik: cukup informasi keterbacaan jadwal. Tanpa identitas
+  // pemesan, nomor WhatsApp, nomor invoice, maupun angka finansial.
+  if (!canViewSensitive(row, actor)) {
+    return { ...base, canMutate: false };
+  }
+
   return {
-    id: row.id,
-    title: row.title,
-    date: row.date,
-    startTime: row.startTime,
-    endTime: row.endTime,
-    purpose: row.purpose,
+    ...base,
+    purpose: row.purpose as string | null,
     pjName: row.pjName,
     pjContact: row.pjContact,
-    status: resolveBookingStatus(row) as BookingStatus,
-    organizationId: row.organizationId,
-    organizationName: row.organization.name,
-    organizationShortName: row.organization.shortName,
-    organizationColorHex: row.organization.colorHex,
-    roomId: row.roomId,
-    roomName: row.room.name,
     createdById: row.createdById,
     createdByName: row.createdBy.name,
-    createdAt: row.createdAt.toISOString(),
     durationHours: row.durationHours ? Number(row.durationHours) : 1,
     basePrice: row.basePrice ? Number(row.basePrice) : 0,
     addonPrice: row.addonPrice ? Number(row.addonPrice) : 0,
@@ -303,6 +331,34 @@ export async function createBooking(
   if (!organization) throw new BookingError("Workspace tidak ditemukan.", 404);
   if (!room) throw new BookingError("Ruang tidak ditemukan.", 404);
 
+  // Ruangan harus benar-benar milik workspace yang dipilih. Tanpa ini, body
+  // permintaan bisa memasangkan ruangan mitra A dengan organizationId mitra B
+  // sehingga booking, komisi, dan rekap finansial jatuh ke tenant yang salah.
+  if (room.organizationId !== input.organizationId) {
+    throw new BookingError(
+      "Ruangan yang dipilih bukan bagian dari workspace tersebut.",
+      422,
+    );
+  }
+
+  // Tanggal mundur menghasilkan booking yang lahir sudah kedaluwarsa dan
+  // memakai nomor invoice bulan lampau. Tolak lebih awal.
+  if (isPastDate(input.date)) {
+    throw new BookingError(
+      "Tanggal peminjaman tidak boleh di masa lalu. Pilih tanggal hari ini atau setelahnya.",
+      422,
+    );
+  }
+
+  // Mitra yang ditangguhkan berhenti menerima pesanan baru, tetapi booking
+  // yang sudah ada tetap berlaku (keputusan produk: opsi B).
+  if (organization.subscriptionStatus === "SUSPENDED") {
+    throw new BookingError(
+      "Mitra ini sedang ditangguhkan sehingga belum bisa menerima pemesanan baru. Silakan pilih workspace lain.",
+      409,
+    );
+  }
+
   // Periksa bentrok khusus untuk ruangan ini
   await assertNoConflict(
     { ...input, roomId: room.id },
@@ -466,12 +522,30 @@ export async function updateBooking(
     endTime: input.endTime ?? existing.endTime,
   };
 
+  // Hanya periksa saat tanggal benar-benar diubah, supaya admin tetap bisa
+  // menyunting judul/jam pada jadwal lama tanpa ditolak.
+  if (input.date && input.date !== existing.date && isPastDate(input.date)) {
+    throw new BookingError(
+      "Tanggal peminjaman tidak boleh di masa lalu. Pilih tanggal hari ini atau setelahnya.",
+      422,
+    );
+  }
+
   const targetRoomId = input.roomId ?? existing.roomId;
+  const targetOrgId = input.organizationId ?? existing.organizationId;
   const room = await prisma.room.findFirst({
     where: { id: targetRoomId, isActive: true },
-    select: { openTime: true, closeTime: true },
+    select: { openTime: true, closeTime: true, organizationId: true },
   });
   if (!room) throw new BookingError("Ruang tidak ditemukan.", 404);
+
+  // Sama seperti saat membuat booking: ruangan dan workspace harus sepasang.
+  if (room.organizationId !== targetOrgId) {
+    throw new BookingError(
+      "Ruangan yang dipilih bukan bagian dari workspace tersebut.",
+      422,
+    );
+  }
 
   await assertNoConflict(next, { open: room.openTime, close: room.closeTime }, id);
 

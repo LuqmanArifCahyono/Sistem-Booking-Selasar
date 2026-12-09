@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { registerSchema } from "@/lib/validators";
-import { ok, fail, toErrorResponse, readJson } from "@/lib/http";
+import { firstIssueMessage, ok, fail, toErrorResponse, readJson  } from "@/lib/http";
 import { recordAudit } from "@/lib/audit";
 
 /**
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const parsed = registerSchema.safeParse(body);
 
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data tidak valid."), 422);
     }
 
     const email = parsed.data.email;

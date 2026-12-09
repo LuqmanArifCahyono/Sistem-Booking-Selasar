@@ -112,7 +112,7 @@ export function AdminManualBookingModal({
     try {
       setLoading(true);
       setErrorMsg(null);
-      await onSubmit({
+      const result = await onSubmit({
         title: eventName.trim(),
         organizationId,
         date: resolvedDateISO(),
@@ -122,6 +122,12 @@ export function AdminManualBookingModal({
         pjContact: contactPJ.trim(),
         purpose: purpose.trim() || undefined,
       });
+      // Kalau penyimpanan ditolak (bentrok, jam operasional, mitra ditangguhkan),
+      // modal tetap terbuka supaya isian pengguna tidak hilang dan alasan
+      // penolakan bisa dibaca ulang.
+      if (result === false) {
+        return;
+      }
       onClose();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Gagal menyimpan jadwal manual.";

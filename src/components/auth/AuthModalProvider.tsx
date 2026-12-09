@@ -221,7 +221,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
             <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative w-9 h-9 rounded-lg overflow-hidden shrink-0">
-                  <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
+                  <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#FFBA00] dark:text-[#FFBA00] block">

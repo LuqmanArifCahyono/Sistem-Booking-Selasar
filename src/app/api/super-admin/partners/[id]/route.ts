@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
 import { addMonths, getRateCardPlan } from "@/lib/subscription";
 import { recordAudit } from "@/lib/audit";
 
@@ -39,7 +39,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const body = await readJson(request);
     const parsed = partnerAdminActionSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Aksi tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Aksi tidak valid."), 422);
     }
 
     const now = new Date();

@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import {
+  fail,
+  firstIssueMessage,
+  ok,
+  readJson,
+  requireActor,
+  toErrorResponse,
+} from "@/lib/http";
 
 const FACILITY_CATEGORIES = [
   "EQUIPMENT",
@@ -15,7 +22,7 @@ const createFacilitySchema = z.object({
   name: z.string().trim().min(2, "Nama item minimal 2 karakter.").max(120),
   category: z.enum(FACILITY_CATEGORIES).default("EQUIPMENT"),
   price: z.coerce.number().min(0, "Harga tidak boleh negatif."),
-  description: z.string().trim().max(500).optional().or(z.literal("")),
+  description: z.string().trim().max(500).nullable().optional().or(z.literal("")),
   servings: z.coerce.number().int().min(1).max(200).nullable().optional(),
   icon: z.string().trim().max(40).optional(),
 });
@@ -30,7 +37,7 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const parsed = createFacilitySchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data fasilitas tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data fasilitas tidak valid."), 422);
     }
 
     const targetOrgId =

@@ -130,8 +130,13 @@ export interface BookingDTO {
   startTime: string; // HH:mm
   endTime: string; // HH:mm
   purpose: string | null;
-  pjName: string;
-  pjContact: string;
+  /**
+   * Data pribadi pemesan. Hanya terisi bila pemakai sesi berhak melihatnya
+   * (pembuat booking, admin mitra pemilik workspace, atau Super Admin).
+   * Untuk kalender publik field ini kosong agar nomor WhatsApp tidak bocor.
+   */
+  pjName?: string;
+  pjContact?: string;
   status: BookingStatus; // sudah termasuk KADALUWARSA hasil hitungan
   organizationId: string;
   organizationName: string;
@@ -139,8 +144,8 @@ export interface BookingDTO {
   organizationColorHex: string;
   roomId: string;
   roomName: string;
-  createdById: string;
-  createdByName: string;
+  createdById?: string;
+  createdByName?: string;
   createdAt: string; // ISO
   durationHours?: number;
   basePrice?: number;

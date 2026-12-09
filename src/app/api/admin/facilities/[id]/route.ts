@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import {
+  fail,
+  firstIssueMessage,
+  ok,
+  readJson,
+  requireActor,
+  toErrorResponse,
+} from "@/lib/http";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -32,7 +39,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const body = await readJson(request);
     const parsed = updateFacilitySchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data fasilitas tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data fasilitas tidak valid."), 422);
     }
 
     const updated = await prisma.facility.update({

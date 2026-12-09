@@ -92,6 +92,7 @@ export function AdminSidebar({
                 src="/hanni.jpg"
                 alt="Logo VeteranSpace"
                 fill
+                sizes="32px"
                 className="object-cover"
               />
             </div>

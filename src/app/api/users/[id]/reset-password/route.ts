@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { resetPassword, UserError } from "@/lib/users";
 import { passwordSchema } from "@/lib/validators";
-import { ok, toErrorResponse, readJson, requireActor } from "@/lib/http";
+import { firstIssueMessage, ok, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
 const bodySchema = z.object({
   newPassword: passwordSchema,
@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const parsed = bodySchema.safeParse(body);
     if (!parsed.success) {
-      throw new UserError(parsed.error.issues[0]?.message ?? "Sandi tidak valid.", 422);
+      throw new UserError(firstIssueMessage(parsed.error, "Sandi tidak valid."), 422);
     }
 
     await resetPassword(

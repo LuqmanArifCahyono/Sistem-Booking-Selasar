@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
 import { addMonths, getRateCardPlan } from "@/lib/subscription";
 import { recordAudit } from "@/lib/audit";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const parsed = subscriptionActionSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Permintaan langganan tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Permintaan langganan tidak valid."), 422);
     }
 
     const targetOrgId =

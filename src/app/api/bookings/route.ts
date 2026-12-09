@@ -1,7 +1,7 @@
 import { createBooking, listBookings, BookingError } from "@/lib/bookings";
 import { getActor } from "@/lib/session";
 import { bookingCreateSchema } from "@/lib/validators";
-import { ok, toErrorResponse, readJson, requireActor } from "@/lib/http";
+import { firstIssueMessage, ok, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
 /** Kalender bisa dibaca siapa saja, termasuk yang belum masuk. */
 export async function GET(request: Request) {
@@ -34,8 +34,10 @@ export async function POST(request: Request) {
 
     const parsed = bookingCreateSchema.safeParse(body);
     if (!parsed.success) {
-      const first = parsed.error.issues[0];
-      throw new BookingError(first?.message ?? "Data tidak valid.", 422);
+      throw new BookingError(
+        firstIssueMessage(parsed.error, "Data tidak valid."),
+        422,
+    );
     }
 
     const booking = await createBooking(

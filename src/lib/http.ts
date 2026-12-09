@@ -48,3 +48,78 @@ export async function readJson(request: Request): Promise<unknown> {
     throw new BookingError("Body permintaan bukan JSON yang valid.", 400);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Pesan validasi
+// ---------------------------------------------------------------------------
+
+/** Pesan bawaan Zod selalu berbahasa Inggris dan tidak layak tampil ke pengguna. */
+const ZOD_DEFAULT_MESSAGE =
+  /^(invalid input|invalid option|invalid value|invalid enum|too small|too big|required|expected |unrecognized|string must|number must|invalid date|invalid format)/i;
+
+/** Nama isian dalam bahasa manusia, dipakai saat Zod memakai pesan bawaannya. */
+const FIELD_LABELS: Record<string, string> = {
+  name: "nama",
+  title: "nama kegiatan",
+  email: "email",
+  password: "sandi",
+  newPassword: "sandi baru",
+  confirmPassword: "konfirmasi sandi",
+  currentPassword: "sandi saat ini",
+  price: "harga",
+  pricePerHour: "tarif per jam",
+  capacity: "kapasitas",
+  description: "deskripsi",
+  servings: "rekomendasi jumlah orang",
+  category: "kategori",
+  date: "tanggal",
+  startTime: "jam mulai",
+  endTime: "jam selesai",
+  openTime: "jam buka",
+  closeTime: "jam tutup",
+  roomId: "ruangan",
+  organizationId: "workspace",
+  pjName: "nama penanggung jawab",
+  pjContact: "nomor kontak",
+  quantity: "jumlah",
+};
+
+/**
+ * Ambil pesan validasi pertama yang layak dibaca manusia.
+ *
+ * Pesan kustom dari skema (sudah berbahasa Indonesia) dipakai apa adanya.
+ * Pesan bawaan Zod diterjemahkan menjadi kalimat Indonesia yang menyebut
+ * nama isian, supaya pengguna tidak pernah melihat "Invalid input".
+ */
+export function firstIssueMessage(
+  error: { issues: Array<{ message?: string; code?: string; path?: PropertyKey[] }> },
+  fallback = "Data yang dikirim tidak valid.",
+): string {
+  const issue = error.issues?.[0];
+  if (!issue) return fallback;
+
+  const raw = (issue.message ?? "").trim();
+  if (raw && !ZOD_DEFAULT_MESSAGE.test(raw)) return raw;
+
+  const path = (issue.path ?? []).map(String).filter(Boolean).join(".");
+  const label = FIELD_LABELS[path] ?? path;
+
+  switch (issue.code) {
+    case "invalid_type":
+      return label
+        ? `Isian ${label} belum diisi atau formatnya tidak sesuai.`
+        : fallback;
+    case "too_small":
+      return label ? `Nilai ${label} terlalu kecil.` : fallback;
+    case "too_big":
+      return label ? `Nilai ${label} terlalu besar.` : fallback;
+    case "invalid_value":
+    case "invalid_enum_value":
+      return label ? `Pilihan ${label} tidak dikenali.` : fallback;
+    case "invalid_format":
+    case "invalid_string":
+      return label ? `Format ${label} tidak valid.` : fallback;
+    default:
+      return fallback;
+  }
+}

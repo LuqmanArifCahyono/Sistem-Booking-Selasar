@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { canLockSlot, ForbiddenError } from "@/lib/rbac";
 import { slotLockSchema, rangesOverlap, validateTimeRange } from "@/lib/validators";
-import { ok, fail, toErrorResponse, readJson, requireActor } from "@/lib/http";
+import { firstIssueMessage, ok, fail, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
 /**
  * Slot yang ditutup pengelola.
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const parsed = slotLockSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data tidak valid."), 422);
     }
 
     const { roomId, date, startTime, endTime, reason } = parsed.data;

@@ -124,24 +124,36 @@ export default async function KalenderPage() {
     colorHex: h.colorHex,
   }));
 
-  const bookings: CalendarBooking[] = bookingRows.map((b) => ({
-    id: b.id,
-    title: b.title,
-    date: b.date,
-    startTime: b.startTime,
-    endTime: b.endTime,
-    durationHours: b.durationHours,
-    status: b.status,
-    purpose: b.purpose,
-    pjName: b.pjName,
-    totalPrice: Number(b.totalPrice),
-    organizationId: b.organizationId,
-    organizationName: b.organization.name,
-    organizationShortName: b.organization.shortName,
-    organizationSlug: b.organization.slug,
-    roomId: b.roomId,
-    roomName: b.room.name,
-  }));
+  const bookings: CalendarBooking[] = bookingRows.map((b) => {
+    // Identitas pemesan & nominal hanya untuk yang berhak: Super Admin,
+    // pembuat booking itu sendiri, atau admin mitra pemilik workspace.
+    // Kalender publik tetap dapat judul kegiatan (keterbacaan jadwal),
+    // tanpa nama, nomor WhatsApp, keperluan internal, dan angka rupiah.
+    const canSeeSensitive =
+      !!user &&
+      (user.role === "SUPER_ADMIN" ||
+        b.createdById === user.id ||
+        (user.role === "ADMIN" && user.organizationId === b.organizationId));
+
+    return {
+      id: b.id,
+      title: b.title,
+      date: b.date,
+      startTime: b.startTime,
+      endTime: b.endTime,
+      durationHours: b.durationHours,
+      status: b.status,
+      purpose: canSeeSensitive ? b.purpose : null,
+      pjName: canSeeSensitive ? b.pjName : undefined,
+      totalPrice: canSeeSensitive ? Number(b.totalPrice) : undefined,
+      organizationId: b.organizationId,
+      organizationName: b.organization.name,
+      organizationShortName: b.organization.shortName,
+      organizationSlug: b.organization.slug,
+      roomId: b.roomId,
+      roomName: b.room.name,
+    };
+  });
 
   const slotLocks: CalendarSlotLock[] = slotLockRows.map((l) => ({
     id: l.id,

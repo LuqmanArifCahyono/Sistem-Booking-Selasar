@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100),
@@ -20,7 +20,7 @@ export async function PATCH(request: Request) {
     const parsed = updateProfileSchema.safeParse(body);
 
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data profil tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data profil tidak valid."), 422);
     }
 
     const updated = await prisma.user.update({

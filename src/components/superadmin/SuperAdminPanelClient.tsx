@@ -162,7 +162,7 @@ export function SuperAdminPanelClient({
                 href="/"
                 className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line"
               >
-                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
+                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
               </Link>
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-foreground">

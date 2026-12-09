@@ -44,6 +44,7 @@ export function SplashScreen() {
               src="/hanni.jpg"
               alt="Logo VeteranSpace"
               fill
+              sizes="(max-width: 640px) 96px, 112px"
               className="object-cover"
               priority
             />

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SplashScreen } from "@/components/ui/SplashScreen";
 import { AuthModalProvider } from "@/components/auth/AuthModalProvider";
@@ -37,18 +36,21 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
     >
       <head>
-        {/* Inisialisasi tema terang/gelap sebelum React mount agar tidak berkedip */}
-        <Script id="theme-init" strategy="beforeInteractive">
-          {`
-            try {
-              if (localStorage.getItem('veteranspace_theme') === 'dark') {
-                document.documentElement.classList.add('dark');
-              } else {
-                document.documentElement.classList.remove('dark');
-              }
-            } catch (_) {}
-          `}
-        </Script>
+        {/*
+          Inisialisasi tema harus berjalan SINKRON saat HTML diparse, sebelum
+          paint pertama. `next/script` dengan strategy="beforeInteractive"
+          ternyata dieksekusi setelah DOMContentLoaded (terukur ~100 ms setelah
+          paint) sehingga mode gelap berkedip putih setiap kali reload.
+          Script inline mentah di bawah dijalankan oleh parser.
+
+          Sengaja TANPA fallback prefers-color-scheme: mode terang adalah
+          default produk, mode gelap hanya aktif bila pengguna memilihnya.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('veteranspace_theme');document.documentElement.classList.toggle('dark',t==='dark');}catch(e){}})();`,
+          }}
+        />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-200">
         <SplashScreen />
@@ -62,10 +64,14 @@ export default function RootLayout({
           className="theme-reveal-container"
           data-theme-reveal="true"
         >
-          <div className="theme-reveal-layer">
-            <SplashScreen />
-            <AuthModalProvider>{children}</AuthModalProvider>
-          </div>
+          {/*
+            Lapisan reveal hanya berisi warna latar tema tujuan, bukan salinan
+            aplikasi. Dulu seluruh children dirender dua kali (401 node, 33
+            elemen focusable, ID ganda seperti "katalog") sehingga DOM membengkak
+            ~46% dan duplikat modal bisa hidup dengan state berbeda dari yang
+            terlihat di layar.
+          */}
+          <div className="theme-reveal-layer" />
         </div>
       </body>
     </html>

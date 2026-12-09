@@ -6,7 +6,7 @@ import {
 } from "@/lib/bookings";
 import { getActor } from "@/lib/session";
 import { bookingUpdateSchema } from "@/lib/validators";
-import { ok, toErrorResponse, readJson, requireActor } from "@/lib/http";
+import { firstIssueMessage, ok, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -30,8 +30,10 @@ export async function PATCH(request: Request, { params }: Params) {
 
     const parsed = bookingUpdateSchema.safeParse(body);
     if (!parsed.success) {
-      const first = parsed.error.issues[0];
-      throw new BookingError(first?.message ?? "Data tidak valid.", 422);
+      throw new BookingError(
+        firstIssueMessage(parsed.error, "Data tidak valid."),
+        422,
+    );
     }
 
     const booking = await updateBooking(

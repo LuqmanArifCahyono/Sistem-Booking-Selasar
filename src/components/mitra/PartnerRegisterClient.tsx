@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { RATE_CARD_PLANS, type SubscriptionPlanId } from "@/lib/rate-cards";
 
@@ -72,6 +72,20 @@ export function PartnerRegisterClient() {
     adminEmail: string;
     planLabel: string;
   } | null>(null);
+  // Panel konfirmasi berada jauh di bawah formulir. Tanpa dipindahkan ke
+  // viewport, pengguna melihat halaman yang tampak tidak berubah setelah
+  // menekan "Kirim" dan cenderung mengirim ulang pengajuan.
+  const successRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!submittedInfo) return;
+    const node = successRef.current;
+    if (!node) return;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "center" });
+    // Pindahkan fokus agar pembaca layar langsung mengumumkan hasilnya.
+    node.focus({ preventScroll: true });
+  }, [submittedInfo]);
 
   const activePlan =
     RATE_CARD_PLANS.find((p) => p.id === selectedPlan) ?? RATE_CARD_PLANS[2];
@@ -340,7 +354,13 @@ export function PartnerRegisterClient() {
       {/* Formulir Pendaftaran Mitra Baru (Tanpa Garis & Margin Sama dengan Navbar) */}
       <section id="form-mitra" className="mx-auto w-full max-w-[1340px] px-4 sm:px-8 py-12">
         {submittedInfo ? (
-          <div className="p-8 rounded-[24px] bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-5">
+          <div
+            ref={successRef}
+            role="status"
+            aria-live="polite"
+            tabIndex={-1}
+            className="p-8 rounded-[24px] bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-5 focus:outline-none"
+          >
             <span className="inline-block px-3.5 py-1 rounded-full bg-[#8A8A8A]/18 text-[#1C1C1C] dark:text-[#FFBA00] text-xs font-semibold uppercase tracking-wider">
               Pengajuan Mitra Diterima
             </span>

@@ -67,6 +67,7 @@ export function Sidebar({
                   src="/hanni.jpg"
                   alt="Logo VeteranSpace"
                   fill
+                  sizes="36px"
                   className="object-cover"
                 />
               </div>

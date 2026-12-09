@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { changePasswordSchema } from "@/lib/validators";
-import { ok, fail, toErrorResponse, readJson, requireActor } from "@/lib/http";
+import { firstIssueMessage, ok, fail, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 import { recordAudit } from "@/lib/audit";
 
 /**
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
 
     const parsed = changePasswordSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data tidak valid."), 422);
     }
 
     const user = await prisma.user.findUnique({ where: { id: actor.id } });

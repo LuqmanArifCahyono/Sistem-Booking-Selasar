@@ -302,20 +302,35 @@ export function MitraPanelClient({
   const selectedDateObj = new Date(y, m - 1, d);
   const dateDMY = formatDateDMY(selectedDateObj);
 
+  // Keadaan ketiga untuk linimasa: gagal. Sebelumnya kegagalan hanya
+  // ditulis ke console sehingga pengelola melihat jadwal lama seolah masih
+  // berlaku tanpa tahu datanya tidak berhasil dimuat.
+  const [timelineError, setTimelineError] = useState<string | null>(null);
+
   const fetchTimelineData = useCallback(
     async (isoDateStr: string, roomId: string) => {
+      setTimelineError(null);
       try {
         const res = await fetch(
           `/api/admin/timeline?date=${isoDateStr}&roomId=${encodeURIComponent(roomId)}`,
         );
-        if (!res.ok) throw new Error("Gagal memuat jadwal");
+        if (!res.ok) throw new Error("Gagal memuat jadwal ruangan ini.");
         const json = await res.json();
         if (json.ok && json.data) {
           setSlots(json.data.slots);
           setStats(json.data.stats);
+        } else {
+          throw new Error("Server tidak mengirim data jadwal.");
         }
       } catch (err) {
+        // Pesan bawaan browser ("Failed to fetch") tidak layak ditampilkan.
+        const raw = err instanceof Error ? err.message : "";
+        const message =
+          raw && !/failed to fetch|networkerror|load failed|fetch failed/i.test(raw)
+            ? raw
+            : "Gagal memuat jadwal ruangan ini. Periksa koneksi lalu coba lagi.";
         console.error("Gagal sinkronisasi jadwal ruangan:", err);
+        setTimelineError(message);
       }
     },
     [],
@@ -680,20 +695,25 @@ export function MitraPanelClient({
         : "/api/admin/facilities";
       const method = editingFac ? "PATCH" : "POST";
 
+      // Kirim hanya isian yang benar-benar diisi. Mengirim null untuk field
+      // opsional membuat validasi server menolak dengan pesan yang tidak jelas
+      // ("Invalid input") padahal pengguna tidak mengisi apa pun yang salah.
+      const payload: Record<string, unknown> = {
+        organizationId: workspace.id,
+        name: facName,
+        category: facCategory,
+        price: Number(facPrice),
+      };
+      const description = facDescription.trim();
+      if (description) payload.description = description;
+      if (facCategory === "MENU_PACKAGE" && facServings) {
+        payload.servings = Number(facServings);
+      }
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          organizationId: workspace.id,
-          name: facName,
-          category: facCategory,
-          price: Number(facPrice),
-          description: facDescription.trim() || null,
-          servings:
-            facCategory === "MENU_PACKAGE" && facServings
-              ? Number(facServings)
-              : null,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -778,7 +798,7 @@ export function MitraPanelClient({
                 href="/"
                 className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line"
               >
-                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
+                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
               </Link>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -902,7 +922,7 @@ export function MitraPanelClient({
           <div className="mb-5 border-b border-line pb-5">
             <Link href="/" className="flex items-center gap-3">
               <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line">
-                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill className="object-cover" />
+                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-base font-extrabold tracking-tight text-foreground">{wsName}</span>
@@ -1207,6 +1227,24 @@ export function MitraPanelClient({
                 </span>
               </div>
             </div>
+
+            {timelineError && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-status-cancelled/40 bg-status-cancelled/10 px-4 py-3"
+              >
+                <span className="text-sm text-foreground">{timelineError}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    fetchTimelineData(selectedDateISO, activeRoom?.id ?? activeRoomId)
+                  }
+                  className="cursor-pointer rounded-control border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
 
             <div className={isPending ? "opacity-60 transition-opacity" : ""}>
               <AdminTimelineView

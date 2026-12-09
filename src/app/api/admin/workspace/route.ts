@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
 
 const updateWorkspaceSchema = z.object({
   organizationId: z.string().trim().min(1).optional(),
@@ -22,7 +22,7 @@ export async function PATCH(request: Request) {
     const body = await readJson(request);
     const parsed = updateWorkspaceSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? "Data workspace tidak valid.", 422);
+      return fail(firstIssueMessage(parsed.error, "Data workspace tidak valid."), 422);
     }
 
     const targetOrgId =

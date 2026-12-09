@@ -49,7 +49,12 @@ export interface CalendarBooking {
   durationHours: number;
   status: string;
   purpose?: string | null;
-  pjName: string;
+  /**
+   * Nama pemesan hanya dikirim ke klien bila pengunjung berhak melihatnya.
+   * Kalender publik menerima undefined supaya identitas pemesan tidak ikut
+   * terserialisasi ke HTML.
+   */
+  pjName?: string;
   totalPrice?: number;
   organizationId: string;
   organizationName: string;
@@ -468,7 +473,7 @@ export function CampusCalendarClient({
         type: "booking" as const,
         label: bookingConflict.title,
         time: `${bookingConflict.startTime} - ${bookingConflict.endTime}`,
-        by: bookingConflict.pjName,
+        by: bookingConflict.pjName ?? "pemesan lain",
       };
     }
 
@@ -1268,7 +1273,11 @@ export function CampusCalendarClient({
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                             <span className="w-full space-y-1">
                               <span className="block">Tanggal: {formatReadableDate(b.date)}</span>
-                              <span className="block">PJ: {b.pjName}</span>
+                              {b.pjName ? (
+                                <span className="block">PJ: {b.pjName}</span>
+                              ) : (
+                                <span className="block">Pemesan lain</span>
+                              )}
                             </span>
                           </div>
                         </button>
@@ -1765,10 +1774,12 @@ export function CampusCalendarClient({
                   {extractOrganizerLabel(inspectBooking)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Peminjam</dt>
-                <dd className="font-semibold text-foreground">{inspectBooking.pjName}</dd>
-              </div>
+              {inspectBooking.pjName && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Peminjam</dt>
+                  <dd className="font-semibold text-foreground">{inspectBooking.pjName}</dd>
+                </div>
+              )}
               {inspectBooking.purpose && (
                 <div className="pt-1">
                   <dt className="text-xs text-muted mb-0.5">Keperluan</dt>
