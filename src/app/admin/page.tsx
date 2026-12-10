@@ -224,6 +224,8 @@ export default async function AdminPage(props: AdminPageProps) {
         subscriptionFee: Number(targetOrg.subscriptionFee) || 250000,
         subscriptionStatus: targetOrg.subscriptionStatus || "ACTIVE",
         subscriptionExpiresAt: targetOrg.subscriptionExpiresAt?.toISOString() ?? null,
+        renewalRequestedPlan: targetOrg.renewalRequestedPlan ?? null,
+        renewalRequestedAt: targetOrg.renewalRequestedAt?.toISOString() ?? null,
         deletionStatus: targetOrg.deletionStatus || "NONE",
         daysRemaining,
         daysExpired,

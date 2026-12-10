@@ -630,6 +630,13 @@ export function RevenueReportSection({
           </button>
           <button
             type="button"
+            onClick={handleDownloadHtmlWithChart}
+            className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Unduh Laporan (HTML + Grafik)
+          </button>
+          <button
+            type="button"
             onClick={handleDownloadCsv}
             className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-muted hover:text-foreground text-xs font-semibold transition-colors cursor-pointer"
           >

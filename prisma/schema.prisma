@@ -85,6 +85,8 @@ model Organization {
   contractTerminatedAt DateTime?
   deletionStatus       String    @default("NONE") // NONE | CONTRACT_TERMINATED | AUTO_EXPIRED_30D
   deletionRequestedAt  DateTime?
+  renewalRequestedPlan String?
+  renewalRequestedAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

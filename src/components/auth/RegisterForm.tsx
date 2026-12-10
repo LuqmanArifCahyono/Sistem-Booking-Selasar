@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -150,9 +151,8 @@ export function RegisterForm() {
             <label htmlFor="register-password" className="mb-2 block text-sm font-semibold text-foreground">
               Kata Sandi
             </label>
-            <input
+            <PasswordInput
               id="register-password"
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(event) => {
@@ -167,9 +167,8 @@ export function RegisterForm() {
             <label htmlFor="register-confirm" className="mb-2 block text-sm font-semibold text-foreground">
               Konfirmasi Sandi
             </label>
-            <input
+            <PasswordInput
               id="register-confirm"
-              type="password"
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => {

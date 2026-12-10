@@ -17,9 +17,9 @@
 const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 const AKUN = {
-  penyewa: { email: "mahasiswa@campusspace.id", password: "user12345" },
-  admin: { email: "admin.nugasspace@campusspace.id", password: "admin12345" },
-  superAdmin: { email: "superadmin@campusspace.id", password: "superadmin2026" },
+  penyewa: { email: "tifanny14@gmail.com", password: "user12345" },
+  admin: { email: "admin.nugasspace@gmail.com", password: "admin12345" },
+  superAdmin: { email: "superadmin@gmail.com", password: "superadmin2026" },
 };
 
 // ---------------------------------------------------------------------------

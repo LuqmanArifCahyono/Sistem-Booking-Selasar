@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 import {
@@ -28,10 +29,20 @@ function localTodayIso(): string {
   return `${year}-${month}-${day}`;
 }
 
-export default async function KalenderPage() {
+interface KalenderPageProps {
+  searchParams?: Promise<{ booking?: string }>;
+}
+
+export default async function KalenderPage({ searchParams }: KalenderPageProps) {
   await connection();
   await syncWorkspaceSubscriptions();
-  const user = await getSessionUser();
+  const [user, resolvedSearchParams] = await Promise.all([
+    getSessionUser(),
+    searchParams ?? Promise.resolve<{ booking?: string }>({}),
+  ]);
+  const rawBooking = resolvedSearchParams?.booking;
+  const initialBookingFocus: "room" | "menu" | null =
+    rawBooking === "menu" ? "menu" : rawBooking === "room" || rawBooking === "1" ? "room" : null;
 
   const [workspaceRows, bookingRows, slotLockRows] = await Promise.all([
     prisma.organization.findMany({
@@ -172,6 +183,7 @@ export default async function KalenderPage() {
       <div className="relative z-10 flex-1 flex flex-col">
         <CampusCalendarClient
           todayIso={localTodayIso()}
+          initialBookingFocus={initialBookingFocus}
           workspaces={workspaces}
           bookings={bookings}
           slotLocks={slotLocks}
@@ -187,6 +199,7 @@ export default async function KalenderPage() {
           }
         />
       </div>
+      <PublicFooter />
     </div>
   );
 }

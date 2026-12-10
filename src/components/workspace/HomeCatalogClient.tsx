@@ -535,7 +535,7 @@ export function HomeCatalogClient({
                 Maaf kami belum ada cabang di daerah {areaFilter.trim() || query.trim()}
               </p>
               <p className="text-sm text-muted max-w-lg mx-auto">
-                Saat ini cabang VeteranSpace tersedia di Surabaya, Sidoarjo, dan Mojokerto. Anda dapat menampilkan semua cabang atau mendaftarkan workspace baru di daerah tersebut.
+                Saat ini cabang VeteranSpace tersedia di {availableCities.join(", ") || "Surabaya"}. Anda dapat menampilkan semua cabang atau mendaftarkan workspace baru di daerah tersebut.
               </p>
             </>
           ) : (

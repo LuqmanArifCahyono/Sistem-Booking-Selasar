@@ -3,6 +3,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { RATE_CARD_PLANS, type SubscriptionPlanId } from "@/lib/rate-cards";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { DEFAULT_AMENITY_PRESETS, DEFAULT_VIBE_PRESETS } from "@/lib/mitra-profile";
+import { buildSuperAdminWhatsAppUrl } from "@/lib/superadmin-contact";
+
+const PARTNER_CITY_OPTIONS = [
+  "Surabaya",
+  "Sidoarjo",
+  "Mojokerto",
+  "Malang",
+  "Gresik",
+  "Pasuruan",
+  "Lamongan",
+];
 
 const BENEFIT_PILLARS = [
   {
@@ -54,6 +68,17 @@ export function PartnerRegisterClient() {
   const [city, setCity] = useState("Surabaya");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [vibeTags, setVibeTags] = useState<string[]>([
+    "Skripsi & Deep Work",
+    "Rapat Tim Kecil",
+    "Kerja Remote / WFA",
+  ]);
+  const [customTagInput, setCustomTagInput] = useState("");
+  const [buildingAmenities, setBuildingAmenities] = useState<string[]>([
+    "WiFi High-Speed 300 Mbps",
+    "Stopkontak di Setiap Meja",
+    "AC Sentral & Ventilasi Baik",
+  ]);
 
   const [roomName, setRoomName] = useState("");
   const [roomType, setRoomType] = useState("MEETING_ROOM");
@@ -107,6 +132,8 @@ export function PartnerRegisterClient() {
           city,
           description,
           imageUrl,
+          vibeTags,
+          buildingAmenities,
           roomName,
           roomType,
           roomCapacity: Number(roomCapacity),
@@ -372,6 +399,25 @@ export function PartnerRegisterClient() {
               <strong className="font-mono text-foreground">{submittedInfo.adminEmail}</strong> telah masuk ke antrean peninjauan Super Admin VeteranSpace. Setelah disetujui, halaman mitra akan langsung aktif di web utama.
             </p>
             <div className="pt-2 flex flex-wrap justify-center gap-3">
+              {(() => {
+                const waHref = buildSuperAdminWhatsAppUrl(
+                  `Halo Super Admin VeteranSpace, kami baru mendaftarkan mitra "${submittedInfo.name}" (${submittedInfo.planLabel}, email admin: ${submittedInfo.adminEmail}). Mohon bantuannya untuk peninjauan & persetujuan.`,
+                );
+                return waHref ? (
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 rounded-full bg-status-done hover:opacity-90 text-white text-xs font-bold transition-opacity"
+                  >
+                    Chat WhatsApp Super Admin
+                  </a>
+                ) : (
+                  <span className="px-4 py-2.5 rounded-full border border-line bg-surface-muted text-xs text-muted">
+                    WhatsApp Super Admin segera tersedia untuk konfirmasi cepat
+                  </span>
+                );
+              })()}
               <Link
                 href="/"
                 className="px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
@@ -477,7 +523,7 @@ export function PartnerRegisterClient() {
                   </label>
                   <select
                     id="mitra-city"
-                    value={["Surabaya", "Sidoarjo", "Mojokerto"].includes(city) ? city : "__OTHER__"}
+                    value={PARTNER_CITY_OPTIONS.includes(city) ? city : "__OTHER__"}
                     onChange={(e) => {
                       const val = e.target.value;
                       if (val === "__OTHER__") {
@@ -488,12 +534,14 @@ export function PartnerRegisterClient() {
                     }}
                     className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
                   >
-                    <option value="Surabaya">Surabaya</option>
-                    <option value="Sidoarjo">Sidoarjo</option>
-                    <option value="Mojokerto">Mojokerto</option>
+                    {PARTNER_CITY_OPTIONS.map((optCity) => (
+                      <option key={optCity} value={optCity}>
+                        {optCity}
+                      </option>
+                    ))}
                     <option value="__OTHER__">Kota Lainnya...</option>
                   </select>
-                  {!["Surabaya", "Sidoarjo", "Mojokerto"].includes(city) && (
+                  {!PARTNER_CITY_OPTIONS.includes(city) && (
                     <input
                       type="text"
                       required
@@ -536,18 +584,125 @@ export function PartnerRegisterClient() {
                 />
               </div>
 
-              <div>
-                <label htmlFor="mitra-img" className="block text-xs font-semibold text-foreground mb-1.5">
-                  URL Foto Banner Tempat (Opsional)
-                </label>
-                <input
-                  id="mitra-img"
-                  type="url"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
-                />
+              <ImageUploadField
+                label="Foto Banner Tempat (Opsional)"
+                value={imageUrl}
+                onChange={setImageUrl}
+                previewShape="cover"
+                uploadContext="partner_registration"
+                placeholder="Unggah dari perangkat atau tempel URL foto tempat"
+              />
+
+              {/* Tag Spesial & Fasilitas Umum (Panel Tentang) */}
+              <div className="rounded-2xl border border-line bg-background p-4 sm:p-5 space-y-4">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Tag Spesial &amp; Suasana Tempat (Panel Tentang)
+                  </h4>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Pilih karakter &amp; fasilitas tempat agar langsung tampil di tab Tentang setelah disetujui Super Admin.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block text-xs font-semibold text-foreground">
+                    Cocok Untuk / Tag Spesial ({vibeTags.length}/12)
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {[...new Set([...DEFAULT_VIBE_PRESETS, ...vibeTags])].map((tag) => {
+                      const active = vibeTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() =>
+                            setVibeTags((prev) =>
+                              prev.includes(tag)
+                                ? prev.filter((item) => item !== tag)
+                                : prev.length < 12
+                                  ? [...prev, tag]
+                                  : prev,
+                            )
+                          }
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#FFBA00] border-[#FFBA00] text-[#1C1C1C]"
+                              : "bg-surface border-line text-muted hover:text-foreground"
+                          }`}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={customTagInput}
+                      onChange={(e) => setCustomTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          const val = customTagInput.trim();
+                          if (val && !vibeTags.includes(val) && vibeTags.length < 12) {
+                            setVibeTags((prev) => [...prev, val]);
+                            setCustomTagInput("");
+                          }
+                        }
+                      }}
+                      placeholder="Tambah tag spesial lain, mis. Outdoor Rooftop..."
+                      className="flex-1 rounded-xl bg-surface-muted px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = customTagInput.trim();
+                        if (val && !vibeTags.includes(val) && vibeTags.length < 12) {
+                          setVibeTags((prev) => [...prev, val]);
+                          setCustomTagInput("");
+                        }
+                      }}
+                      className="px-3.5 py-2 rounded-xl border border-line bg-surface hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      Tambah Tag
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <span className="block text-xs font-semibold text-foreground">
+                    Fasilitas Gedung &amp; Area Publik
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {DEFAULT_AMENITY_PRESETS.map((item) => {
+                      const active = buildingAmenities.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() =>
+                            setBuildingAmenities((prev) =>
+                              prev.includes(item)
+                                ? prev.filter((a) => a !== item)
+                                : prev.length < 16
+                                  ? [...prev, item]
+                                  : prev,
+                            )
+                          }
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? "bg-foreground border-foreground text-background"
+                              : "bg-surface border-line text-muted hover:text-foreground"
+                          }`}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -671,9 +826,8 @@ export function PartnerRegisterClient() {
                   <label htmlFor="admin-pass" className="block text-xs font-semibold text-foreground mb-1.5">
                     Kata Sandi Login (min. 8 karakter) *
                   </label>
-                  <input
+                  <PasswordInput
                     id="admin-pass"
-                    type="password"
                     minLength={8}
                     required
                     value={adminPassword}

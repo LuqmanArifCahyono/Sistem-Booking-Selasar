@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { signOut } from "next-auth/react";
+import { signOutAndGoHome } from "@/lib/client-signout";
 import { MiniCalendar } from "./MiniCalendar";
 import { GuidancePanel } from "./GuidancePanel";
 import { OrganizationFilter } from "./OrganizationFilter";
@@ -64,7 +64,7 @@ export function Sidebar({
             <div className="flex items-center gap-2.5">
               <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                 <Image
-                  src="/hanni.jpg"
+                  src="/images/veteranspace-logo.svg"
                   alt="Logo VeteranSpace"
                   fill
                   sizes="36px"
@@ -152,7 +152,7 @@ export function Sidebar({
               </div>
               <button
                 type="button"
-                onClick={() => signOut({ redirectTo: "/" })}
+                onClick={() => void signOutAndGoHome()}
                 className="text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 hover:underline px-1.5 py-0.5 cursor-pointer shrink-0"
                 title="Keluar dari akun"
               >

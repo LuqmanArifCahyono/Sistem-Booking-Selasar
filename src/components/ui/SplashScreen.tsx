@@ -41,7 +41,7 @@ export function SplashScreen() {
         <div className="relative animate-splash-logo">
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-surface shadow-[0_14px_38px_rgba(0,0,0,0.16)]">
             <Image
-              src="/hanni.jpg"
+              src="/images/veteranspace-logo.svg"
               alt="Logo VeteranSpace"
               fill
               sizes="(max-width: 640px) 96px, 112px"

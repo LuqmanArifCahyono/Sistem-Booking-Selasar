@@ -102,6 +102,24 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
               }`}
             />
           </Link>
+          <Link
+            href="/mitra/daftar"
+            className={`group relative inline-flex min-h-9 items-center px-1 py-1 text-xs font-semibold transition-colors md:hidden ${
+              activePath === "/mitra"
+                ? "text-[#1C1C1C] dark:text-[#FFBA00]"
+                : "text-foreground/75 hover:text-foreground"
+            }`}
+          >
+            <span>Mitra</span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                activePath === "/mitra"
+                  ? "w-full bg-[#1C1C1C] dark:bg-[#FFBA00]"
+                  : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
+              }`}
+            />
+          </Link>
 
           <ThemeToggle />
 

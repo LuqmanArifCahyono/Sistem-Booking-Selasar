@@ -18,6 +18,7 @@ import { AdminEditBookingModal } from "@/components/admin/AdminEditBookingModal"
 import { RevenueReportSection } from "@/components/analytics/RevenueReportSection";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { RATE_CARD_PLANS, getRateCardPlan } from "@/lib/rate-cards";
+import { buildSuperAdminWhatsAppUrl } from "@/lib/superadmin-contact";
 import {
   DEFAULT_AMENITY_PRESETS,
   DEFAULT_VIBE_PRESETS,
@@ -190,6 +191,8 @@ interface MitraPanelClientProps {
     subscriptionFee: number;
     subscriptionStatus: string;
     subscriptionExpiresAt: string | null;
+    renewalRequestedPlan?: string | null;
+    renewalRequestedAt?: string | null;
     deletionStatus: string;
     daysRemaining: number | null;
     daysExpired: number;
@@ -241,8 +244,19 @@ export function MitraPanelClient({
   user,
 }: MitraPanelClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<MitraTabKey>("keuangan");
-  const [selectedRenewPlan, setSelectedRenewPlan] = useState(workspace.subscriptionPlan || "6_MONTHS");
+  const isSubscriptionLocked =
+    user.role !== "SUPER_ADMIN" &&
+    !["ACTIVE", "EXPIRING_SOON"].includes(workspace.subscriptionStatus);
+  const [activeTab, setActiveTab] = useState<MitraTabKey>(() =>
+    isSubscriptionLocked ? "langganan" : "keuangan",
+  );
+  const [subscriptionLockAlert, setSubscriptionLockAlert] = useState<string | null>(null);
+  const [selectedRenewPlan, setSelectedRenewPlan] = useState(
+    workspace.renewalRequestedPlan || workspace.subscriptionPlan || "6_MONTHS",
+  );
+  const [pendingRenewalPlan, setPendingRenewalPlan] = useState<string | null>(
+    workspace.renewalRequestedPlan ?? null,
+  );
   const [submittingSub, setSubmittingSub] = useState(false);
   const [confirmTerminate, setConfirmTerminate] = useState(false);
   const [rooms, setRooms] = useState<MitraRoomItem[]>(initialRooms);
@@ -262,6 +276,10 @@ export function MitraPanelClient({
     setActiveRoomId(initialActiveRoomId);
     setSlots(initialSlots);
     setStats(initialStats);
+    setPendingRenewalPlan(workspace.renewalRequestedPlan ?? null);
+    if (isSubscriptionLocked) {
+      setActiveTab("langganan");
+    }
   }
 
   // Modals Kontrol Slot
@@ -352,6 +370,22 @@ export function MitraPanelClient({
     setToastNotice(message);
     setTimeout(() => setToastNotice(null), 4000);
   }, []);
+
+  const handleSelectTab = useCallback(
+    (tabKey: MitraTabKey) => {
+      if (isSubscriptionLocked && tabKey !== "langganan") {
+        const targetLabel = MITRA_TABS.find((t) => t.key === tabKey)?.label ?? tabKey;
+        const msg = `Fitur "${targetLabel}" terkunci sementara. Perpanjang langganan mitra terlebih dahulu untuk mengakses kembali seluruh fitur panel.`;
+        setSubscriptionLockAlert(msg);
+        showToast(msg);
+        setActiveTab("langganan");
+        return;
+      }
+      setSubscriptionLockAlert(null);
+      setActiveTab(tabKey);
+    },
+    [isSubscriptionLocked, showToast],
+  );
 
   const activeRoom = rooms.find((r) => r.id === activeRoomId) ?? rooms[0];
   const [y, m, d] = selectedDateISO.split("-").map(Number);
@@ -889,7 +923,10 @@ export function MitraPanelClient({
       }
       if (action === "RENEW") {
         const plan = getRateCardPlan(selectedRenewPlan);
-        showToast(`Perpanjangan ${plan.label} berhasil. Mitra Anda aktif kembali di VeteranSpace.`);
+        setPendingRenewalPlan(plan.id);
+        showToast(
+          `Pengajuan perpanjangan ${plan.label} dikirim ke Super Admin untuk disetujui.`,
+        );
       } else {
         setConfirmTerminate(false);
         showToast("Permintaan pemutusan kontrak dikirim. Menunggu persetujuan penghapusan Super Admin.");
@@ -942,20 +979,29 @@ export function MitraPanelClient({
           <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {MITRA_TABS.map((tab) => {
               const isActive = activeTab === tab.key;
+              const isLockedTab = isSubscriptionLocked && tab.key !== "langganan";
               return (
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => handleSelectTab(tab.key)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                  aria-disabled={isLockedTab || undefined}
+                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
                     isActive
                       ? "bg-accent text-accent-foreground shadow-sm"
-                      : "border border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
+                      : isLockedTab
+                        ? "border border-status-cancelled/35 bg-surface text-muted/70 hover:bg-status-cancelled/5"
+                        : "border border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
                   }`}
                 >
                   {tab.icon}
                   {tab.label}
+                  {isLockedTab && (
+                    <span className="text-[10px] font-bold text-status-cancelled" title="Terkunci sampai langganan diperpanjang">
+                      🔒
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1121,6 +1167,7 @@ export function MitraPanelClient({
           <nav className="mt-2 flex flex-col gap-1">
             {MITRA_TABS.map((tab) => {
               const isActive = activeTab === tab.key;
+              const isLockedTab = isSubscriptionLocked && tab.key !== "langganan";
               const needsAttention =
                 tab.key === "langganan" &&
                 (workspace.subscriptionStatus === "EXPIRING_SOON" ||
@@ -1131,23 +1178,30 @@ export function MitraPanelClient({
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => handleSelectTab(tab.key)}
                   aria-current={isActive ? "page" : undefined}
+                  aria-disabled={isLockedTab || undefined}
                   className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all ${
                     isActive
                       ? "bg-accent text-accent-foreground shadow-sm"
-                      : "text-foreground/70 hover:bg-surface-muted hover:text-foreground"
+                      : isLockedTab
+                        ? "text-muted/70 hover:bg-status-cancelled/10 hover:text-foreground"
+                        : "text-foreground/70 hover:bg-surface-muted hover:text-foreground"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     {tab.icon}
                     <span className="whitespace-nowrap">{tab.label}</span>
                   </span>
-                  {needsAttention && (
+                  {needsAttention ? (
                     <span className="rounded-full bg-status-cancelled px-2 py-0.5 text-[10px] font-bold text-white">
                       !
                     </span>
-                  )}
+                  ) : isLockedTab ? (
+                    <span className="rounded-full border border-status-cancelled/35 bg-status-cancelled/10 px-1.5 py-0.5 text-[9px] font-bold text-status-cancelled">
+                      Terkunci
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -1223,10 +1277,31 @@ export function MitraPanelClient({
             </div>
             <button
               type="button"
-              onClick={() => setActiveTab("langganan")}
+              onClick={() => handleSelectTab("langganan")}
               className="px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold shrink-0 cursor-pointer"
             >
               Kelola &amp; Perpanjang
+            </button>
+          </div>
+        )}
+
+        {subscriptionLockAlert && (
+          <div
+            role="alert"
+            className="p-4 rounded-panel border border-status-expired/50 bg-[#FFBA00]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-0.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FFBA00]">
+                Akses Fitur Dibatasi
+              </span>
+              <p className="text-sm font-semibold text-foreground">{subscriptionLockAlert}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSubscriptionLockAlert(null)}
+              className="px-3 py-1.5 rounded-control border border-line bg-surface text-xs font-semibold text-foreground hover:bg-surface-muted shrink-0 cursor-pointer"
+            >
+              Tutup Notifikasi
             </button>
           </div>
         )}
@@ -1389,7 +1464,7 @@ export function MitraPanelClient({
                   {rooms.map((rm) => {
                     const selected = activeRoom?.id === rm.id;
                     const roomThumb =
-                      rm.imageUrl || wsImageUrl || "/images/clean-empty-library-hall.webp";
+                      rm.imageUrl || wsImageUrl || "/images/workspaces/hero-atrium.webp";
                     return (
                       <button
                         key={rm.id}
@@ -1563,49 +1638,49 @@ export function MitraPanelClient({
               </div>
 
               <form onSubmit={handleSaveWorkspaceInfo} className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <div>
-                  <label htmlFor="ws-name" className="block text-xs font-semibold text-muted mb-1">
-                    Nama Tempat Lengkap
-                  </label>
-                  <input
-                    id="ws-name"
-                    type="text"
-                    required
-                    value={wsName}
-                    onChange={(e) => setWsName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
-                  />
-                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="ws-name" className="block text-xs font-semibold text-muted mb-1">
+                      Nama Tempat Lengkap
+                    </label>
+                    <input
+                      id="ws-name"
+                      type="text"
+                      required
+                      value={wsName}
+                      onChange={(e) => setWsName(e.target.value)}
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
 
-                <div className="md:col-start-1 md:row-start-2">
-                                  <label htmlFor="ws-short" className="block text-xs font-semibold text-muted mb-1">
-                    Nama Singkat / Brand
-                  </label>
-                  <input
-                    id="ws-short"
-                    type="text"
-                    required
-                    value={wsShortName}
-                    onChange={(e) => setWsShortName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
-                  />
-                </div>
+                  <div>
+                    <label htmlFor="ws-short" className="block text-xs font-semibold text-muted mb-1">
+                      Nama Singkat / Brand
+                    </label>
+                    <input
+                      id="ws-short"
+                      type="text"
+                      required
+                      value={wsShortName}
+                      onChange={(e) => setWsShortName(e.target.value)}
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
 
-                <div className="md:col-start-1 md:row-start-3">
-                  <label htmlFor="ws-desc" className="block text-xs font-semibold text-muted mb-1">
-                    Caption / Deskripsi Tentang Tempat
-                  </label>
-                  <textarea
-                    id="ws-desc"
-                    rows={3}
-                    value={wsDescription}
-                    onChange={(e) => setWsDescription(e.target.value)}
-                    placeholder="Ceritakan keunggulan suasana, fasilitas utama, dan kenyamanan tempat Anda..."
-                    className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
-                  />
-                </div>
+                  <div>
+                    <label htmlFor="ws-desc" className="block text-xs font-semibold text-muted mb-1">
+                      Caption / Deskripsi Tentang Tempat
+                    </label>
+                    <textarea
+                      id="ws-desc"
+                      rows={4}
+                      value={wsDescription}
+                      onChange={(e) => setWsDescription(e.target.value)}
+                      placeholder="Ceritakan keunggulan suasana, fasilitas utama, dan kenyamanan tempat Anda..."
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
 
-                <div className="md:col-start-1 md:row-start-4 space-y-4">
                   <div>
                     <label htmlFor="ws-addr" className="block text-xs font-semibold text-muted mb-1">
                       Alamat Lengkap
@@ -1618,6 +1693,7 @@ export function MitraPanelClient({
                       className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
                     />
                   </div>
+
                   <div>
                     <label htmlFor="ws-city" className="block text-xs font-semibold text-muted mb-1">
                       Kota / Area
@@ -1627,12 +1703,13 @@ export function MitraPanelClient({
                       type="text"
                       value={wsCity}
                       onChange={(e) => setWsCity(e.target.value)}
+                      placeholder="Surabaya, Sidoarjo, Mojokerto, Malang, Gresik..."
                       className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
                     />
                   </div>
                 </div>
 
-                <div className="md:col-start-2 md:row-start-1 md:row-span-4 space-y-5">
+                <div className="space-y-5">
                   <ImageUploadField
                     label="Logo Mitra (Tampil di Sidebar & Katalog Utama)"
                     value={wsLogoUrl}
@@ -1815,7 +1892,7 @@ export function MitraPanelClient({
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {rooms.filter((r) => r.isActive !== false).map((rm) => {
                   const roomImg =
-                    rm.imageUrl || wsImageUrl || "/images/clean-empty-library-hall.webp";
+                    rm.imageUrl || wsImageUrl || "/images/workspaces/hero-atrium.webp";
                   return (
                   <div
                     key={rm.id}
@@ -1900,7 +1977,7 @@ export function MitraPanelClient({
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       {rooms.filter((r) => r.isActive === false).map((rm) => {
                         const roomImg =
-                          rm.imageUrl || wsImageUrl || "/images/clean-empty-library-hall.webp";
+                          rm.imageUrl || wsImageUrl || "/images/workspaces/hero-atrium.webp";
                         return (
                         <div
                           key={rm.id}
@@ -2532,18 +2609,69 @@ export function MitraPanelClient({
                 <p className="text-xs font-semibold text-muted tabular-nums">
                   Biaya paket: <span className="text-foreground">Rp {workspace.subscriptionFee.toLocaleString("id-ID")}/bulan</span>
                 </p>
-                <button
-                  type="button"
-                  disabled={submittingSub}
-                  onClick={() => handleSubscriptionAction("RENEW")}
-                  className="px-4 py-2.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {submittingSub
-                    ? "Memproses..."
-                    : `Perpanjang dengan ${getRateCardPlan(selectedRenewPlan).label}`}
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={submittingSub}
+                    onClick={() => handleSubscriptionAction("RENEW")}
+                    className="px-4 py-2.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {submittingSub
+                      ? "Mengirim Pengajuan..."
+                      : `Ajukan Perpanjangan ${getRateCardPlan(selectedRenewPlan).label}`}
+                  </button>
+                  {(() => {
+                    const waPlan = getRateCardPlan(pendingRenewalPlan || selectedRenewPlan);
+                    const waUrl = buildSuperAdminWhatsAppUrl(
+                      `Halo Super Admin VeteranSpace, kami pengelola mitra "${wsName}" (${user.email}) ingin konfirmasi persetujuan pengajuan langganan ${waPlan.label}. Terima kasih.`,
+                    );
+                    if (waUrl) {
+                      return (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2.5 rounded-control bg-status-done hover:opacity-90 text-white text-xs font-bold transition-opacity"
+                        >
+                          Chat WA Super Admin
+                        </a>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          showToast(
+                            "Nomor WhatsApp Super Admin belum ditambahkan. Akan segera tersedia untuk konfirmasi langsung.",
+                          )
+                        }
+                        className="px-3.5 py-2.5 rounded-control border border-line bg-surface-muted text-xs font-semibold text-foreground hover:bg-surface cursor-pointer"
+                      >
+                        Chat WA Super Admin
+                      </button>
+                    );
+                  })()}
+                </div>
               </div>
             </section>
+
+            {pendingRenewalPlan && (
+              <section
+                role="status"
+                className="p-4 sm:p-5 rounded-panel border border-[#FFBA00]/45 bg-[#FFBA00]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FFBA00]">
+                    Pengajuan Perpanjangan Menunggu Persetujuan Super Admin
+                  </span>
+                  <p className="text-xs sm:text-sm font-medium text-foreground">
+                    Paket yang diajukan:{" "}
+                    <strong className="font-bold">{getRateCardPlan(pendingRenewalPlan).label}</strong>{" "}
+                    (Rp {getRateCardPlan(pendingRenewalPlan).totalPrice.toLocaleString("id-ID")}). Masa aktif akan bertambah setelah disetujui Super Admin.
+                  </p>
+                </div>
+              </section>
+            )}
 
             {/* Pilihan Rate Card Perpanjangan */}
             <section className="space-y-4">
@@ -2552,7 +2680,7 @@ export function MitraPanelClient({
                   Pilih Paket Rate Card Perpanjangan (1 Bulan – 1 Tahun)
                 </h3>
                 <p className="text-xs text-muted mt-0.5">
-                  Perpanjangan otomatis menambah sisa masa aktif Anda. Mitra yang ditangguhkan langsung aktif kembali di katalog utama begitu diperpanjang.
+                  Pengajuan perpanjangan paket akan masuk ke antrean persetujuan Super Admin. Hubungi WhatsApp Super Admin setelah mengajukan untuk konfirmasi cepat.
                 </p>
               </div>
 

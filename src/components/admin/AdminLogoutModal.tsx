@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOutAndGoHome } from "@/lib/client-signout";
 
 interface AdminLogoutModalProps {
   isOpen: boolean;
@@ -20,7 +20,7 @@ export function AdminLogoutModal({
   const handleConfirmLogout = async () => {
     try {
       setLoading(true);
-      await signOut({ redirectTo: "/" });
+      await signOutAndGoHome();
     } finally {
       setLoading(false);
       onClose();

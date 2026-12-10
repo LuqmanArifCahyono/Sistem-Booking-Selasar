@@ -118,7 +118,7 @@ export function SuperAdminSidebar({
       <div className="mb-6 border-b border-line pb-5">
         <Link href="/" className="flex items-center gap-3">
           <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line">
-            <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="44px" className="object-cover" />
+            <Image src="/images/veteranspace-logo.svg" alt="Logo VeteranSpace" fill sizes="44px" className="object-cover" />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-base font-extrabold tracking-tight text-foreground">

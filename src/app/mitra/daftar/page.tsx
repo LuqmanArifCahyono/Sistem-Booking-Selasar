@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PartnerRegisterClient } from "@/components/mitra/PartnerRegisterClient";
 
@@ -24,6 +25,7 @@ export default async function MitraDaftarPage() {
       <div className="relative z-10 flex-1 flex flex-col">
         <PartnerRegisterClient />
       </div>
+      <PublicFooter />
     </div>
   );
 }

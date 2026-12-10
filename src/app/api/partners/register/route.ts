@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { firstIssueMessage, fail, ok, readJson, toErrorResponse  } from "@/lib/http";
+import { normalizeMitraProfileInfo } from "@/lib/mitra-profile";
 import { getRateCardPlan } from "@/lib/subscription";
 
 const partnerRegisterSchema = z.object({
@@ -12,6 +13,8 @@ const partnerRegisterSchema = z.object({
   city: z.string().trim().min(2).max(60).default("Surabaya"),
   description: z.string().trim().min(15, "Deskripsi keunggulan tempat minimal 15 karakter.").max(1200),
   imageUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  vibeTags: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
+  buildingAmenities: z.array(z.string().trim().min(1).max(80)).max(16).optional(),
   roomName: z.string().trim().min(2, "Nama ruangan pertama minimal 2 karakter.").max(100),
   roomType: z.enum(["POD", "MEETING_ROOM", "STUDIO", "EVENT_SPACE"]).default("MEETING_ROOM"),
   roomCapacity: z.coerce.number().int().min(1, "Kapasitas minimal 1 orang.").max(500),
@@ -66,6 +69,25 @@ export async function POST(request: Request) {
     const passwordHash = await hashPassword(d.adminPassword);
 
     const created = await prisma.$transaction(async (tx) => {
+      const orgImage = d.imageUrl?.trim() || "/images/workspaces/coworking-hub.webp";
+      const roomImage = "/images/workspaces/meeting-boardroom.webp";
+      const initialProfileInfo = normalizeMitraProfileInfo(
+        {
+          ...(d.vibeTags && d.vibeTags.length > 0 ? { vibeTags: d.vibeTags } : {}),
+          ...(d.buildingAmenities && d.buildingAmenities.length > 0
+            ? { buildingAmenities: d.buildingAmenities }
+            : {}),
+        },
+        {
+          name: d.workspaceName,
+          city: d.city,
+          address: d.address,
+          description: d.description,
+          imageUrl: orgImage,
+          roomImages: [roomImage],
+        },
+      );
+
       const org = await tx.organization.create({
         data: {
           name: d.workspaceName,
@@ -75,9 +97,8 @@ export async function POST(request: Request) {
           description: d.description,
           address: d.address,
           city: d.city,
-          imageUrl:
-            d.imageUrl?.trim() ||
-            "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+          imageUrl: orgImage,
+          profileInfo: initialProfileInfo as unknown as object,
           rating: 4.9,
           isActive: false,
           approvalStatus: "PENDING",
@@ -96,8 +117,7 @@ export async function POST(request: Request) {
           capacity: d.roomCapacity,
           pricePerHour: d.roomPricePerHour,
           description: `Ruangan unggulan di ${d.workspaceName}.`,
-          imageUrl:
-            "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80",
+          imageUrl: roomImage,
           organizationId: org.id,
           isActive: true,
         },

@@ -81,6 +81,16 @@ export interface BookingFilters {
 // Pemetaan ke DTO
 // ---------------------------------------------------------------------------
 
+type DecimalLike = number | { toString(): string } | null | undefined;
+
+type BookingFacilityRow = {
+  id: string;
+  facilityId: string;
+  price: DecimalLike;
+  quantity: number | null;
+  facility?: { name: string } | null;
+};
+
 type BookingRow = {
   id: string;
   title: string;
@@ -95,9 +105,19 @@ type BookingRow = {
   createdById: string;
   organizationId: string;
   roomId: string;
+  durationHours?: number | null;
+  basePrice?: DecimalLike;
+  addonPrice?: DecimalLike;
+  totalPrice?: DecimalLike;
+  platformFee?: DecimalLike;
+  vendorNet?: DecimalLike;
+  paymentStatus?: string | null;
+  paymentMethod?: string | null;
+  invoiceNumber?: string | null;
   organization: { name: string; shortName: string; colorHex: string };
   room: { name: string };
   createdBy: { name: string };
+  facilities?: BookingFacilityRow[];
 };
 
 /**
@@ -115,23 +135,23 @@ function canViewSensitive(row: BookingRow, actor: Actor | null): boolean {
   return false;
 }
 
-function toDTO(row: any, actor: Actor | null): BookingDTO {
+function toDTO(row: BookingRow, actor: Actor | null): BookingDTO {
   const base = {
-    id: row.id as string,
-    title: row.title as string,
-    date: row.date as string,
-    startTime: row.startTime as string,
-    endTime: row.endTime as string,
+    id: row.id,
+    title: row.title,
+    date: row.date,
+    startTime: row.startTime,
+    endTime: row.endTime,
     // Keperluan bebas-teks bisa memuat info internal, jadi hanya untuk yang berhak.
     purpose: null as string | null,
     status: resolveBookingStatus(row) as BookingStatus,
-    organizationId: row.organizationId as string,
-    organizationName: row.organization.name as string,
-    organizationShortName: row.organization.shortName as string,
-    organizationColorHex: row.organization.colorHex as string,
-    roomId: row.roomId as string,
-    roomName: row.room.name as string,
-    createdAt: row.createdAt.toISOString() as string,
+    organizationId: row.organizationId,
+    organizationName: row.organization.name,
+    organizationShortName: row.organization.shortName,
+    organizationColorHex: row.organization.colorHex,
+    roomId: row.roomId,
+    roomName: row.room.name,
+    createdAt: row.createdAt.toISOString(),
   };
 
   // Kalender publik: cukup informasi keterbacaan jadwal. Tanpa identitas
@@ -142,7 +162,7 @@ function toDTO(row: any, actor: Actor | null): BookingDTO {
 
   return {
     ...base,
-    purpose: row.purpose as string | null,
+    purpose: row.purpose,
     pjName: row.pjName,
     pjContact: row.pjContact,
     createdById: row.createdById,
@@ -156,13 +176,14 @@ function toDTO(row: any, actor: Actor | null): BookingDTO {
     paymentStatus: row.paymentStatus ?? "PAID",
     paymentMethod: row.paymentMethod ?? null,
     invoiceNumber: row.invoiceNumber ?? null,
-    facilities: row.facilities?.map((f: any) => ({
-      id: f.id,
-      facilityId: f.facilityId,
-      name: f.facility?.name ?? "Fasilitas Tambahan",
-      price: Number(f.price) || 0,
-      quantity: f.quantity || 1,
-    })) ?? [],
+    facilities:
+      row.facilities?.map((f) => ({
+        id: f.id,
+        facilityId: f.facilityId,
+        name: f.facility?.name ?? "Fasilitas Tambahan",
+        price: Number(f.price) || 0,
+        quantity: f.quantity || 1,
+      })) ?? [],
     canMutate: canMutateBooking(actor, row),
   };
 }
@@ -440,6 +461,11 @@ export async function createBooking(
   }) + 1;
   const invoiceNumber = `INV-${orgPrefix}-${monthTag}-${String(seq).padStart(4, "0")}`;
 
+  const bookingSource =
+    actor.role === "ADMIN" && actor.organizationId !== input.organizationId
+      ? "USER"
+      : actor.role;
+
   const created = await prisma.booking.create({
     data: {
       title: input.title,
@@ -462,7 +488,7 @@ export async function createBooking(
       pjContact: input.pjContact,
       purpose: input.purpose?.trim() || null,
       status: "DIJADWALKAN",
-      source: actor.role,
+      source: bookingSource,
       createdById: actor.id,
       facilities: {
         create: selectedFacilities.map((f) => ({

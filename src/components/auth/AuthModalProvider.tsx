@@ -13,6 +13,7 @@ import {
   type RememberedDeviceAccount,
 } from "@/lib/device-remember-client";
 import { homePathForRole } from "@/lib/roles";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { Role } from "@/types/domain";
 
 export type AuthModalTab = "login" | "register";
@@ -270,7 +271,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
             <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative w-9 h-9 rounded-lg overflow-hidden shrink-0">
-                  <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
+                  <Image src="/images/veteranspace-logo.svg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#FFBA00] dark:text-[#FFBA00] block">
@@ -382,9 +383,8 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       <label htmlFor="popup-reg-pass" className="block text-xs font-semibold text-foreground mb-1">
                         Kata Sandi (min. 8)
                       </label>
-                      <input
+                      <PasswordInput
                         id="popup-reg-pass"
-                        type="password"
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         placeholder="Minimal 8 karakter"
@@ -396,9 +396,8 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       <label htmlFor="popup-reg-confirm" className="block text-xs font-semibold text-foreground mb-1">
                         Ulangi Sandi
                       </label>
-                      <input
+                      <PasswordInput
                         id="popup-reg-confirm"
-                        type="password"
                         value={regConfirm}
                         onChange={(e) => setRegConfirm(e.target.value)}
                         placeholder="Ketik ulang sandi"

@@ -89,7 +89,7 @@ export function AdminSidebar({
           <div className="flex items-center gap-2.5">
               <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
               <Image
-                src="/hanni.jpg"
+                src="/images/veteranspace-logo.svg"
                 alt="Logo VeteranSpace"
                 fill
                 sizes="32px"

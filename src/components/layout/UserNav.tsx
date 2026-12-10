@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOutAndGoHome } from "@/lib/client-signout";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 interface UserNavProps {
@@ -105,7 +105,7 @@ export function UserNav({
       {/* Tombol Logout Jelas */}
       <button
         type="button"
-        onClick={() => signOut({ redirectTo: "/" })}
+        onClick={() => void signOutAndGoHome()}
         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20 px-3 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 hover:text-red-700 dark:hover:text-red-300 transition-colors cursor-pointer"
         title="Keluar dari akun (Logout)"
       >

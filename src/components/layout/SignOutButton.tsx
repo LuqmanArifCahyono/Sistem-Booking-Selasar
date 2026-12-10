@@ -1,12 +1,12 @@
 "use client";
 
-import { signOut } from "next-auth/react";
+import { signOutAndGoHome } from "@/lib/client-signout";
 
 export function SignOutButton({ compact = false }: { compact?: boolean }) {
   return (
     <button
       type="button"
-      onClick={() => signOut({ redirectTo: "/" })}
+      onClick={() => void signOutAndGoHome()}
       className={
         compact
           ? "inline-flex min-h-10 w-auto cursor-pointer items-center justify-center rounded-control border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted"

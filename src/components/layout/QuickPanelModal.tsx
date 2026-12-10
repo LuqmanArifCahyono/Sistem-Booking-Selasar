@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOutAndGoHome } from "@/lib/client-signout";
 import { BookingEvent, Organization } from "@/types";
 import { GUIDANCE_ITEMS, MONTH_NAMES_ID } from "@/constants";
 
@@ -149,7 +149,7 @@ export function QuickPanelModal({
 
             <button
               type="button"
-              onClick={() => signOut({ redirectTo: "/" })}
+              onClick={() => void signOutAndGoHome()}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-status-cancelled hover:bg-status-cancelled/90 active:scale-[0.99] text-white px-4 py-3 text-sm font-semibold transition-all cursor-pointer shadow-xs"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

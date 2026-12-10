@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOutAndGoHome } from "@/lib/client-signout";
 import { useRouter } from "next/navigation";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 interface ChangePasswordFormProps {
   mustChange: boolean;
@@ -47,7 +48,7 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
       const payload = await response.json();
 
       if (response.status === 401) {
-        await signOut({ redirectTo: "/" });
+        await signOutAndGoHome();
         return;
       }
 
@@ -58,8 +59,8 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
       }
 
       setDone(true);
-      setTimeout(async () => {
-        await signOut({ redirectTo: "/" });
+      setTimeout(() => {
+        void signOutAndGoHome();
       }, 1200);
     } catch {
       setError("Tidak bisa menghubungi server. Coba lagi.");
@@ -110,9 +111,8 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
           <label htmlFor="current" className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
             Kata Sandi Saat Ini
           </label>
-          <input
+          <PasswordInput
             id="current"
-            type="password"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(event) => {
@@ -129,9 +129,8 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
             <label htmlFor="new" className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
               Kata Sandi Baru
             </label>
-            <input
+            <PasswordInput
               id="new"
-              type="password"
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => {
@@ -146,9 +145,8 @@ export function ChangePasswordForm({ mustChange, email, fallbackPath }: ChangePa
             <label htmlFor="confirm" className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted">
               Konfirmasi Sandi Baru
             </label>
-            <input
+            <PasswordInput
               id="confirm"
-              type="password"
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => {

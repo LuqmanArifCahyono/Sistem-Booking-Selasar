@@ -17,6 +17,8 @@ export interface SuperAdminPartnerRow {
   subscriptionFee: number;
   subscriptionStatus: string;
   subscriptionExpiresAt: string | null;
+  renewalRequestedPlan?: string | null;
+  renewalRequestedAt?: string | null;
   daysRemaining: number | null;
   daysExpired: number;
   deletionStatus: string;
@@ -36,21 +38,29 @@ export function SuperAdminPartnersPanel({
   const [notice, setNotice] = useState<string | null>(null);
 
   const pendingApprovals = partners.filter((p) => p.approvalStatus === "PENDING");
+  const pendingRenewals = partners.filter(
+    (p) => p.approvalStatus === "APPROVED" && Boolean(p.renewalRequestedPlan),
+  );
+  const isDeletableCandidate = (p: SuperAdminPartnerRow) =>
+    p.deletionStatus === "CONTRACT_TERMINATED" ||
+    p.deletionStatus === "AUTO_EXPIRED_30D" ||
+    p.subscriptionStatus === "TERMINATION_REQUESTED" ||
+    p.subscriptionStatus === "PENDING_DELETION" ||
+    (p.subscriptionStatus === "SUSPENDED" && p.daysExpired >= 30);
+
   const deletionQueue = partners.filter(
-    (p) =>
-      p.approvalStatus === "APPROVED" &&
-      (p.deletionStatus === "CONTRACT_TERMINATED" || p.deletionStatus === "AUTO_EXPIRED_30D"),
+    (p) => p.approvalStatus === "APPROVED" && isDeletableCandidate(p),
   );
   const expiringSoonList = partners.filter(
     (p) =>
       p.approvalStatus === "APPROVED" &&
-      p.deletionStatus === "NONE" &&
+      !isDeletableCandidate(p) &&
       p.subscriptionStatus === "EXPIRING_SOON",
   );
   const suspendedList = partners.filter(
     (p) =>
       p.approvalStatus === "APPROVED" &&
-      p.deletionStatus === "NONE" &&
+      !isDeletableCandidate(p) &&
       p.subscriptionStatus === "SUSPENDED",
   );
   const approvedPartners = partners.filter((p) => p.approvalStatus === "APPROVED");
@@ -60,6 +70,8 @@ export function SuperAdminPartnersPanel({
     action:
       | "APPROVE_NEW"
       | "REJECT_NEW"
+      | "APPROVE_RENEWAL"
+      | "REJECT_RENEWAL"
       | "EXTEND"
       | "SUSPEND"
       | "UNSUSPEND"
@@ -68,6 +80,12 @@ export function SuperAdminPartnersPanel({
     partnerName: string,
     planId?: string,
   ) {
+    if (action === "APPROVE_DELETE") {
+      const okConfirm = window.confirm(
+        `Hapus permanen mitra "${partnerName}" dari web utama dan database? Data ruangan, menu, serta akun pengelola akan terhapus.`,
+      );
+      if (!okConfirm) return;
+    }
     setBusyId(partnerId);
     setNotice(null);
     try {
@@ -86,6 +104,10 @@ export function SuperAdminPartnersPanel({
         setNotice(`Mitra "${partnerName}" berhasil disetujui dan langsung tayang di VeteranSpace.`);
       } else if (action === "REJECT_NEW") {
         setNotice(`Pengajuan mitra "${partnerName}" ditolak.`);
+      } else if (action === "APPROVE_RENEWAL") {
+        setNotice(`Perpanjangan paket "${partnerName}" disetujui dan masa aktif telah diperpanjang.`);
+      } else if (action === "REJECT_RENEWAL") {
+        setNotice(`Pengajuan perpanjangan paket "${partnerName}" ditolak.`);
       } else if (action === "EXTEND" || action === "CANCEL_DELETION" || action === "UNSUSPEND") {
         setNotice(`Mitra "${partnerName}" berhasil diaktifkan kembali di halaman utama.`);
       } else if (action === "SUSPEND") {
@@ -236,6 +258,74 @@ export function SuperAdminPartnersPanel({
         )}
       </div>
 
+      {/* 1B. Antrean Persetujuan Perpanjangan Langganan Mitra */}
+      <div className="rounded-panel border border-line bg-surface p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+          <div>
+            <h2 className="text-base font-bold text-foreground">
+              Persetujuan Perpanjangan Langganan Mitra ({pendingRenewals.length})
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Pengelola mitra yang mengajukan perpanjangan paket berbayar menunggu persetujuan Anda di sini.
+            </p>
+          </div>
+        </div>
+
+        {pendingRenewals.length === 0 ? (
+          <p className="text-xs text-muted py-2">
+            Tidak ada pengajuan perpanjangan paket yang menunggu persetujuan saat ini.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {pendingRenewals.map((p) => {
+              const reqPlan = getRateCardPlan(p.renewalRequestedPlan ?? p.subscriptionPlan);
+              const isBusy = busyId === p.id;
+              return (
+                <div
+                  key={`renew-req-${p.id}`}
+                  className="p-4 rounded-panel border border-[#FFBA00]/40 bg-background flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-control text-[11px] font-semibold bg-[#FFBA00]/15 text-[#B45309] dark:text-[#FFBA00]">
+                        Pengajuan Perpanjangan
+                      </span>
+                      <span className="text-xs font-mono font-bold text-foreground">
+                        {reqPlan.label} · Rp {reqPlan.totalPrice.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-foreground">{p.name}</h3>
+                    <p className="text-xs text-muted">
+                      {p.city} · Pengelola: {p.adminEmail ?? "-"} · Diajukan{" "}
+                      {p.renewalRequestedAt ? p.renewalRequestedAt.slice(0, 10) : "-"}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-2 border-t border-line">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => runAction(p.id, "APPROVE_RENEWAL", p.name, reqPlan.id)}
+                      className="flex-1 py-2 px-3 rounded-control bg-status-done hover:opacity-90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {isBusy ? "Memproses..." : `Setujui ${reqPlan.label}`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => runAction(p.id, "REJECT_RENEWAL", p.name)}
+                      className="py-2 px-3 rounded-control border border-status-cancelled/35 text-status-cancelled hover:bg-status-cancelled/10 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Tolak
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* 2. Antrean Penghapusan Permanen (Putus Kontrak / Habis > 1 Bulan) */}
       {deletionQueue.length > 0 && (
         <div className="rounded-panel border border-status-cancelled/40 bg-surface p-5 sm:p-6 space-y-4">
@@ -258,13 +348,19 @@ export function SuperAdminPartnersPanel({
                 >
                   <div>
                     <span className="px-2 py-0.5 rounded-control text-[11px] font-semibold bg-status-cancelled/10 text-status-cancelled border border-status-cancelled/30">
-                      {p.deletionStatus === "CONTRACT_TERMINATED"
+                      {p.deletionStatus === "CONTRACT_TERMINATED" ||
+                      p.subscriptionStatus === "TERMINATION_REQUESTED"
                         ? "Mitra Memutus Kontrak"
-                        : "Kedaluwarsa > 30 Hari Otomatis"}
+                        : "Kedaluwarsa >= 30 Hari (1 Bulan)"}
                     </span>
-                    <h3 className="text-sm font-bold text-foreground mt-1.5">{p.name}</h3>
+                    <h3 className="text-sm font-bold text-foreground mt-1.5">
+                      {p.name} ·{" "}
+                      <span className="text-xs font-medium text-muted">
+                        ({getRateCardPlan(p.subscriptionPlan).label})
+                      </span>
+                    </h3>
                     <p className="text-xs text-muted">
-                      Admin: {p.adminEmail} · Berakhir {p.subscriptionExpiresAt?.slice(0, 10) ?? "-"}
+                      Kota: {p.city} · Admin: {p.adminEmail ?? "-"} · Berakhir {p.subscriptionExpiresAt?.slice(0, 10) ?? "-"}
                     </p>
                   </div>
 
@@ -281,7 +377,7 @@ export function SuperAdminPartnersPanel({
                       type="button"
                       disabled={isBusy}
                       onClick={() => runAction(p.id, "APPROVE_DELETE", p.name)}
-                      className="px-3.5 py-2 rounded-control bg-status-cancelled hover:opacity-90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-2 rounded-control bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {isBusy ? "Menghapus..." : "Setujui Hapus Permanen"}
                     </button>
@@ -398,7 +494,9 @@ export function SuperAdminPartnersPanel({
                             Aktifkan Lagi
                           </button>
                         ) : (
-                          p.deletionStatus === "NONE" && (
+                          p.deletionStatus === "NONE" &&
+                          p.subscriptionStatus !== "TERMINATION_REQUESTED" &&
+                          p.subscriptionStatus !== "PENDING_DELETION" && (
                             <button
                               type="button"
                               disabled={isBusy}
@@ -409,6 +507,14 @@ export function SuperAdminPartnersPanel({
                             </button>
                           )
                         )}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => runAction(p.id, "APPROVE_DELETE", p.name)}
+                          className="px-2.5 py-1 rounded-control bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 text-white font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {isBusy ? "Menghapus..." : "Hapus Mitra"}
+                        </button>
                       </div>
                     </td>
                   </tr>

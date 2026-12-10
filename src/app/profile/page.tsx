@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { getCurrentMonthPrefix, getMonthlyTopSpenders } from "@/lib/top-spenders";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 import {
   UserProfileView,
   type UserBookingCardItem,
@@ -114,6 +115,7 @@ export default async function ProfilePage() {
         topSpenders={topSpenders}
         currentMonth={currentMonth}
       />
+      <PublicFooter />
     </div>
   );
 }

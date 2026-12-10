@@ -56,18 +56,21 @@ export function canViewBookings(): boolean {
 
 /**
  * User (Customer) boleh menyewa di workspace mana pun.
- * Admin mitra mengelola workspacenya sendiri.
+ * Admin mitra mengelola workspacenya sendiri, dan di halaman publik
+ * diperbolehkan menyewa ruangan mitra lain sebagai penyewa biasa (source: "USER").
  * Super admin bebas akses semuanya.
  */
 export function canCreateBooking(
   actor: Actor | null,
-  organizationId: string,
+  _organizationId: string,
 ): boolean {
   if (!actor) return false;
-  if (actor.role === "SUPER_ADMIN") return true;
-  if (actor.role === "USER") return true;
-  if (actor.role === "ADMIN") return actor.organizationId === organizationId;
-  return false;
+  void _organizationId;
+  return (
+    actor.role === "SUPER_ADMIN" ||
+    actor.role === "ADMIN" ||
+    actor.role === "USER"
+  );
 }
 
 /**
@@ -142,6 +145,6 @@ export function assertCanCreateBooking(
   organizationId: string,
 ): void {
   if (!canCreateBooking(actor, organizationId)) {
-    throw new ForbiddenError("Anda hanya boleh membuat jadwal untuk himpunan Anda sendiri.");
+    throw new ForbiddenError("Silakan masuk terlebih dahulu untuk membuat jadwal peminjaman.");
   }
 }

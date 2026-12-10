@@ -8,6 +8,7 @@ interface ImageUploadFieldProps {
   onChange: (nextUrl: string) => void;
   placeholder?: string;
   previewShape?: "cover" | "square";
+  uploadContext?: string;
 }
 
 export function ImageUploadField({
@@ -16,6 +17,7 @@ export function ImageUploadField({
   onChange,
   placeholder = "https://... atau unggah dari perangkat",
   previewShape = "cover",
+  uploadContext,
 }: ImageUploadFieldProps) {
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -44,6 +46,9 @@ export function ImageUploadField({
     try {
       const formData = new FormData();
       formData.append("file", file);
+      if (uploadContext) {
+        formData.append("context", uploadContext);
+      }
 
       const res = await fetch("/api/upload", {
         method: "POST",

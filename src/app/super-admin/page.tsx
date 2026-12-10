@@ -51,14 +51,16 @@ export default async function SuperAdminPage() {
       prisma.booking.count({ where: { deletedAt: null } }),
       prisma.user.count({ where: { mustChangePassword: true, isActive: true } }),
       prisma.auditLog.findMany({
-        take: 15,
+        take: 30,
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
           action: true,
           entity: true,
+          before: true,
+          after: true,
           createdAt: true,
-          actor: { select: { name: true, email: true } },
+          actor: { select: { name: true, email: true, role: true } },
         },
       }),
       prisma.organization.findMany({
@@ -142,6 +144,74 @@ export default async function SuperAdminPage() {
     };
   });
 
+  const regionAggregator = new Map<
+    string,
+    {
+      city: string;
+      partnerCount: number;
+      roomCount: number;
+      bookingCount: number;
+      productiveHours: number;
+      grossRevenue: number;
+      platformCommission: number;
+      topWorkspaceName: string;
+      topWorkspaceBookings: number;
+    }
+  >();
+
+  for (const ws of approvedWorkspaces) {
+    const cityName = (ws.city || "Surabaya").trim();
+    const cur = regionAggregator.get(cityName) ?? {
+      city: cityName,
+      partnerCount: 0,
+      roomCount: 0,
+      bookingCount: 0,
+      productiveHours: 0,
+      grossRevenue: 0,
+      platformCommission: 0,
+      topWorkspaceName: ws.shortName,
+      topWorkspaceBookings: -1,
+    };
+    const wsBookingsCount = ws.bookings.length;
+    const wsHours = ws.bookings.reduce((sum, b) => sum + (b.durationHours ?? 1), 0);
+    const wsGross = ws.bookings.reduce((sum, b) => sum + Number(b.totalPrice), 0);
+    const wsCommission = Math.round(wsGross * 0.1);
+
+    cur.partnerCount += 1;
+    cur.roomCount += ws.rooms.length;
+    cur.bookingCount += wsBookingsCount;
+    cur.productiveHours = Math.round((cur.productiveHours + wsHours) * 100) / 100;
+    cur.grossRevenue += wsGross;
+    cur.platformCommission += wsCommission;
+
+    if (wsBookingsCount > cur.topWorkspaceBookings) {
+      cur.topWorkspaceBookings = wsBookingsCount;
+      cur.topWorkspaceName = ws.shortName;
+    }
+
+    regionAggregator.set(cityName, cur);
+  }
+
+  const totalRegionBookings = [...regionAggregator.values()].reduce(
+    (sum, r) => sum + r.bookingCount,
+    0,
+  );
+
+  const regionsBreakdown = [...regionAggregator.values()]
+    .sort((a, b) => b.bookingCount - a.bookingCount || b.grossRevenue - a.grossRevenue)
+    .map((r) => ({
+      city: r.city,
+      partnerCount: r.partnerCount,
+      roomCount: r.roomCount,
+      bookingCount: r.bookingCount,
+      productiveHours: r.productiveHours,
+      grossRevenue: r.grossRevenue,
+      platformCommission: r.platformCommission,
+      topWorkspaceName: r.topWorkspaceName,
+      bookingSharePercent:
+        totalRegionBookings > 0 ? Math.round((r.bookingCount / totalRegionBookings) * 100) : 0,
+    }));
+
   const partnerRows: SuperAdminPartnerRow[] = allWorkspaces.map((ws) => ({
     id: ws.id,
     name: ws.name,
@@ -155,6 +225,8 @@ export default async function SuperAdminPage() {
     subscriptionFee: Number(ws.subscriptionFee) || 250000,
     subscriptionStatus: ws.subscriptionStatus || "ACTIVE",
     subscriptionExpiresAt: ws.subscriptionExpiresAt?.toISOString() ?? null,
+    renewalRequestedPlan: ws.renewalRequestedPlan ?? null,
+    renewalRequestedAt: ws.renewalRequestedAt?.toISOString() ?? null,
     daysRemaining: computeDaysRemaining(ws.subscriptionExpiresAt),
     daysExpired: computeDaysExpired(ws.subscriptionExpiresAt),
     deletionStatus: ws.deletionStatus || "NONE",
@@ -180,12 +252,51 @@ export default async function SuperAdminPage() {
     faculty: org.faculty,
   }));
 
+  const formatAuditSummary = (rawAfter: string | null, rawBefore: string | null): string | null => {
+    const parseJson = (s: string | null): Record<string, unknown> | null => {
+      if (!s) return null;
+      try {
+        const obj = JSON.parse(s);
+        return typeof obj === "object" && obj !== null ? (obj as Record<string, unknown>) : null;
+      } catch {
+        return null;
+      }
+    };
+    const obj = parseJson(rawAfter) ?? parseJson(rawBefore);
+    if (!obj) return null;
+
+    const parts: string[] = [];
+    if (typeof obj.title === "string" && obj.title) parts.push(obj.title);
+    if (typeof obj.name === "string" && obj.name) parts.push(obj.name);
+    if (typeof obj.date === "string" && obj.date) {
+      const slot =
+        typeof obj.startTime === "string" && typeof obj.endTime === "string"
+          ? `${obj.date} · ${obj.startTime}–${obj.endTime}`
+          : obj.date;
+      parts.push(slot);
+    }
+    const planKey =
+      typeof obj.requestedPlan === "string"
+        ? obj.requestedPlan
+        : typeof obj.plan === "string"
+          ? obj.plan
+          : null;
+    if (planKey) parts.push(`Paket ${planKey.replace(/_/g, " ")}`);
+    if (typeof obj.totalPrice === "number") {
+      parts.push(`Rp ${obj.totalPrice.toLocaleString("id-ID")}`);
+    }
+    if (typeof obj.reason === "string" && obj.reason) parts.push(obj.reason);
+
+    return parts.length > 0 ? parts.join(" · ") : null;
+  };
+
   const auditRows: SuperAdminAuditLogRow[] = auditLogs.map((log) => ({
     id: log.id,
     action: log.action,
     entity: log.entity,
+    summary: formatAuditSummary(log.after, log.before),
     createdAt: log.createdAt.toISOString(),
-    actor: { name: log.actor.name, email: log.actor.email },
+    actor: { name: log.actor.name, email: log.actor.email, role: log.actor.role },
   }));
 
   const stats = [
@@ -223,6 +334,7 @@ export default async function SuperAdminPage() {
         mostPopularWorkspace: topEntry(wsCounter),
         mostPopularRoom: topEntry(roomCounter),
         workspacesBreakdown,
+        regionsBreakdown,
       }}
       organizations={organizationOptions}
       accounts={rows}

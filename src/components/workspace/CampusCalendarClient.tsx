@@ -80,6 +80,7 @@ export interface CalendarSlotLock {
 
 interface CampusCalendarClientProps {
   todayIso: string;
+  initialBookingFocus?: "room" | "menu" | null;
   workspaces: CalendarWorkspace[];
   bookings: CalendarBooking[];
   slotLocks?: CalendarSlotLock[];
@@ -148,7 +149,7 @@ const END_TIME_OPTIONS = [
 ];
 
 const TIMELINE_HOURS = Array.from({ length: 13 }, (_, i) => i + 8); // 08:00 - 20:00
-const FALLBACK_ROOM_IMAGE = "/images/clean-empty-library-hall.webp";
+const FALLBACK_ROOM_IMAGE = "/images/workspaces/hero-atrium.webp";
 
 function toMinutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
@@ -219,6 +220,7 @@ function SelectChevron() {
 
 export function CampusCalendarClient({
   todayIso,
+  initialBookingFocus = null,
   workspaces,
   bookings: initialBookings,
   slotLocks = [],
@@ -248,9 +250,29 @@ export function CampusCalendarClient({
   });
   const [bouncingArrow, setBouncingArrow] = useState<"prev" | "next" | null>(null);
   const [inspectBooking, setInspectBooking] = useState<CalendarBooking | null>(null);
-  const [showQuickBooking, setShowQuickBooking] = useState(false);
+  const [showQuickBooking, setShowQuickBooking] = useState<boolean>(
+    Boolean(initialBookingFocus),
+  );
+  const quickMenuSectionRef = useRef<HTMLDivElement | null>(null);
   const [openQuickDropdown, setOpenQuickDropdown] = useState<"mitra" | "room" | null>(null);
   const quickDropdownWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!initialBookingFocus) return;
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("booking")) {
+        url.searchParams.delete("booking");
+        window.history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
+      }
+    }
+    if (initialBookingFocus === "menu") {
+      const timer = window.setTimeout(() => {
+        quickMenuSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+      return () => window.clearTimeout(timer);
+    }
+  }, [initialBookingFocus]);
 
   useEffect(() => {
     if (!openQuickDropdown) return;
@@ -775,7 +797,7 @@ export function CampusCalendarClient({
             className="pointer-events-none absolute -inset-6"
           >
             <Image
-              src="/images/clean-empty-library-hall.webp"
+              src="/images/workspaces/hero-atrium.webp"
               alt="Ruang workspace terang dan tertata rapi"
               fill
               priority
@@ -2063,7 +2085,7 @@ export function CampusCalendarClient({
 
                 {/* Pilihan Paket Menu & Menu Satuan sesuai Mitra */}
                 {(quickMenuPackages.length > 0 || quickMenuItems.length > 0 || quickExtraFacilities.length > 0) && (
-                  <div className="space-y-3 pt-1">
+                  <div ref={quickMenuSectionRef} className="space-y-3 pt-1">
                     {quickMenuPackages.length > 0 && (
                       <div className="space-y-1.5">
                         <span className="block text-xs font-semibold text-foreground">

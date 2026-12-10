@@ -10,6 +10,8 @@ const partnerAdminActionSchema = z.object({
   action: z.enum([
     "APPROVE_NEW",
     "REJECT_NEW",
+    "APPROVE_RENEWAL",
+    "REJECT_RENEWAL",
     "EXTEND",
     "SUSPEND",
     "UNSUSPEND",
@@ -111,15 +113,39 @@ export async function PATCH(request: Request, { params }: Params) {
       return ok({ id: org.id, approvalStatus: "REJECTED" });
     }
 
-    if (action === "EXTEND" || action === "CANCEL_DELETION") {
-      const plan = getRateCardPlan(planId ?? org.subscriptionPlan);
+    if (action === "REJECT_RENEWAL") {
+      const updated = await prisma.organization.update({
+        where: { id: org.id },
+        data: {
+          renewalRequestedPlan: null,
+          renewalRequestedAt: null,
+        },
+      });
+
+      await recordAudit({
+        actorId: actor.id,
+        action: "PARTNER_RENEWAL_REJECTED",
+        entity: "Organization",
+        entityId: org.id,
+        after: { name: updated.name },
+        ip,
+      });
+
+      return ok({ id: updated.id, renewalRequestedPlan: null });
+    }
+
+    if (action === "EXTEND" || action === "APPROVE_RENEWAL" || action === "CANCEL_DELETION") {
+      const plan = getRateCardPlan(
+        planId ?? org.renewalRequestedPlan ?? org.subscriptionPlan,
+      );
+      const isRenewalOrExtend = action === "EXTEND" || action === "APPROVE_RENEWAL";
       const baseDate =
-        action === "EXTEND" && org.subscriptionExpiresAt && org.subscriptionExpiresAt > now
+        isRenewalOrExtend && org.subscriptionExpiresAt && org.subscriptionExpiresAt > now
           ? org.subscriptionExpiresAt
           : action === "CANCEL_DELETION"
             ? addMonths(now, 1)
             : now;
-      const expiresAt = action === "EXTEND" ? addMonths(baseDate, plan.durationMonths) : baseDate;
+      const expiresAt = isRenewalOrExtend ? addMonths(baseDate, plan.durationMonths) : baseDate;
 
       const updated = await prisma.organization.update({
         where: { id: org.id },
@@ -131,6 +157,8 @@ export async function PATCH(request: Request, { params }: Params) {
           subscriptionStatus: "ACTIVE",
           subscriptionPaidAt: now,
           subscriptionExpiresAt: expiresAt,
+          renewalRequestedPlan: null,
+          renewalRequestedAt: null,
           suspendedAt: null,
           contractTerminatedAt: null,
           deletionStatus: "NONE",
@@ -140,10 +168,15 @@ export async function PATCH(request: Request, { params }: Params) {
 
       await recordAudit({
         actorId: actor.id,
-        action: action === "EXTEND" ? "PARTNER_SUBSCRIPTION_EXTEND" : "PARTNER_DELETION_CANCELLED",
+        action:
+          action === "APPROVE_RENEWAL"
+            ? "PARTNER_RENEWAL_APPROVED"
+            : action === "EXTEND"
+              ? "PARTNER_SUBSCRIPTION_EXTEND"
+              : "PARTNER_DELETION_CANCELLED",
         entity: "Organization",
         entityId: org.id,
-        after: { name: updated.name, expiresAt: expiresAt.toISOString() },
+        after: { name: updated.name, plan: plan.id, expiresAt: expiresAt.toISOString() },
         ip,
       });
 
@@ -207,6 +240,23 @@ export async function PATCH(request: Request, { params }: Params) {
         select: { id: true },
       });
       const bookingIds = bookingRows.map((b) => b.id);
+      const roomRows = await tx.room.findMany({
+        where: { organizationId: org.id },
+        select: { id: true },
+      });
+      const roomIds = roomRows.map((r) => r.id);
+      const partnerUserIds = org.users.map((u) => u.id);
+
+      if (roomIds.length > 0 || partnerUserIds.length > 0) {
+        await tx.slotLock.deleteMany({
+          where: {
+            OR: [
+              ...(roomIds.length > 0 ? [{ roomId: { in: roomIds } }] : []),
+              ...(partnerUserIds.length > 0 ? [{ lockedById: { in: partnerUserIds } }] : []),
+            ],
+          },
+        });
+      }
 
       if (bookingIds.length > 0) {
         await tx.bookingFacility.deleteMany({ where: { bookingId: { in: bookingIds } } });
@@ -214,10 +264,22 @@ export async function PATCH(request: Request, { params }: Params) {
         await tx.booking.deleteMany({ where: { organizationId: org.id } });
       }
 
+      if (partnerUserIds.length > 0) {
+        const userBookings = await tx.booking.findMany({
+          where: { createdById: { in: partnerUserIds } },
+          select: { id: true },
+        });
+        const userBookingIds = userBookings.map((b) => b.id);
+        if (userBookingIds.length > 0) {
+          await tx.bookingFacility.deleteMany({ where: { bookingId: { in: userBookingIds } } });
+          await tx.notification.deleteMany({ where: { bookingId: { in: userBookingIds } } });
+          await tx.booking.deleteMany({ where: { id: { in: userBookingIds } } });
+        }
+      }
+
       await tx.facility.deleteMany({ where: { organizationId: org.id } });
       await tx.room.deleteMany({ where: { organizationId: org.id } });
 
-      const partnerUserIds = org.users.map((u) => u.id);
       if (partnerUserIds.length > 0) {
         await tx.notification.deleteMany({ where: { userId: { in: partnerUserIds } } });
         await tx.auditLog.deleteMany({ where: { actorId: { in: partnerUserIds } } });

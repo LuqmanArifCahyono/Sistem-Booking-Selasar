@@ -64,10 +64,9 @@ const WORKSPACES: WorkspaceSeed[] = [
     address: "Jl. Nginden Semolo No. 42, Sukolilo",
     city: "Surabaya",
     rating: 4.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1527192491265-7e15c55b1ed2?auto=format&fit=crop&w=1200&q=80",
+    imageUrl: "/images/workspaces/study-cafe-lounge.webp",
     colorHex: "#F59E0B",
-    adminEmail: "admin.nugasspace@campusspace.id",
+    adminEmail: "admin.nugasspace@gmail.com",
     adminName: "Pengelola NugasSpace",
     subscriptionFee: 250000,
     rooms: [
@@ -78,8 +77,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 2,
         pricePerHour: 25000,
         description: "Bilik kedap suara semi-private untuk belajar individu atau duet tanpa distraksi.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/focus-pod-studio.webp",
       },
       {
         name: "Private Discussion Room",
@@ -88,8 +86,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 8,
         pricePerHour: 75000,
         description: "Ruang rapat ber-AC dengan meja bundar, kaca tulis, dan TV presentasi.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/meeting-boardroom.webp",
       },
       {
         name: "Mini Workshop Studio",
@@ -98,8 +95,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 25,
         pricePerHour: 200000,
         description: "Studio serbaguna untuk pelatihan, mentoring, dan gathering komunitas.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1577412647305-991150c7d163?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/hero-atrium.webp",
       },
     ],
     facilities: [
@@ -181,10 +177,9 @@ const WORKSPACES: WorkspaceSeed[] = [
     address: "Jl. Rungkut Madya No. 88, Gunung Anyar",
     city: "Surabaya",
     rating: 4.8,
-    imageUrl:
-      "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80",
+    imageUrl: "/images/workspaces/coworking-hub.webp",
     colorHex: "#10B981",
-    adminEmail: "admin.nalartemu@campusspace.id",
+    adminEmail: "admin.nalartemu@gmail.com",
     adminName: "Pengelola NalarTemu",
     subscriptionFee: 250000,
     rooms: [
@@ -195,8 +190,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 10,
         pricePerHour: 100000,
         description: "Ruang meeting bernuansa Skandinavia dengan papan tulis kaca dan proyektor tajam.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/meeting-boardroom.webp",
       },
       {
         name: "Communal Event Hall",
@@ -205,8 +199,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 40,
         pricePerHour: 350000,
         description: "Hall berlantai kayu dengan panggung mini dan sound system stereo untuk seminar.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/hero-atrium.webp",
       },
     ],
     facilities: [
@@ -280,10 +273,9 @@ const WORKSPACES: WorkspaceSeed[] = [
     address: "Gedung Siola Lt. 3, Jl. Tunjungan",
     city: "Surabaya",
     rating: 4.7,
-    imageUrl:
-      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80",
+    imageUrl: "/images/workspaces/hero-atrium.webp",
     colorHex: "#3B82F6",
-    adminEmail: "admin.koridor@campusspace.id",
+    adminEmail: "admin.koridor@gmail.com",
     adminName: "Pengelola Selasar Koridor",
     subscriptionFee: 250000,
     rooms: [
@@ -294,8 +286,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 6,
         pricePerHour: 50000,
         description: "Sudut diskusi semi-terbuka dengan suasana kasual dan layar monitor gantung.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/study-cafe-lounge.webp",
       },
       {
         name: "Presentation Room",
@@ -304,8 +295,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 15,
         pricePerHour: 150000,
         description: "Ruang presentasi formal berformat teater mini dengan Smart TV 75 inch.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1431540015161-0bf868a2d407?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/meeting-boardroom.webp",
       },
     ],
     facilities: [
@@ -372,10 +362,9 @@ const WORKSPACES: WorkspaceSeed[] = [
     address: "Jl. Manyar Kertoarjo No. 15, Mulyorejo",
     city: "Surabaya",
     rating: 4.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1200&q=80",
+    imageUrl: "/images/workspaces/meeting-boardroom.webp",
     colorHex: "#8B5CF6",
-    adminEmail: "admin.kolega@campusspace.id",
+    adminEmail: "admin.kolega@gmail.com",
     adminName: "Pengelola Kolega Lounge",
     subscriptionFee: 250000,
     rooms: [
@@ -386,8 +375,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 12,
         pricePerHour: 250000,
         description: "Meja marmer mewah dengan kursi kulit premium dan sistem konferensi hybrid.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/meeting-boardroom.webp",
       },
       {
         name: "Private Office Suite",
@@ -396,8 +384,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 4,
         pricePerHour: 180000,
         description: "Ruang kantor privat berpintu akses sidik jari dan lounge relaksasi mandiri.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/focus-pod-studio.webp",
       },
     ],
     facilities: [
@@ -458,10 +445,9 @@ const WORKSPACES: WorkspaceSeed[] = [
     address: "Jl. Mayjen Sungkono No. 120, Dukuh Pakis",
     city: "Surabaya",
     rating: 4.8,
-    imageUrl:
-      "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1200&q=80",
+    imageUrl: "/images/workspaces/focus-pod-studio.webp",
     colorHex: "#EC4899",
-    adminEmail: "admin.sinergi@campusspace.id",
+    adminEmail: "admin.sinergi@gmail.com",
     adminName: "Pengelola Sinergi Lab",
     subscriptionFee: 250000,
     rooms: [
@@ -472,8 +458,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 4,
         pricePerHour: 150000,
         description: "Studio berdinding busa akustik akustik pro dengan 4 mikrofon siaran profesional.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/focus-pod-studio.webp",
       },
       {
         name: "VIP Meeting Room",
@@ -482,8 +467,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         capacity: 10,
         pricePerHour: 300000,
         description: "Ruang rapat berkelas tinggi dengan tata suara surround dan pencahayaan cerdas.",
-        imageUrl:
-          "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=800&q=80",
+        imageUrl: "/images/workspaces/meeting-boardroom.webp",
       },
     ],
     facilities: [
@@ -577,13 +561,13 @@ async function main() {
 
   // 1. Super Admin
   const superAdmin = await prisma.user.upsert({
-    where: { email: "superadmin@campusspace.id" },
+    where: { email: "superadmin@gmail.com" },
     update: {
       name: "Super Admin CampusSpace",
       role: "SUPER_ADMIN",
     },
     create: {
-      email: "superadmin@campusspace.id",
+      email: "superadmin@gmail.com",
       name: "Super Admin CampusSpace",
       passwordHash: superAdminPasswordHash,
       role: "SUPER_ADMIN",
@@ -594,21 +578,21 @@ async function main() {
 
   // 2. Regular Customers (Penyewa / Mahasiswa)
   const customer1 = await prisma.user.upsert({
-    where: { email: "mahasiswa@campusspace.id" },
-    update: { name: "Luqman Customer" },
+    where: { email: "tifanny14@gmail.com" },
+    update: { name: "MANDORRR" },
     create: {
-      email: "mahasiswa@campusspace.id",
-      name: "Luqman Customer",
+      email: "tifanny14@gmail.com",
+      name: "MANDORRR",
       passwordHash: userPasswordHash,
       role: "USER",
     },
   });
 
   const customer2 = await prisma.user.upsert({
-    where: { email: "raka@campusspace.id" },
+    where: { email: "raka@gmail.com" },
     update: { name: "Raka Pratama" },
     create: {
-      email: "raka@campusspace.id",
+      email: "raka@gmail.com",
       name: "Raka Pratama",
       passwordHash: userPasswordHash,
       role: "USER",
@@ -616,10 +600,10 @@ async function main() {
   });
 
   const customer3 = await prisma.user.upsert({
-    where: { email: "yudha@campusspace.id" },
+    where: { email: "yudha1@gmail.com" },
     update: { name: "Yudha Saputra" },
     create: {
-      email: "yudha@campusspace.id",
+      email: "yudha1@gmail.com",
       name: "Yudha Saputra",
       passwordHash: userPasswordHash,
       role: "USER",

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
-import { AuthTriggerButton } from "@/components/auth/AuthTriggerButton";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
 import { HomeHeroSearch } from "@/components/workspace/HomeHeroSearch";
@@ -79,11 +79,6 @@ export default async function HomePage() {
   });
 
   const totalBookings = activeBookings.length;
-  const topThree = workspaces.slice(0, 3);
-  const maxSessions = Math.max(
-    1,
-    ...topThree.map((ws) => statsByOrg.get(ws.id)?.sessions ?? 0),
-  );
   const mostPopular = workspaces[0] ?? null;
 
   const catalogData: HomeWorkspaceCardData[] = workspaces.map((ws) => ({
@@ -180,7 +175,7 @@ export default async function HomePage() {
         </section>
 
         {/* Katalog workspace */}
-        <section id="katalog" className="relative mx-auto max-w-[1340px] px-4 py-12 sm:px-8 sm:py-16 space-y-8">
+        <section id="katalog" className="relative mx-auto max-w-[1340px] scroll-mt-24 px-4 py-12 sm:px-8 sm:py-16 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
@@ -207,28 +202,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      {/* Footer Minimalis & Terarah */}
-      <footer className="relative z-10 border-t border-line bg-transparent py-8 px-4 sm:px-8">
-        <div className="max-w-[1340px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-muted">
-          <div>
-            <span className="font-semibold text-foreground">VeteranSpace</span> • Booking workspace &amp; venue
-          </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link href="/kalender" className="hover:text-foreground transition-colors">
-              Kalender Ketersediaan
-            </Link>
-            <Link href="/mitra/daftar" className="hover:text-accent transition-colors font-semibold text-accent">
-              Gabung Jadi Mitra
-            </Link>
-            <AuthTriggerButton
-              tab="login"
-              className="hover:text-foreground transition-colors cursor-pointer"
-            >
-              Masuk
-            </AuthTriggerButton>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

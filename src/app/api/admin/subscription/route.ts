@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
-import { addMonths, getRateCardPlan } from "@/lib/subscription";
+import { getRateCardPlan } from "@/lib/subscription";
 import { recordAudit } from "@/lib/audit";
 
 const subscriptionActionSchema = z.object({
@@ -43,50 +43,36 @@ export async function POST(request: Request) {
 
     if (parsed.data.action === "RENEW") {
       const plan = getRateCardPlan(parsed.data.planId ?? org.subscriptionPlan);
-      const baseDate =
-        org.subscriptionExpiresAt && org.subscriptionExpiresAt > now
-          ? org.subscriptionExpiresAt
-          : now;
-      const nextExpiresAt = addMonths(baseDate, plan.durationMonths);
 
+      // Pengajuan perpanjangan tidak langsung mengaktifkan paket sendiri;
+      // masuk antrean persetujuan Super Admin terlebih dahulu.
       const updated = await prisma.organization.update({
         where: { id: org.id },
         data: {
-          isActive: true,
-          approvalStatus: "APPROVED",
-          approvedAt: org.approvedAt ?? now,
-          subscriptionPlan: plan.id,
-          subscriptionFee: plan.monthlyRate,
-          subscriptionStatus: "ACTIVE",
-          subscriptionPaidAt: now,
-          subscriptionExpiresAt: nextExpiresAt,
-          suspendedAt: null,
-          contractTerminatedAt: null,
-          deletionStatus: "NONE",
-          deletionRequestedAt: null,
+          renewalRequestedPlan: plan.id,
+          renewalRequestedAt: now,
         },
       });
 
       await recordAudit({
         actorId: actor.id,
-        action: "PARTNER_SUBSCRIPTION_RENEW",
+        action: "PARTNER_RENEWAL_REQUESTED",
         entity: "Organization",
         entityId: org.id,
         after: {
-          plan: plan.id,
+          requestedPlan: plan.id,
           totalPrice: plan.totalPrice,
-          expiresAt: nextExpiresAt.toISOString(),
+          requestedAt: now.toISOString(),
         },
         ip: request.headers.get("x-forwarded-for"),
       });
 
       return ok({
         id: updated.id,
-        subscriptionPlan: updated.subscriptionPlan,
-        subscriptionFee: Number(updated.subscriptionFee),
+        pendingApproval: true,
+        renewalRequestedPlan: updated.renewalRequestedPlan,
+        renewalRequestedAt: updated.renewalRequestedAt?.toISOString() ?? null,
         subscriptionStatus: updated.subscriptionStatus,
-        subscriptionExpiresAt: updated.subscriptionExpiresAt?.toISOString() ?? null,
-        deletionStatus: updated.deletionStatus,
       });
     }
 

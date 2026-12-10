@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
 export default function ErrorBoundary({
@@ -47,12 +48,12 @@ export default function ErrorBoundary({
       <p className="mt-4 text-xs text-muted">
         Jika masalah berlanjut, kembali ke halaman beranda.
       </p>
-      <a
+      <Link
         href="/"
         className="mt-2 text-xs font-semibold text-accent hover:underline"
       >
         Kembali ke Beranda
-      </a>
+      </Link>
     </main>
   );
 }

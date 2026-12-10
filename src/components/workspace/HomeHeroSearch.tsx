@@ -41,7 +41,7 @@ export function HomeHeroSearch() {
             setArea(val);
             dispatchSearch(val, tanggal, kapasitas, false);
           }}
-          placeholder="Cari kota atau daerah (mis. Surabaya, Sidoarjo, Mojokerto)"
+          placeholder="Cari kota atau daerah"
           className="w-full border-0 bg-transparent p-0 pt-1 text-sm text-foreground/85 placeholder:text-muted focus:outline-none focus:ring-0"
         />
       </label>

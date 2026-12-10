@@ -671,7 +671,7 @@ export function WorkspaceBookingModal({
                         <div className="flex items-start justify-between gap-3 w-full">
                           <div className="flex items-start gap-3 min-w-0">
                             <img
-                              src={r.imageUrl || "/images/clean-empty-library-hall.webp"}
+                              src={r.imageUrl || "/images/workspaces/hero-atrium.webp"}
                               alt={r.name}
                               className="w-14 h-14 rounded-xl object-cover shrink-0 border border-line bg-surface-muted"
                             />

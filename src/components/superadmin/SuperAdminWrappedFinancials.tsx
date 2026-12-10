@@ -15,6 +15,18 @@ interface WorkspaceFinancialRow {
   subscriptionStatus: string;
 }
 
+interface RegionFinancialRow {
+  city: string;
+  partnerCount: number;
+  roomCount: number;
+  bookingCount: number;
+  productiveHours: number;
+  grossRevenue: number;
+  platformCommission: number;
+  topWorkspaceName: string;
+  bookingSharePercent: number;
+}
+
 interface SuperAdminWrappedFinancialsProps {
   totalPlatformCommission: number;
   totalMonthlySubscription: number;
@@ -23,7 +35,18 @@ interface SuperAdminWrappedFinancialsProps {
   mostPopularWorkspace: string;
   mostPopularRoom: string;
   workspacesBreakdown: WorkspaceFinancialRow[];
+  regionsBreakdown: RegionFinancialRow[];
 }
+
+const EXPANSION_CITIES = [
+  "Surabaya",
+  "Sidoarjo",
+  "Mojokerto",
+  "Malang",
+  "Gresik",
+  "Pasuruan",
+  "Lamongan",
+];
 
 export function SuperAdminWrappedFinancials({
   totalPlatformCommission,
@@ -33,8 +56,12 @@ export function SuperAdminWrappedFinancials({
   mostPopularWorkspace,
   mostPopularRoom,
   workspacesBreakdown,
+  regionsBreakdown,
 }: SuperAdminWrappedFinancialsProps) {
   const totalPlatformEarnings = totalPlatformCommission + totalMonthlySubscription;
+  const maxRegionHours = Math.max(1, ...regionsBreakdown.map((r) => r.productiveHours));
+  const activeCitySet = new Set(regionsBreakdown.map((r) => r.city.toLowerCase()));
+  const expansionTargets = EXPANSION_CITIES.filter((c) => !activeCitySet.has(c.toLowerCase()));
 
   return (
     <div className="space-y-8 my-8">
@@ -112,7 +139,8 @@ export function SuperAdminWrappedFinancials({
               Analitik Penggunaan Workspace & Ruangan
             </h3>
             <p className="text-xs text-white/60 mt-1">
-              Ringkasan tren penyewaan lintas lima mitra workspace di Surabaya.
+              Ringkasan tren penyewaan lintas {workspacesBreakdown.length} mitra workspace di{" "}
+              {regionsBreakdown.length} wilayah.
             </p>
           </div>
 
@@ -165,6 +193,97 @@ export function SuperAdminWrappedFinancials({
               Slot siang hingga sore paling banyak dipilih penyewa.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* 2B. ANALITIK PENGGUNAAN WORKSPACE BERDASARKAN WILAYAH */}
+      <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-line">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
+              Analitik Regional
+            </span>
+            <h3 className="text-base sm:text-lg font-bold text-foreground mt-0.5">
+              Penggunaan Workspace Berdasarkan Wilayah ({regionsBreakdown.length} Kota Aktif)
+            </h3>
+            <p className="text-xs text-muted mt-0.5">
+              Perbandingan okupansi sesi, jam produktif, jumlah ruang, serta kontribusi omzet di setiap kota.
+            </p>
+          </div>
+          {expansionTargets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-muted mr-1">Target ekspansi:</span>
+              {expansionTargets.map((cityName) => (
+                <span
+                  key={cityName}
+                  className="rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-muted"
+                >
+                  {cityName} (0 mitra)
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {regionsBreakdown.map((reg, idx) => {
+            const hoursPercent = Math.round((reg.productiveHours / maxRegionHours) * 100);
+            return (
+              <div
+                key={reg.city}
+                className="rounded-2xl border border-line bg-background p-4 space-y-3 flex flex-col justify-between"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                      Wilayah #{idx + 1}
+                    </span>
+                    <h4 className="text-base font-extrabold text-foreground">{reg.city}</h4>
+                  </div>
+                  <span className="rounded-full bg-[#FFBA00]/15 px-2.5 py-1 text-[11px] font-bold text-[#B45309] dark:text-[#FFBA00] tabular-nums">
+                    {reg.bookingSharePercent}% Pangsa
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-xl bg-surface-muted/70 px-3 py-2">
+                    <span className="block text-[10px] text-muted">Mitra &amp; Ruang</span>
+                    <span className="font-bold text-foreground">
+                      {reg.partnerCount} mitra · {reg.roomCount} ruang
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-surface-muted/70 px-3 py-2">
+                    <span className="block text-[10px] text-muted">Total Pemakaian</span>
+                    <span className="font-bold font-mono text-foreground">
+                      {reg.bookingCount} sesi ({reg.productiveHours} jam)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-muted">
+                    <span>Intensitas Jam Produktif</span>
+                    <span className="font-mono font-semibold text-foreground">{hoursPercent}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                    <div
+                      className="h-full rounded-full bg-[#FFBA00] transition-all"
+                      style={{ width: `${Math.max(8, hoursPercent)}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-line text-xs">
+                  <span className="text-muted">
+                    Unggulan: <strong className="text-foreground">{reg.topWorkspaceName}</strong>
+                  </span>
+                  <span className="font-mono font-bold text-accent">
+                    Rp {reg.grossRevenue.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

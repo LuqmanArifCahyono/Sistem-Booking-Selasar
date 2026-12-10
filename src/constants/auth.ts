@@ -135,23 +135,23 @@ export function getScheduleByDate(isoDate: string): DaySchedule {
 export const QUICK_ACCOUNTS: QuickAccount[] = [
   {
     id: "customer-1",
-    name: "Luqman Customer",
-    shortName: "Penyewa",
-    identifier: "mahasiswa@campusspace.id",
+    name: "MANDORRR",
+    shortName: "Tifanny",
+    identifier: "tifanny14@gmail.com",
     passwordDemo: "user12345",
   },
   {
     id: "customer-2",
     name: "Raka Pratama",
     shortName: "Raka",
-    identifier: "raka@campusspace.id",
+    identifier: "raka@gmail.com",
     passwordDemo: "user12345",
   },
   {
     id: "customer-3",
     name: "Yudha Saputra",
-    shortName: "Yudha",
-    identifier: "yudha@campusspace.id",
+    shortName: "Yudha 1",
+    identifier: "yudha1@gmail.com",
     passwordDemo: "user12345",
   },
 ];

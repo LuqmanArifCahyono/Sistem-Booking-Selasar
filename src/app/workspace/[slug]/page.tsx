@@ -7,6 +7,7 @@ import { syncWorkspaceSubscriptions } from "@/lib/subscription";
 import { normalizeMitraProfileInfo } from "@/lib/mitra-profile";
 import { WorkspaceDetailClient } from "@/components/workspace/WorkspaceDetailClient";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 
 export const instant = false;
 
@@ -189,6 +190,7 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
             : null
         }
       />
+      <PublicFooter />
     </div>
   );
 }

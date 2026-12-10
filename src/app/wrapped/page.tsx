@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { getCurrentMonthPrefix, getMonthlyTopSpenders } from "@/lib/top-spenders";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 import {
@@ -159,6 +160,7 @@ export default async function WrappedPage() {
           topSpenders={topSpenders}
         />
       </div>
+      <PublicFooter />
     </div>
   );
 }

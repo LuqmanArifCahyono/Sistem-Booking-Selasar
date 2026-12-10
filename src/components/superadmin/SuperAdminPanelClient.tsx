@@ -46,6 +46,9 @@ const ACTION_TEXT: Record<string, string> = {
   PARTNER_APPROVED: "Menyetujui mitra baru",
   PARTNER_REJECTED: "Menolak pengajuan mitra",
   PARTNER_SUBSCRIPTION_RENEW: "Perpanjangan paket mitra",
+  PARTNER_RENEWAL_REQUESTED: "Mengajukan perpanjangan paket",
+  PARTNER_RENEWAL_APPROVED: "Menyetujui perpanjangan paket",
+  PARTNER_RENEWAL_REJECTED: "Menolak perpanjangan paket",
   PARTNER_SUBSCRIPTION_EXTEND: "SuperAdmin perpanjang paket",
   PARTNER_SUSPENDED: "Menangguhkan mitra",
   PARTNER_CONTRACT_TERMINATED: "Mitra memutus kontrak",
@@ -84,12 +87,40 @@ const VIEW_META: Record<
   },
 };
 
+const ENTITY_LABEL: Record<string, string> = {
+  Booking: "Pemesanan Ruang",
+  Organization: "Mitra & Langganan",
+  User: "Akun Pengguna",
+  SlotLock: "Slot Kalender",
+  Room: "Ruangan",
+  Facility: "Menu & Fasilitas",
+};
+
+const ROLE_BADGE: Record<string, string> = {
+  SUPER_ADMIN: "Super Admin",
+  ADMIN: "Admin Mitra",
+  USER: "Penyewa",
+};
+
 export interface SuperAdminAuditLogRow {
   id: string;
   action: string;
   entity: string;
+  summary?: string | null;
   createdAt: string;
-  actor: { name: string; email: string };
+  actor: { name: string; email: string; role?: string };
+}
+
+export interface SuperAdminRegionRow {
+  city: string;
+  partnerCount: number;
+  roomCount: number;
+  bookingCount: number;
+  productiveHours: number;
+  grossRevenue: number;
+  platformCommission: number;
+  topWorkspaceName: string;
+  bookingSharePercent: number;
 }
 
 export interface SuperAdminFinancials {
@@ -111,6 +142,7 @@ export interface SuperAdminFinancials {
     subscriptionFee: number;
     subscriptionStatus: string;
   }[];
+  regionsBreakdown: SuperAdminRegionRow[];
 }
 
 interface SuperAdminPanelClientProps {
@@ -143,7 +175,10 @@ export function SuperAdminPanelClient({
   const [activeView, setActiveView] = useState<SuperAdminViewKey>("ringkasan");
 
   const pendingPartnersCount = useMemo(
-    () => partners.filter((p) => p.approvalStatus === "PENDING").length,
+    () =>
+      partners.filter(
+        (p) => p.approvalStatus === "PENDING" || Boolean(p.renewalRequestedPlan),
+      ).length,
     [partners],
   );
 
@@ -162,7 +197,7 @@ export function SuperAdminPanelClient({
                 href="/"
                 className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line"
               >
-                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
+                <Image src="/images/veteranspace-logo.svg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
               </Link>
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-foreground">
@@ -256,10 +291,6 @@ export function SuperAdminPanelClient({
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">{meta.description}</p>
           </div>
-          <p className="text-xs text-muted">
-            Masuk sebagai{" "}
-            <span className="font-semibold text-foreground">{user.name}</span> · {user.email}
-          </p>
         </div>
 
         {activeView === "ringkasan" && (
@@ -283,6 +314,74 @@ export function SuperAdminPanelClient({
                   <p className="mt-1 text-xs text-muted">{item.hint}</p>
                 </div>
               ))}
+            </section>
+
+            {/* Ringkasan Analitik Penggunaan Berdasarkan Wilayah */}
+            <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
+                    Sebaran Wilayah Jawa Timur
+                  </span>
+                  <h2 className="text-base font-bold text-foreground mt-0.5">
+                    Analitik Penggunaan Workspace per Wilayah ({financials.regionsBreakdown.length} Kota Aktif)
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveView("keuangan")}
+                  className="rounded-full border border-line bg-surface-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent/50 cursor-pointer"
+                >
+                  Lihat Grafik Detail →
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {financials.regionsBreakdown.map((reg) => (
+                  <div
+                    key={reg.city}
+                    className="rounded-2xl border border-line bg-background p-4 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-foreground">{reg.city}</span>
+                      <span className="rounded-full bg-[#FFBA00]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#FFBA00]">
+                        {reg.bookingSharePercent}% sesi
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center rounded-xl bg-surface-muted/70 p-2">
+                      <div>
+                        <span className="block text-[10px] text-muted">Mitra</span>
+                        <span className="font-mono text-xs font-bold text-foreground">
+                          {reg.partnerCount}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-muted">Sewa</span>
+                        <span className="font-mono text-xs font-bold text-foreground">
+                          {reg.bookingCount} sesi
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-muted">Durasi</span>
+                        <span className="font-mono text-xs font-bold text-foreground">
+                          {reg.productiveHours} j
+                        </span>
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        className="h-full rounded-full bg-[#FFBA00]"
+                        style={{ width: `${Math.max(8, reg.bookingSharePercent)}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-muted">
+                      <span>Top: {reg.topWorkspaceName}</span>
+                      <span className="font-mono font-semibold text-foreground">
+                        Rp {reg.grossRevenue.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </section>
 
             <RevenueReportSection
@@ -362,18 +461,33 @@ export function SuperAdminPanelClient({
                 auditLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="flex flex-col gap-1 p-3.5 text-xs transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 p-4 text-xs transition-colors hover:bg-surface-muted/60 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-accent">
-                        {ACTION_TEXT[log.action] ?? log.action}
-                      </span>
-                      <span className="text-muted">•</span>
-                      <span className="font-medium text-foreground">{log.entity}</span>
-                      <span className="text-muted">oleh</span>
-                      <span className="font-medium text-foreground">{log.actor.name}</span>
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-bold text-accent">
+                          {ACTION_TEXT[log.action] ?? log.action}
+                        </span>
+                        <span className="rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-muted">
+                          {ENTITY_LABEL[log.entity] ?? log.entity}
+                        </span>
+                        <span className="text-muted">oleh</span>
+                        <span className="font-semibold text-foreground">{log.actor.name}</span>
+                        {log.actor.role && (
+                          <span className="text-[10px] text-muted">
+                            ({ROLE_BADGE[log.actor.role] ?? log.actor.role})
+                          </span>
+                        )}
+                      </div>
+                      {log.summary && (
+                        <p className="text-[11px] text-muted truncate pl-0.5">
+                          {log.summary}
+                        </p>
+                      )}
                     </div>
-                    <time className="shrink-0 text-[11px] text-muted">{formatDateTime(log.createdAt)}</time>
+                    <time className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
+                      {formatDateTime(log.createdAt)}
+                    </time>
                   </div>
                 ))
               )}
