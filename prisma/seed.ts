@@ -49,6 +49,7 @@ interface WorkspaceSeed {
     icon: string;
     description?: string;
     servings?: number;
+    imageUrl?: string;
   }[];
 }
 
@@ -746,6 +747,7 @@ async function main() {
             icon: fac.icon,
             description: fac.description ?? null,
             servings: fac.servings ?? null,
+            imageUrl: fac.imageUrl ?? null,
             isAvailable: true,
           },
         });
@@ -759,6 +761,7 @@ async function main() {
             icon: fac.icon,
             description: fac.description ?? null,
             servings: fac.servings ?? null,
+            imageUrl: fac.imageUrl ?? null,
             organizationId: org.id,
           },
         });

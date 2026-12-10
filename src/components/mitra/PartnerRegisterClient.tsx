@@ -473,16 +473,37 @@ export function PartnerRegisterClient() {
                 </div>
                 <div>
                   <label htmlFor="mitra-city" className="block text-xs font-semibold text-foreground mb-1.5">
-                    Kota
+                    Pilih Area (Kota) *
                   </label>
-                  <input
+                  <select
                     id="mitra-city"
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
-                  />
+                    value={["Surabaya", "Sidoarjo", "Mojokerto"].includes(city) ? city : "__OTHER__"}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "__OTHER__") {
+                        setCity("");
+                      } else {
+                        setCity(val);
+                      }
+                    }}
+                    className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                  >
+                    <option value="Surabaya">Surabaya</option>
+                    <option value="Sidoarjo">Sidoarjo</option>
+                    <option value="Mojokerto">Mojokerto</option>
+                    <option value="__OTHER__">Kota Lainnya...</option>
+                  </select>
+                  {!["Surabaya", "Sidoarjo", "Mojokerto"].includes(city) && (
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Ketik nama kota, mis. Gresik"
+                      aria-label="Nama kota lainnya"
+                      className="mt-2 w-full rounded-2xl bg-surface-muted px-4 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                  )}
                 </div>
                 <div>
                   <label htmlFor="mitra-address" className="block text-xs font-semibold text-foreground mb-1.5">

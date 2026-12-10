@@ -8,7 +8,6 @@ import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subsc
 import {
   CampusCalendarClient,
   type CalendarBooking,
-  type CalendarOrganizer,
   type CalendarSlotLock,
   type CalendarWorkspace,
 } from "@/components/workspace/CampusCalendarClient";
@@ -34,7 +33,7 @@ export default async function KalenderPage() {
   await syncWorkspaceSubscriptions();
   const user = await getSessionUser();
 
-  const [workspaceRows, himaRows, bookingRows, slotLockRows] = await Promise.all([
+  const [workspaceRows, bookingRows, slotLockRows] = await Promise.all([
     prisma.organization.findMany({
       where: PUBLIC_ACTIVE_ORG_WHERE,
       include: {
@@ -53,22 +52,22 @@ export default async function KalenderPage() {
           },
           orderBy: { pricePerHour: "asc" },
         },
+        facilities: {
+          where: { isAvailable: true },
+          select: {
+            id: true,
+            name: true,
+            category: true,
+            price: true,
+            icon: true,
+            description: true,
+            servings: true,
+            imageUrl: true,
+          },
+          orderBy: [{ category: "asc" }, { price: "asc" }],
+        },
       },
       orderBy: [{ rating: "desc" }, { name: "asc" }],
-    }),
-    prisma.organization.findMany({
-      where: {
-        isActive: true,
-        faculty: { in: ["FIK", "FISIP"] },
-      },
-      select: {
-        id: true,
-        name: true,
-        shortName: true,
-        faculty: true,
-        colorHex: true,
-      },
-      orderBy: [{ faculty: "asc" }, { name: "asc" }],
     }),
     prisma.booking.findMany({
       where: {
@@ -114,14 +113,16 @@ export default async function KalenderPage() {
       ...r,
       pricePerHour: Number(r.pricePerHour),
     })),
-  }));
-
-  const organizers: CalendarOrganizer[] = himaRows.map((h) => ({
-    id: h.id,
-    name: h.name,
-    shortName: h.shortName,
-    faculty: h.faculty,
-    colorHex: h.colorHex,
+    facilities: ws.facilities.map((f) => ({
+      id: f.id,
+      name: f.name,
+      category: f.category,
+      price: Number(f.price),
+      icon: f.icon,
+      description: f.description,
+      servings: f.servings,
+      imageUrl: f.imageUrl,
+    })),
   }));
 
   const bookings: CalendarBooking[] = bookingRows.map((b) => {
@@ -172,7 +173,6 @@ export default async function KalenderPage() {
         <CampusCalendarClient
           todayIso={localTodayIso()}
           workspaces={workspaces}
-          organizers={organizers}
           bookings={bookings}
           slotLocks={slotLocks}
           currentUser={

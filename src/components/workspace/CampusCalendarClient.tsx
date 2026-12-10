@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
 import { useAuthModal } from "@/components/auth/AuthModalProvider";
 import { GUIDANCE_ITEMS } from "@/constants";
+import { downloadReceiptAsJpg, downloadReceiptAsPdf, type ReceiptExportData } from "@/lib/receipt-export";
 
 export interface CalendarRoom {
   id: string;
@@ -20,6 +21,17 @@ export interface CalendarRoom {
   closeTime: string;
 }
 
+export interface CalendarFacility {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  icon?: string | null;
+  description?: string | null;
+  servings?: number | null;
+  imageUrl?: string | null;
+}
+
 export interface CalendarWorkspace {
   id: string;
   name: string;
@@ -30,14 +42,7 @@ export interface CalendarWorkspace {
   colorHex: string;
   imageUrl?: string | null;
   rooms: CalendarRoom[];
-}
-
-export interface CalendarOrganizer {
-  id: string;
-  name: string;
-  shortName: string;
-  faculty: string;
-  colorHex: string;
+  facilities?: CalendarFacility[];
 }
 
 export interface CalendarBooking {
@@ -76,7 +81,6 @@ export interface CalendarSlotLock {
 interface CampusCalendarClientProps {
   todayIso: string;
   workspaces: CalendarWorkspace[];
-  organizers?: CalendarOrganizer[];
   bookings: CalendarBooking[];
   slotLocks?: CalendarSlotLock[];
   currentUser?: {
@@ -86,15 +90,6 @@ interface CampusCalendarClientProps {
     phone?: string;
   } | null;
 }
-
-const FALLBACK_HIMA_ORGANIZERS: CalendarOrganizer[] = [
-  { id: "himasifo", name: "Himasifo", shortName: "Himasifo", faculty: "FIK", colorHex: "#2563EB" },
-  { id: "himakom", name: "Himakom", shortName: "Himakom", faculty: "FIK", colorHex: "#059669" },
-  { id: "himatifa", name: "Himatifa", shortName: "Himatifa", faculty: "FIK", colorHex: "#7C3AED" },
-  { id: "bem-fisip", name: "BEM FISIP", shortName: "BEM FISIP", faculty: "FISIP", colorHex: "#DB2777" },
-  { id: "himaadpub", name: "Hima Administrasi Publik", shortName: "Himaadpub", faculty: "FISIP", colorHex: "#0891B2" },
-  { id: "himabisdig", name: "Hima Bisnis Digital", shortName: "Himabisdig", faculty: "FISIP", colorHex: "#D97706" },
-];
 
 const DAY_HEADERS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const MONTH_NAMES = [
@@ -200,12 +195,11 @@ function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
-function extractOrganizerLabel(booking: CalendarBooking): string {
-  if (booking.purpose) {
-    const match = booking.purpose.match(/^\[Penyelenggara:\s*([^\]]+)\]/i);
-    if (match?.[1]) return match[1].trim();
-  }
-  return booking.organizationShortName || booking.organizationName;
+function formatPaymentLabel(method: string): string {
+  if (method === "QRIS_SIMULASI") return "QRIS Instan";
+  if (method === "VA_SIMULASI") return "Virtual Account";
+  if (method === "CASH") return "Tunai di Lokasi";
+  return method;
 }
 
 function SelectChevron() {
@@ -226,7 +220,6 @@ function SelectChevron() {
 export function CampusCalendarClient({
   todayIso,
   workspaces,
-  organizers: propOrganizers,
   bookings: initialBookings,
   slotLocks = [],
   currentUser = null,
@@ -236,29 +229,15 @@ export function CampusCalendarClient({
   const quickDateInputRef = useRef<HTMLInputElement>(null);
   const bounceTimerRef = useRef<number | null>(null);
 
-  const himaOrganizers = useMemo(
-    () => (propOrganizers && propOrganizers.length > 0 ? propOrganizers : FALLBACK_HIMA_ORGANIZERS),
-    [propOrganizers],
-  );
-
   const [bookingsList, setBookingsList] = useState<CalendarBooking[]>(initialBookings);
 
   // Navigasi utama card: Kalender | Buku Log + Search
   const [mainTab, setMainTab] = useState<"kalender" | "bukulog">("kalender");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Sidebar kiri: Panduan (expandable), Mitra Workspace filter, Penyelenggara (Hima-hima)
+  // Sidebar kiri: Panduan (expandable) & Mitra Workspace filter
   const [guidanceOpen, setGuidanceOpen] = useState(true);
   const [checkedWorkspaceIds, setCheckedWorkspaceIds] = useState<string[]>(() => workspaces.map((workspace) => workspace.id));
-  const [checkedHimaIds, setCheckedHimaIds] = useState<Record<string, boolean>>(() => {
-    const map: Record<string, boolean> = {};
-    for (const h of propOrganizers && propOrganizers.length > 0
-      ? propOrganizers
-      : FALLBACK_HIMA_ORGANIZERS) {
-      map[h.id] = true;
-    }
-    return map;
-  });
 
   // Tengah: Kalender (Bulanan / Mingguan / Harian) + Bouncy arrow state
   const [calendarMode, setCalendarMode] = useState<"bulanan" | "mingguan" | "harian">("bulanan");
@@ -270,6 +249,29 @@ export function CampusCalendarClient({
   const [bouncingArrow, setBouncingArrow] = useState<"prev" | "next" | null>(null);
   const [inspectBooking, setInspectBooking] = useState<CalendarBooking | null>(null);
   const [showQuickBooking, setShowQuickBooking] = useState(false);
+  const [openQuickDropdown, setOpenQuickDropdown] = useState<"mitra" | "room" | null>(null);
+  const quickDropdownWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openQuickDropdown) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        quickDropdownWrapRef.current &&
+        !quickDropdownWrapRef.current.contains(event.target as Node)
+      ) {
+        setOpenQuickDropdown(null);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenQuickDropdown(null);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [openQuickDropdown]);
 
   useEffect(() => {
     return () => {
@@ -289,24 +291,43 @@ export function CampusCalendarClient({
   const [quickStartTime, setQuickStartTime] = useState<string>("09:00");
   const [quickEndTime, setQuickEndTime] = useState<string>("11:00");
   const [quickEventTitle, setQuickEventTitle] = useState<string>("");
-  const [quickOrganizer, setQuickOrganizer] = useState<string>(
-    () => himaOrganizers[0]?.shortName ?? "Himasifo",
-  );
   const [quickBorrowerName, setQuickBorrowerName] = useState<string>(currentUser?.name ?? "");
   const [quickContact, setQuickContact] = useState<string>(currentUser?.phone ?? "081234567890");
   const [quickPurpose, setQuickPurpose] = useState<string>("");
+  const [quickFacilityQtys, setQuickFacilityQtys] = useState<Record<string, number>>({});
   const [quickPaymentMethod, setQuickPaymentMethod] = useState<string>("QRIS_SIMULASI");
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+
+  const [prevUserId, setPrevUserId] = useState<string | null>(currentUser?.id ?? null);
+  const currentUserId = currentUser?.id ?? null;
+  if (currentUserId !== prevUserId) {
+    setPrevUserId(currentUserId);
+    if (currentUser?.name && !quickBorrowerName) {
+      setQuickBorrowerName(currentUser.name);
+    }
+    if (currentUser?.phone && (!quickContact || quickContact === "081234567890")) {
+      setQuickContact(currentUser.phone);
+    }
+  }
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{
     invoiceNumber?: string;
-    totalPrice: number;
-    title: string;
+    workspaceName: string;
     roomName: string;
+    title: string;
     date: string;
     timeRange: string;
+    durationHours: number;
+    pjName: string;
+    pjContact: string;
+    purpose: string;
+    paymentMethod: string;
+    basePrice: number;
+    addonPrice: number;
+    totalPrice: number;
+    items: Array<{ id: string; name: string; quantity: number; lineTotal: number }>;
   } | null>(null);
 
   const activeQuickWorkspace = useMemo(
@@ -329,13 +350,6 @@ export function CampusCalendarClient({
   const roomPreviewSrc =
     failedImageUrl === rawRoomPreviewSrc ? FALLBACK_ROOM_IMAGE : rawRoomPreviewSrc;
 
-  const toggleHimaChecked = (himaId: string) => {
-    setCheckedHimaIds((prev) => ({
-      ...prev,
-      [himaId]: !(prev[himaId] ?? true),
-    }));
-  };
-
   const toggleWorkspaceChecked = (wsId: string) => {
     setCheckedWorkspaceIds((current) =>
       current.includes(wsId) ? current.filter((id) => id !== wsId) : [...current, wsId],
@@ -352,32 +366,17 @@ export function CampusCalendarClient({
     setQuickWorkspaceId(wsId);
     const target = workspaces.find((w) => w.id === wsId);
     setQuickRoomId(target?.rooms[0]?.id ?? "");
+    setQuickFacilityQtys({});
     setBookingError(null);
     setBookingSuccess(null);
   };
 
-  const allHimaChecked = useMemo(
-    () => himaOrganizers.every((h) => checkedHimaIds[h.id] !== false),
-    [himaOrganizers, checkedHimaIds],
-  );
-
-  // Daftar booking yang lolos filter Search + Mitra + Hima Penyelenggara
+  // Daftar booking yang lolos filter Search + Mitra Workspace
   const filteredBookings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const activeHimaNames = himaOrganizers
-      .filter((h) => checkedHimaIds[h.id] !== false)
-      .flatMap((h) => [h.shortName.toLowerCase(), h.name.toLowerCase()]);
 
     return bookingsList.filter((b) => {
       if (!checkedWorkspaceIds.includes(b.organizationId)) return false;
-
-      if (!allHimaChecked) {
-        const orgLabel = extractOrganizerLabel(b).toLowerCase();
-        const matchesHima = activeHimaNames.some(
-          (name) => orgLabel.includes(name) || (b.purpose ?? "").toLowerCase().includes(name),
-        );
-        if (!matchesHima) return false;
-      }
 
       if (!q) return true;
 
@@ -397,9 +396,6 @@ export function CampusCalendarClient({
   }, [
     bookingsList,
     checkedWorkspaceIds,
-    allHimaChecked,
-    himaOrganizers,
-    checkedHimaIds,
     searchQuery,
   ]);
 
@@ -521,7 +517,7 @@ export function CampusCalendarClient({
     return roomBookedRangesForQuickDate.some((r) => r.start < end && r.end > start);
   };
 
-  // Kalkulasi durasi & harga sewa dinamis
+  // Kalkulasi durasi, harga sewa ruangan, serta menu & fasilitas terpilih
   const startMinutes = toMinutes(quickStartTime);
   const endMinutes = toMinutes(quickEndTime);
   const isTimeInvalid =
@@ -529,6 +525,66 @@ export function CampusCalendarClient({
   const durationHours = isTimeInvalid ? 0 : (endMinutes - startMinutes) / 60;
   const pricePerHour = activeQuickRoom?.pricePerHour ?? 0;
   const totalRentalPrice = Math.round(durationHours * pricePerHour);
+
+  const activeQuickFacilities = useMemo(
+    () => activeQuickWorkspace?.facilities ?? [],
+    [activeQuickWorkspace],
+  );
+  const quickMenuPackages = useMemo(
+    () => activeQuickFacilities.filter((f) => f.category === "MENU_PACKAGE"),
+    [activeQuickFacilities],
+  );
+  const quickMenuItems = useMemo(
+    () =>
+      activeQuickFacilities.filter(
+        (f) => f.category === "MENU" || f.category === "BEVERAGE",
+      ),
+    [activeQuickFacilities],
+  );
+  const quickExtraFacilities = useMemo(
+    () =>
+      activeQuickFacilities.filter(
+        (f) =>
+          f.category !== "MENU_PACKAGE" &&
+          f.category !== "MENU" &&
+          f.category !== "BEVERAGE",
+      ),
+    [activeQuickFacilities],
+  );
+
+  const selectedQuickItems = useMemo(() => {
+    const items: Array<{ id: string; name: string; quantity: number; lineTotal: number }> = [];
+    for (const fac of activeQuickFacilities) {
+      const qty = quickFacilityQtys[fac.id] ?? 0;
+      if (qty > 0) {
+        items.push({
+          id: fac.id,
+          name: fac.name,
+          quantity: qty,
+          lineTotal: fac.price * qty,
+        });
+      }
+    }
+    return items;
+  }, [activeQuickFacilities, quickFacilityQtys]);
+
+  const addonTotalPrice = useMemo(
+    () => selectedQuickItems.reduce((sum, item) => sum + item.lineTotal, 0),
+    [selectedQuickItems],
+  );
+  const grandTotalPrice = totalRentalPrice + addonTotalPrice;
+
+  const adjustQuickFacilityQty = (facilityId: string, delta: number) => {
+    setQuickFacilityQtys((prev) => {
+      const next = Math.max(0, Math.min(50, (prev[facilityId] ?? 0) + delta));
+      if (next === 0) {
+        const rest = { ...prev };
+        delete rest[facilityId];
+        return rest;
+      }
+      return { ...prev, [facilityId]: next };
+    });
+  };
 
   const handleChooseStartTime = (timeStr: string) => {
     setQuickStartTime(timeStr);
@@ -603,23 +659,28 @@ export function CampusCalendarClient({
     setIsSubmitting(true);
 
     try {
-      const combinedPurpose = quickOrganizer.trim()
-        ? `[Penyelenggara: ${quickOrganizer.trim()}] ${quickPurpose.trim() || "Pemesanan melalui Booking Cepat"}`
-        : quickPurpose.trim() || `Pemesanan ruang ${activeQuickRoom.name}`;
+      const cleanTitle = quickEventTitle.trim();
+      const cleanPjName = quickBorrowerName.trim();
+      const cleanPurpose = quickPurpose.trim() || `Pemesanan ruang ${activeQuickRoom.name}`;
+      const facilityItems = selectedQuickItems.map((item) => ({
+        id: item.id,
+        quantity: item.quantity,
+      }));
 
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: quickEventTitle.trim(),
+          title: cleanTitle,
           organizationId: activeQuickWorkspace.id,
           roomId: activeQuickRoom.id,
           date: quickDate,
           startTime: quickStartTime,
           endTime: quickEndTime,
-          pjName: quickBorrowerName.trim(),
+          pjName: cleanPjName,
           pjContact: cleanContact,
-          purpose: combinedPurpose,
+          purpose: cleanPurpose,
+          facilityItems,
           paymentMethod: quickPaymentMethod,
         }),
       });
@@ -632,15 +693,15 @@ export function CampusCalendarClient({
       const created = json?.data;
       const addedBooking: CalendarBooking = {
         id: created?.id ?? `local-${Date.now()}`,
-        title: quickEventTitle.trim(),
+        title: cleanTitle,
         date: quickDate,
         startTime: quickStartTime,
         endTime: quickEndTime,
         durationHours,
         status: created?.status ?? "DIJADWALKAN",
-        purpose: combinedPurpose,
-        pjName: quickBorrowerName.trim(),
-        totalPrice: Number(created?.totalPrice ?? totalRentalPrice),
+        purpose: cleanPurpose,
+        pjName: cleanPjName,
+        totalPrice: Number(created?.totalPrice ?? grandTotalPrice),
         organizationId: activeQuickWorkspace.id,
         organizationName: activeQuickWorkspace.name,
         organizationShortName: activeQuickWorkspace.shortName,
@@ -653,14 +714,24 @@ export function CampusCalendarClient({
       setSelectedDate(quickDate);
       setBookingSuccess({
         invoiceNumber: created?.invoiceNumber,
-        totalPrice: Number(created?.totalPrice ?? totalRentalPrice),
-        title: quickEventTitle.trim(),
+        workspaceName: activeQuickWorkspace.name,
         roomName: activeQuickRoom.name,
+        title: cleanTitle,
         date: quickDate,
         timeRange: `${quickStartTime} - ${quickEndTime} WIB`,
+        durationHours,
+        pjName: cleanPjName,
+        pjContact: cleanContact,
+        purpose: cleanPurpose,
+        paymentMethod: quickPaymentMethod,
+        basePrice: totalRentalPrice,
+        addonPrice: addonTotalPrice,
+        totalPrice: Number(created?.totalPrice ?? grandTotalPrice),
+        items: selectedQuickItems,
       });
       setQuickEventTitle("");
       setQuickPurpose("");
+      setQuickFacilityQtys({});
       router.refresh();
     } catch (err) {
       setBookingError(
@@ -798,7 +869,11 @@ export function CampusCalendarClient({
                 type="button"
                 aria-label="Booking cepat"
                 title="Booking Cepat"
-                onClick={() => setShowQuickBooking(true)}
+                onClick={() => {
+                  setBookingError(null);
+                  setBookingSuccess(null);
+                  setShowQuickBooking(true);
+                }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#FFBA00] px-4 py-2.5 text-xs font-semibold text-[#1C1C1C] shadow-[0_4px_12px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer"
               >
                 <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
@@ -844,9 +919,13 @@ export function CampusCalendarClient({
             </div>
           </div>
 
-          {/* KONTEN 3 KOLOM LANGSUNG DI ATAS CARD UTAMA (TANPA PEMBUNGKUS BERLAPIS) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* KOLOM KIRI: Panduan Pinjaman, Mitra Workspace, Penyelenggara (Hima-hima) */}
+          {/* KONTEN 2 KOLOM LANGSUNG DI ATAS CARD UTAMA (TANPA PEMBUNGKUS BERLAPIS) */}
+          <div
+            className={`grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 ${
+              mainTab === "bukulog" ? "lg:items-stretch" : "items-start"
+            }`}
+          >
+            {/* KOLOM KIRI: Panduan Pinjaman & Mitra Workspace */}
             <aside className="lg:col-span-2 space-y-6">
               {/* 1. Panduan Pinjaman (Flat, langsung di atas surface) */}
               <div className="space-y-3">
@@ -930,72 +1009,14 @@ export function CampusCalendarClient({
                   })}
                 </div>
               </div>
-
-              {/* 3. Penyelenggara (Hima-hima yang pernah dibuat) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                    Penyelenggara
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next: Record<string, boolean> = {};
-                      for (const h of himaOrganizers) next[h.id] = true;
-                      setCheckedHimaIds(next);
-                    }}
-                    className="text-[11px] font-semibold text-[#8A8A8A] dark:text-[#FFBA00] hover:underline cursor-pointer"
-                  >
-                    Semua
-                  </button>
-                </div>
-
-                <div className="space-y-1">
-                  {himaOrganizers.map((hima) => {
-                    const checked = checkedHimaIds[hima.id] !== false;
-                    return (
-                      <button
-                        key={hima.id}
-                        type="button"
-                        onClick={() => toggleHimaChecked(hima.id)}
-                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs transition-colors hover:bg-surface-muted cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 transition-colors ${
-                              checked
-                                ? "text-white"
-                                : "bg-surface-muted text-transparent"
-                            }`}
-                            style={checked ? { backgroundColor: hima.colorHex || "#8A8A8A" } : undefined}
-                          >
-                            <svg
-                              aria-hidden="true"
-                              className="w-3 h-3"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth={3}
-                              viewBox="0 0 24 24"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                          </span>
-                          <span className="font-medium text-foreground truncate">
-                            {hima.shortName}
-                          </span>
-                        </span>
-                        <span className="text-[10px] font-mono text-muted shrink-0">
-                          {hima.faculty}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </aside>
 
             {/* KOLOM TENGAH: Kalender (Langsung di atas surface) ATAU Buku Log */}
-            <div className="lg:col-span-10 space-y-5">
+            <div
+              className={`lg:col-span-10 space-y-5 ${
+                mainTab === "bukulog" ? "flex flex-col min-h-0" : ""
+              }`}
+            >
               {mainTab === "kalender" ? (
                 <>
                   {/* Header Kalender Tengah: Kiri = [<] Nama Bulan [>] (rata kiri dengan tanggalan) | Kanan = Harian / Mingguan / Bulanan */}
@@ -1092,23 +1113,23 @@ export function CampusCalendarClient({
                               key={cell.iso}
                               type="button"
                               onClick={() => handleSelectDateFromCalendar(cell.iso)}
-                              className={`calendar-cell min-h-[82px] sm:min-h-[92px] p-1.5 rounded-[4px] border border-[#E5E5E5] dark:border-[#3A3A3A]/40 flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group ${
+                              className={`calendar-cell min-h-[82px] sm:min-h-[92px] p-1.5 rounded-[4px] border flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group ${
                                 isSelected
-                                  ? "bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)]"
+                                  ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85 dark:shadow-[0_10px_24px_rgba(255,255,255,0.18)]"
                                   : cell.inMonth
-                                  ? "bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"
-                                  : "bg-surface-muted/35 dark:bg-[#1C1C1C] text-muted/55 dark:text-[#A3A3A3] hover:bg-surface-muted/55 dark:hover:bg-[#303030]"
+                                  ? "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"
+                                  : "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-surface-muted/35 dark:bg-[#1C1C1C] text-muted/55 dark:text-[#A3A3A3] hover:bg-surface-muted/55 dark:hover:bg-[#303030]"
                               }`}
                             >
                               <div className="w-full flex items-center justify-between">
                                 <span
                                   className={`w-7 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center transition-all duration-500 ease-out ${
-                                    !cell.inMonth
-                                      ? "text-[#A3A3A3] dark:text-[#A3A3A3]"
-                                      : isToday
+                                    isToday
                                       ? "bg-[#FFBA00] text-[#1C1C1C]"
                                       : isSelected
-                                      ? "text-white"
+                                      ? "text-white dark:text-[#1C1C1C]"
+                                      : !cell.inMonth
+                                      ? "text-[#A3A3A3] dark:text-[#A3A3A3]"
                                       : "text-[#FFBA00]"
                                   }`}
                                 >
@@ -1125,7 +1146,7 @@ export function CampusCalendarClient({
                                     <span className="block truncate">{booking.startTime} {booking.organizationShortName || booking.organizationName}</span>
                                   </span>
                                 ))}
-                                {cellItems.length > 3 && <span className="block text-[9px] font-semibold text-[#1C1C1C] dark:text-[#FFBA00]">+{cellItems.length - 3} jadwal</span>}
+                                {cellItems.length > 3 && <span className={`block text-[9px] font-semibold ${isSelected ? "text-white/90 dark:text-[#1C1C1C]" : "text-[#1C1C1C] dark:text-[#FFBA00]"}`}>+{cellItems.length - 3} jadwal</span>}
                               </div>
                             </button>
                           );
@@ -1143,13 +1164,13 @@ export function CampusCalendarClient({
                         ))}
                       </div>
                       <div className="grid w-full grid-cols-7 gap-0.5">
-                        {weekDates.map((iso, idx) => {
+                        {weekDates.map((iso) => {
                           const cellItems = filteredBookings.filter((b) => b.date === iso);
                           const isSelected = iso === selectedDate;
                           const [, , dayNumber] = iso.split("-").map(Number);
                           return (
                             <button key={iso} type="button" onClick={() => handleSelectDateFromCalendar(iso)}
-                              className={`calendar-cell min-h-[120px] p-1.5 rounded-[4px] border border-[#E5E5E5] dark:border-[#3A3A3A]/40 flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer ${isSelected ? "bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)]" : "bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
+                              className={`calendar-cell min-h-[120px] p-1.5 rounded-[4px] border flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer ${isSelected ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85" : "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
                               <div className="flex w-full items-center justify-start">
                                 <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isSelected ? "bg-[#FFBA00] text-[#1C1C1C]" : "text-[#1C1C1C] dark:text-[#FFBA00]"}`}>{dayNumber}</span>
                               </div>
@@ -1205,9 +1226,9 @@ export function CampusCalendarClient({
                   {/* Agenda detail di bawah kalender dihapus; detail jadwal tampil langsung di dalam sel. */}
                 </>
               ) : (
-                /* VIEW BUKU LOG (Flat List di atas surface) */
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
+                /* VIEW BUKU LOG (Scroll memanjang penuh sampai ujung bawah card) */
+                <div className="flex flex-col flex-1 min-h-0 space-y-4">
+                  <div className="flex items-center justify-between gap-2 shrink-0">
                     <div>
                       <h2 className="text-base sm:text-lg font-bold text-foreground">
                         Buku Log Peminjaman
@@ -1222,7 +1243,7 @@ export function CampusCalendarClient({
                   </div>
 
                   {sortedLogBookings.length === 0 ? (
-                    <div className="py-10 text-center space-y-2.5">
+                    <div className="flex-1 flex flex-col items-center justify-center py-10 text-center space-y-2.5">
                       <svg
                         aria-hidden="true"
                         viewBox="0 0 72 56"
@@ -1241,8 +1262,9 @@ export function CampusCalendarClient({
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-2 max-h-[620px] overflow-y-auto pr-1">
-                      {sortedLogBookings.map((b) => (
+                    <div className="relative flex-1 min-h-[380px] lg:min-h-0 -mb-5 sm:-mb-7 lg:-mb-8">
+                      <div className="max-h-[65vh] lg:max-h-none lg:absolute lg:inset-0 overflow-y-auto no-scrollbar pr-1 pb-5 sm:pb-7 lg:pb-8 space-y-2">
+                        {sortedLogBookings.map((b) => (
                         <button
                           key={b.id}
                           type="button"
@@ -1282,35 +1304,241 @@ export function CampusCalendarClient({
                           </div>
                         </button>
                       ))}
+                      </div>
                     </div>
                   )}
                 </div>
               )}
             </div>
 
-
             {/* Booking cepat dibuka melalui tombol plus di bar atas. */}
             {showQuickBooking && (
               <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                className={`fixed inset-0 z-50 bg-black/55 backdrop-blur-sm ${
+                  bookingSuccess
+                    ? "overflow-y-auto no-scrollbar pt-24 pb-8 px-4 sm:px-6 flex items-start justify-center"
+                    : "flex items-center justify-center pt-20 sm:pt-24 pb-6 px-4"
+                }`}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Booking cepat"
-                onClick={(event) => { if (event.target === event.currentTarget) setShowQuickBooking(false); }}
+                onClick={(event) => {
+                  if (event.target === event.currentTarget) {
+                    setShowQuickBooking(false);
+                    setBookingSuccess(null);
+                  }
+                }}
               >
-                <aside className="w-full max-w-4xl">
-                  <form
-                    onSubmit={handleSubmitQuickBooking}
-                    className="relative max-h-[68vh] overflow-y-auto rounded-[24px] bg-surface p-4 shadow-2xl sm:p-5 space-y-3"
-                  >
-                    <button
-                      type="button"
-                      aria-label="Tutup booking cepat"
-                      onClick={() => setShowQuickBooking(false)}
-                      className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-lg font-semibold leading-none text-muted hover:text-foreground cursor-pointer"
+                <aside className={`w-full max-w-4xl ${bookingSuccess ? "my-auto" : ""}`}>
+                  {bookingSuccess ? (
+                    /* STRUK PEMINJAMAN & E-TIKET RESMI (TANPA SCROLL INTERNAL) */
+                    <div className="relative rounded-[24px] bg-surface p-5 shadow-2xl sm:p-7 space-y-5">
+                      <button
+                        type="button"
+                        aria-label="Tutup struk peminjaman"
+                        onClick={() => {
+                          setShowQuickBooking(false);
+                          setBookingSuccess(null);
+                        }}
+                        className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-lg font-semibold leading-none text-muted hover:text-foreground cursor-pointer"
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
+
+                      <div className="text-center space-y-2 pt-1">
+                        <div className="w-12 h-12 rounded-2xl bg-status-done/15 border border-status-done/30 text-status-done flex items-center justify-center mx-auto">
+                          <svg
+                            aria-hidden="true"
+                            className="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.5}
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                        <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-status-done bg-status-done/10 px-3 py-1 rounded-full border border-status-done/25">
+                          Pembayaran Terkonfirmasi · Jadwal Terkunci
+                        </span>
+                        <h2 className="text-xl font-bold text-foreground">
+                          Struk Peminjaman Workspace
+                        </h2>
+                        <p className="text-xs text-muted">
+                          Pesanan Anda sudah masuk ke sistem dan jadwal otomatis terkunci.
+                        </p>
+                      </div>
+
+                      <div className="p-4 sm:p-5 rounded-[20px] bg-background border border-line space-y-4 text-xs">
+                        <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+                          <div>
+                            <span className="text-[11px] text-muted block">No. Invoice</span>
+                            <span className="font-mono font-bold text-sm text-[#FFBA00]">
+                              {bookingSuccess.invoiceNumber || "INV-VETERANSPACE"}
+                            </span>
+                          </div>
+                          <span className="px-3 py-1 rounded-full bg-status-done/10 text-status-done font-bold border border-status-done/25">
+                            LUNAS
+                          </span>
+                        </div>
+
+                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                          <div>
+                            <dt className="text-[11px] text-muted">Mitra Workspace</dt>
+                            <dd className="font-semibold text-foreground mt-0.5">
+                              {bookingSuccess.workspaceName}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">Ruangan</dt>
+                            <dd className="font-semibold text-foreground mt-0.5">
+                              {bookingSuccess.roomName}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">Tanggal Pemakaian</dt>
+                            <dd className="font-semibold text-foreground mt-0.5">
+                              {formatReadableDate(bookingSuccess.date)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">Jam Mulai – Selesai</dt>
+                            <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums">
+                              {bookingSuccess.timeRange}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">Nama Event</dt>
+                            <dd className="font-semibold text-foreground mt-0.5">
+                              {bookingSuccess.title}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">Nama Peminjam</dt>
+                            <dd className="font-semibold text-foreground mt-0.5">
+                              {bookingSuccess.pjName}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">No. WhatsApp Peminjam</dt>
+                            <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums">
+                              {bookingSuccess.pjContact}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] text-muted">Metode Pembayaran</dt>
+                            <dd className="font-semibold text-foreground mt-0.5">
+                              {formatPaymentLabel(bookingSuccess.paymentMethod)}
+                            </dd>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <dt className="text-[11px] text-muted">Keperluan</dt>
+                            <dd className="font-medium text-foreground mt-0.5">
+                              {bookingSuccess.purpose}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <div className="pt-3 border-t border-line space-y-1.5 tabular-nums text-xs">
+                          <div className="flex justify-between text-muted">
+                            <span>Sewa Ruangan ({bookingSuccess.durationHours} jam)</span>
+                            <span className="font-mono">{formatRupiah(bookingSuccess.basePrice)}</span>
+                          </div>
+                          {bookingSuccess.items.map((item) => (
+                            <div key={item.id} className="flex justify-between text-muted">
+                              <span>
+                                {item.quantity}x {item.name}
+                              </span>
+                              <span className="font-mono">{formatRupiah(item.lineTotal)}</span>
+                            </div>
+                          ))}
+                          <div className="flex justify-between pt-2 border-t border-line font-bold text-sm text-foreground">
+                            <span>Total Terbayar</span>
+                            <span className="font-mono text-[#FFBA00]">
+                              {formatRupiah(bookingSuccess.totalPrice)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        {(() => {
+                          const exportData: ReceiptExportData = {
+                            invoiceNumber: bookingSuccess.invoiceNumber || "INV-VETERANSPACE",
+                            workspaceName: bookingSuccess.workspaceName,
+                            roomName: bookingSuccess.roomName,
+                            title: bookingSuccess.title,
+                            date: formatReadableDate(bookingSuccess.date),
+                            timeRange: bookingSuccess.timeRange,
+                            durationLabel: `${bookingSuccess.durationHours} jam`,
+                            customerName: bookingSuccess.pjName,
+                            customerPhone: bookingSuccess.pjContact,
+                            paymentMethodLabel: formatPaymentLabel(bookingSuccess.paymentMethod),
+                            statusLabel: "LUNAS",
+                            basePrice: bookingSuccess.basePrice,
+                            items: bookingSuccess.items,
+                            totalPrice: bookingSuccess.totalPrice,
+                          };
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => downloadReceiptAsJpg(exportData)}
+                                className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground hover:bg-[#FFBA00] hover:text-[#1C1C1C] transition-colors cursor-pointer"
+                              >
+                                Download JPG
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => downloadReceiptAsPdf(exportData)}
+                                className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-surface-muted px-4 py-2 text-xs font-semibold text-foreground hover:bg-[#FFBA00] hover:text-[#1C1C1C] transition-colors cursor-pointer"
+                              >
+                                Download PDF
+                              </button>
+                            </>
+                          );
+                        })()}
+                        <Link
+                          href="/profile"
+                          className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#FFBA00] px-5 py-2.5 text-xs font-bold text-[#1C1C1C] hover:bg-[#FFD04D] transition-colors"
+                        >
+                          Lihat di Profil &amp; E-Tiket
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBookingSuccess(null);
+                            setBookingError(null);
+                          }}
+                          className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-background px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
+                        >
+                          Pesan Jadwal Lain
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowQuickBooking(false);
+                            setBookingSuccess(null);
+                          }}
+                          className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-surface-muted px-4 py-2.5 text-xs font-semibold text-muted hover:text-foreground transition-colors cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleSubmitQuickBooking}
+                      className="relative max-h-[calc(100dvh-7.5rem)] sm:max-h-[calc(100dvh-8.5rem)] overflow-y-auto no-scrollbar rounded-[24px] bg-surface p-4 shadow-2xl sm:p-5 space-y-3.5"
                     >
-                      <span aria-hidden="true">×</span>
-                    </button>
+                      <button
+                        type="button"
+                        aria-label="Tutup booking cepat"
+                        onClick={() => setShowQuickBooking(false)}
+                        className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-lg font-semibold leading-none text-muted hover:text-foreground cursor-pointer"
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFBA00] dark:text-[#FFBA00] block">
                     Booking Cepat
@@ -1353,57 +1581,284 @@ export function CampusCalendarClient({
                   </div>
                 </div>
 
-                {/* Mitra & Pilih Ruangan (Panah dropdown diberi ruang margin kanan lega: pr-10 + right-3.5) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="quick-mitra"
-                      className="block text-xs font-semibold text-foreground mb-1"
-                    >
+                {/* Mitra & Pilih Ruangan dengan dropdown foto */}
+                <div ref={quickDropdownWrapRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="relative">
+                    <span className="block text-xs font-semibold text-foreground mb-1">
                       Mitra Workspace
-                    </label>
-                    <div className="relative">
-                      <select
-                        id="quick-mitra"
-                        value={activeQuickWorkspace?.id ?? ""}
-                        onChange={(e) => handleQuickWorkspaceChange(e.target.value)}
-                        className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                    </span>
+                    <button
+                      id="quick-mitra"
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={openQuickDropdown === "mitra"}
+                      onClick={() =>
+                        setOpenQuickDropdown((prev) => (prev === "mitra" ? null : "mitra"))
+                      }
+                      className="w-full flex items-center justify-between gap-2.5 rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3 py-2 text-left shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/40 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={
+                            activeQuickWorkspace?.imageUrl ||
+                            activeQuickWorkspace?.rooms[0]?.imageUrl ||
+                            FALLBACK_ROOM_IMAGE
+                          }
+                          alt={activeQuickWorkspace?.shortName || "Mitra"}
+                          className="h-9 w-9 rounded-lg object-cover shrink-0 border border-line bg-surface-muted"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-foreground truncate">
+                            {activeQuickWorkspace?.shortName ?? "Pilih Mitra"}
+                          </span>
+                          <span className="block text-[11px] text-muted truncate">
+                            {activeQuickWorkspace
+                              ? `${activeQuickWorkspace.city} · ${activeQuickWorkspace.rooms.length} ruang`
+                              : "Pilih lokasi workspace"}
+                          </span>
+                        </div>
+                      </div>
+                      <svg
+                        aria-hidden="true"
+                        className={`h-4 w-4 text-muted shrink-0 transition-transform duration-150 ${
+                          openQuickDropdown === "mitra" ? "rotate-180 text-accent" : ""
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
                       >
-                        {workspaces.map((ws) => (
-                          <option key={ws.id} value={ws.id}>
-                            {ws.shortName}
-                          </option>
-                        ))}
-                      </select>
-                      <SelectChevron />
-                    </div>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+
+                    {openQuickDropdown === "mitra" && (
+                      <div
+                        role="listbox"
+                        aria-label="Daftar Mitra Workspace"
+                        className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-64 overflow-y-auto no-scrollbar rounded-2xl border border-line bg-surface p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.28)] space-y-1"
+                      >
+                        {workspaces.map((ws) => {
+                          const selected = ws.id === activeQuickWorkspace?.id;
+                          const thumb =
+                            ws.imageUrl || ws.rooms[0]?.imageUrl || FALLBACK_ROOM_IMAGE;
+                          return (
+                            <button
+                              key={ws.id}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              onClick={() => {
+                                handleQuickWorkspaceChange(ws.id);
+                                setOpenQuickDropdown(null);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2.5 rounded-xl p-2 text-left transition-colors cursor-pointer ${
+                                selected
+                                  ? "bg-[#FFBA00]/15 border border-[#FFBA00]"
+                                  : "border border-transparent hover:bg-surface-muted"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={thumb}
+                                  alt={ws.name}
+                                  className="h-11 w-11 rounded-lg object-cover shrink-0 border border-line bg-surface-muted"
+                                />
+                                <div className="min-w-0">
+                                  <span className="block text-xs font-bold text-foreground truncate">
+                                    {ws.shortName}
+                                  </span>
+                                  <span className="block text-[11px] text-muted truncate">
+                                    {ws.name}
+                                  </span>
+                                  <span className="block text-[10px] font-medium text-[#B45309] dark:text-[#FFBA00] truncate">
+                                    {ws.city} · {ws.rooms.length} ruang
+                                  </span>
+                                </div>
+                              </div>
+                              {selected && (
+                                <span className="h-5 w-5 rounded-full bg-[#FFBA00] text-[#1C1C1C] flex items-center justify-center shrink-0">
+                                  <svg
+                                    aria-hidden="true"
+                                    className="h-3 w-3"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth={3}
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {activeQuickWorkspace && (
+                      <p className="mt-1.5 text-[11px] text-muted leading-snug">
+                        <span className="font-semibold text-foreground">{activeQuickWorkspace.name}</span> · Area{" "}
+                        {activeQuickWorkspace.city}
+                      </p>
+                    )}
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="quick-room"
-                      className="block text-xs font-semibold text-foreground mb-1"
-                    >
+                  <div className="relative">
+                    <span className="block text-xs font-semibold text-foreground mb-1">
                       Pilih Ruangan
-                    </label>
-                    <div className="relative">
-                      <select
-                        id="quick-room"
-                        value={activeQuickRoom?.id ?? ""}
-                        onChange={(e) => {
-                          setQuickRoomId(e.target.value);
-                          setBookingError(null);
-                        }}
-                        className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                    </span>
+                    <button
+                      id="quick-room"
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={openQuickDropdown === "room"}
+                      onClick={() =>
+                        setOpenQuickDropdown((prev) => (prev === "room" ? null : "room"))
+                      }
+                      className="w-full flex items-center justify-between gap-2.5 rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3 py-2 text-left shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/40 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={
+                            activeQuickRoom?.imageUrl ||
+                            activeQuickWorkspace?.imageUrl ||
+                            FALLBACK_ROOM_IMAGE
+                          }
+                          alt={activeQuickRoom?.name || "Ruangan"}
+                          className="h-9 w-9 rounded-lg object-cover shrink-0 border border-line bg-surface-muted"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-foreground truncate">
+                            {activeQuickRoom?.name ?? "Pilih Ruangan"}
+                          </span>
+                          <span className="block text-[11px] text-muted truncate font-mono tabular-nums">
+                            {activeQuickRoom
+                              ? `${activeQuickRoom.capacity} org · ${formatRupiah(activeQuickRoom.pricePerHour)}/jam`
+                              : "Pilih tipe ruangan"}
+                          </span>
+                        </div>
+                      </div>
+                      <svg
+                        aria-hidden="true"
+                        className={`h-4 w-4 text-muted shrink-0 transition-transform duration-150 ${
+                          openQuickDropdown === "room" ? "rotate-180 text-accent" : ""
+                        }`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
                       >
-                        {quickRooms.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name} ({r.capacity} org)
-                          </option>
-                        ))}
-                      </select>
-                      <SelectChevron />
-                    </div>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+
+                    {openQuickDropdown === "room" && (
+                      <div
+                        role="listbox"
+                        aria-label="Daftar Ruangan"
+                        className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-64 overflow-y-auto no-scrollbar rounded-2xl border border-line bg-surface p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.28)] space-y-1"
+                      >
+                        {quickRooms.map((r) => {
+                          const selected = r.id === activeQuickRoom?.id;
+                          const roomThumb =
+                            r.imageUrl || activeQuickWorkspace?.imageUrl || FALLBACK_ROOM_IMAGE;
+                          const roomAgendaCount = bookingsList.filter(
+                            (b) =>
+                              b.roomId === r.id &&
+                              b.date === quickDate &&
+                              b.status !== "DIBATALKAN",
+                          ).length;
+                          return (
+                            <button
+                              key={r.id}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              onClick={() => {
+                                setQuickRoomId(r.id);
+                                setBookingError(null);
+                                setOpenQuickDropdown(null);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2.5 rounded-xl p-2 text-left transition-colors cursor-pointer ${
+                                selected
+                                  ? "bg-[#FFBA00]/15 border border-[#FFBA00]"
+                                  : "border border-transparent hover:bg-surface-muted"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={roomThumb}
+                                  alt={r.name}
+                                  className="h-11 w-11 rounded-lg object-cover shrink-0 border border-line bg-surface-muted"
+                                />
+                                <div className="min-w-0">
+                                  <span className="block text-xs font-bold text-foreground truncate">
+                                    {r.name}
+                                  </span>
+                                  <span className="block text-[11px] text-muted truncate">
+                                    {r.type} · {r.capacity} org · {r.openTime.replace(":", ".")}–
+                                    {r.closeTime.replace(":", ".")}
+                                  </span>
+                                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-[#FFBA00] truncate">
+                                    <span>{formatRupiah(r.pricePerHour)}/jam</span>
+                                    <span className="text-muted">·</span>
+                                    <span
+                                      className={
+                                        roomAgendaCount > 0
+                                          ? "text-[#B45309] dark:text-[#FFBA00]"
+                                          : "text-status-done"
+                                      }
+                                    >
+                                      {roomAgendaCount > 0
+                                        ? `${roomAgendaCount} terisi`
+                                        : "Kosong tgl ini"}
+                                    </span>
+                                  </span>
+                                </div>
+                              </div>
+                              {selected && (
+                                <span className="h-5 w-5 rounded-full bg-[#FFBA00] text-[#1C1C1C] flex items-center justify-center shrink-0">
+                                  <svg
+                                    aria-hidden="true"
+                                    className="h-3 w-3"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth={3}
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {activeQuickRoom && (() => {
+                      const roomBookedToday = bookingsList.filter(
+                        (b) => b.roomId === activeQuickRoom.id && b.date === quickDate && b.status !== "DIBATALKAN"
+                      ).length;
+                      return (
+                        <p className="mt-1.5 text-[11px] text-muted leading-snug">
+                          Tipe {activeQuickRoom.type} · Jam {activeQuickRoom.openTime.replace(":", ".")}–
+                          {activeQuickRoom.closeTime.replace(":", ".")} WIB ·{" "}
+                          <span className={roomBookedToday > 0 ? "text-[#B45309] dark:text-[#FFBA00] font-semibold" : "text-status-done font-semibold"}>
+                            {roomBookedToday > 0 ? `${roomBookedToday} agenda tgl dipilih` : "Belum ada agenda tgl dipilih"}
+                          </span>
+                        </p>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -1553,31 +2008,6 @@ export function CampusCalendarClient({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label
-                        htmlFor="quick-organizer"
-                        className="block text-xs font-semibold text-foreground mb-1"
-                      >
-                        Penyelenggara
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="quick-organizer"
-                          value={quickOrganizer}
-                          onChange={(e) => setQuickOrganizer(e.target.value)}
-                          className="w-full appearance-none rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] pl-3.5 pr-10 py-3 text-xs font-medium text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
-                        >
-                          {himaOrganizers.map((h) => (
-                            <option key={h.id} value={h.shortName}>
-                              {h.shortName}
-                            </option>
-                          ))}
-                          <option value="Umum / Pribadi">Umum / Pribadi</option>
-                        </select>
-                        <SelectChevron />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
                         htmlFor="quick-borrower"
                         className="block text-xs font-semibold text-foreground mb-1"
                       >
@@ -1593,24 +2023,24 @@ export function CampusCalendarClient({
                         className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label
-                      htmlFor="quick-contact"
-                      className="block text-xs font-semibold text-foreground mb-1"
-                    >
-                      No. WhatsApp Peminjam
-                    </label>
-                    <input
-                      id="quick-contact"
-                      type="tel"
-                      required
-                      value={quickContact}
-                      onChange={(e) => setQuickContact(e.target.value)}
-                      placeholder="0812xxxxxxxx"
-                      className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs font-mono text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
-                    />
+                    <div>
+                      <label
+                        htmlFor="quick-contact"
+                        className="block text-xs font-semibold text-foreground mb-1"
+                      >
+                        No. WhatsApp Peminjam
+                      </label>
+                      <input
+                        id="quick-contact"
+                        type="tel"
+                        required
+                        value={quickContact}
+                        onChange={(e) => setQuickContact(e.target.value)}
+                        placeholder="0812xxxxxxxx"
+                        className="w-full rounded-xl border border-[#8A8A8A]/35 bg-white dark:bg-[#303030] px-3.5 py-3 text-xs font-mono text-foreground placeholder:text-muted/75 shadow-[0_2px_8px_rgba(0,0,0,0.08)] focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -1631,13 +2061,204 @@ export function CampusCalendarClient({
                   </div>
                 </div>
 
-                {/* Metode Pembayaran & Total Harga Sewa (Langsung tanpa box bersarang) */}
+                {/* Pilihan Paket Menu & Menu Satuan sesuai Mitra */}
+                {(quickMenuPackages.length > 0 || quickMenuItems.length > 0 || quickExtraFacilities.length > 0) && (
+                  <div className="space-y-3 pt-1">
+                    {quickMenuPackages.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="block text-xs font-semibold text-foreground">
+                          Paket Menu Rekomendasi ({activeQuickWorkspace?.shortName})
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {quickMenuPackages.map((pkg) => {
+                            const qty = quickFacilityQtys[pkg.id] ?? 0;
+                            return (
+                              <div
+                                key={pkg.id}
+                                className={`flex items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-colors ${
+                                  qty > 0
+                                    ? "border-[#FFBA00] bg-[#FFBA00]/10"
+                                    : "border-[#8A8A8A]/25 bg-white dark:bg-[#303030]"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {pkg.imageUrl && (
+                                    <div className="w-16 aspect-[4/3] rounded-lg overflow-hidden shrink-0 bg-surface-muted">
+                                      <img
+                                        src={pkg.imageUrl}
+                                        alt={pkg.name}
+                                        className="h-full w-full object-cover object-center"
+                                      />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-foreground truncate">
+                                      {pkg.name}
+                                    </p>
+                                    <p className="text-[11px] font-mono text-[#FFBA00] font-bold">
+                                      {formatRupiah(pkg.price)}
+                                      {pkg.servings ? ` · ${pkg.servings} org` : ""}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="inline-flex items-center rounded-lg border border-line bg-background shrink-0">
+                                  <button
+                                    type="button"
+                                    aria-label={`Kurangi ${pkg.name}`}
+                                    onClick={() => adjustQuickFacilityQty(pkg.id, -1)}
+                                    disabled={qty === 0}
+                                    className="w-6 h-6 text-xs font-bold text-foreground disabled:opacity-35 cursor-pointer"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="w-5 text-center text-[11px] font-mono font-bold tabular-nums">
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Tambah ${pkg.name}`}
+                                    onClick={() => adjustQuickFacilityQty(pkg.id, 1)}
+                                    className="w-6 h-6 text-xs font-bold text-foreground cursor-pointer"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {quickMenuItems.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="block text-xs font-semibold text-foreground">
+                          Menu Satuan &amp; Minuman ({activeQuickWorkspace?.shortName})
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {quickMenuItems.map((item) => {
+                            const qty = quickFacilityQtys[item.id] ?? 0;
+                            return (
+                              <div
+                                key={item.id}
+                                className={`flex items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-colors ${
+                                  qty > 0
+                                    ? "border-[#FFBA00] bg-[#FFBA00]/10"
+                                    : "border-[#8A8A8A]/25 bg-white dark:bg-[#303030]"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {item.imageUrl && (
+                                    <div className="w-16 aspect-[4/3] rounded-lg overflow-hidden shrink-0 bg-surface-muted">
+                                      <img
+                                        src={item.imageUrl}
+                                        alt={item.name}
+                                        className="h-full w-full object-cover object-center"
+                                      />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-foreground truncate">
+                                      {item.name}
+                                    </p>
+                                    <p className="text-[11px] font-mono text-[#FFBA00] font-bold">
+                                      {formatRupiah(item.price)}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="inline-flex items-center rounded-lg border border-line bg-background shrink-0">
+                                  <button
+                                    type="button"
+                                    aria-label={`Kurangi ${item.name}`}
+                                    onClick={() => adjustQuickFacilityQty(item.id, -1)}
+                                    disabled={qty === 0}
+                                    className="w-6 h-6 text-xs font-bold text-foreground disabled:opacity-35 cursor-pointer"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="w-5 text-center text-[11px] font-mono font-bold tabular-nums">
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Tambah ${item.name}`}
+                                    onClick={() => adjustQuickFacilityQty(item.id, 1)}
+                                    className="w-6 h-6 text-xs font-bold text-foreground cursor-pointer"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {quickExtraFacilities.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="block text-xs font-semibold text-foreground">
+                          Fasilitas Tambahan (Opsional)
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {quickExtraFacilities.map((fac) => {
+                            const qty = quickFacilityQtys[fac.id] ?? 0;
+                            return (
+                              <div
+                                key={fac.id}
+                                className={`flex items-center justify-between gap-2.5 rounded-xl border p-2.5 transition-colors ${
+                                  qty > 0
+                                    ? "border-[#FFBA00] bg-[#FFBA00]/10"
+                                    : "border-[#8A8A8A]/25 bg-white dark:bg-[#303030]"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-foreground truncate">
+                                    {fac.name}
+                                  </p>
+                                  <p className="text-[11px] font-mono text-[#FFBA00] font-bold">
+                                    {formatRupiah(fac.price)}
+                                  </p>
+                                </div>
+                                <div className="inline-flex items-center rounded-lg border border-line bg-background shrink-0">
+                                  <button
+                                    type="button"
+                                    aria-label={`Kurangi ${fac.name}`}
+                                    onClick={() => adjustQuickFacilityQty(fac.id, -1)}
+                                    disabled={qty === 0}
+                                    className="w-6 h-6 text-xs font-bold text-foreground disabled:opacity-35 cursor-pointer"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="w-5 text-center text-[11px] font-mono font-bold tabular-nums">
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Tambah ${fac.name}`}
+                                    onClick={() => adjustQuickFacilityQty(fac.id, 1)}
+                                    className="w-6 h-6 text-xs font-bold text-foreground cursor-pointer"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Metode Pembayaran & Total Harga Sewa */}
                 <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center justify-between text-xs text-muted">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <span>
-                      {formatRupiah(pricePerHour)} × {durationHours} jam
+                      Ruang ({formatRupiah(pricePerHour)} × {durationHours} jam)
+                      {addonTotalPrice > 0 ? ` + Menu/Add-on (${formatRupiah(addonTotalPrice)})` : ""}
                     </span>
-                    <span className="font-semibold text-foreground">Total Harga Sewa</span>
+                    <span className="font-semibold text-foreground">Total Tagihan</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
@@ -1663,7 +2284,7 @@ export function CampusCalendarClient({
                     </div>
 
                     <span className="text-lg font-bold font-mono text-[#1C1C1C] dark:text-[#FFBA00] tabular-nums">
-                      {formatRupiah(totalRentalPrice)}
+                      {formatRupiah(grandTotalPrice)}
                     </span>
                   </div>
                 </div>
@@ -1677,33 +2298,6 @@ export function CampusCalendarClient({
                   </div>
                 )}
 
-                {bookingSuccess && (
-                  <div
-                    role="status"
-                    className="rounded-xl bg-[#8A8A8A]/18 p-3.5 space-y-1 text-xs"
-                  >
-                    <p className="font-bold text-[#1C1C1C] dark:text-[#FFBA00]">
-                      Jadwal Terkunci &amp; Terbayar!
-                    </p>
-                    <p className="text-foreground">
-                      <strong>{bookingSuccess.title}</strong> ({bookingSuccess.roomName}) pada{" "}
-                      {formatReadableDate(bookingSuccess.date)} pukul {bookingSuccess.timeRange}.
-                    </p>
-                    <p className="text-[11px] font-mono text-muted">
-                      {bookingSuccess.invoiceNumber
-                        ? `Invoice: ${bookingSuccess.invoiceNumber} · `
-                        : ""}
-                      Total: {formatRupiah(bookingSuccess.totalPrice)}
-                    </p>
-                    <Link
-                      href="/profile"
-                      className="inline-block pt-1 text-[11px] font-semibold text-[#1C1C1C] dark:text-[#FFBA00] underline"
-                    >
-                      Lihat di Profil &amp; Invoice Saya
-                    </Link>
-                  </div>
-                )}
-
                 <button
                   type="submit"
                   disabled={isSubmitting || Boolean(conflictDetails) || isTimeInvalid}
@@ -1712,10 +2306,11 @@ export function CampusCalendarClient({
                   {isSubmitting
                     ? "Memproses Pembayaran..."
                     : currentUser
-                      ? `Bayar & Kunci Jadwal · ${formatRupiah(totalRentalPrice)}`
+                      ? `Bayar & Kunci Jadwal · ${formatRupiah(grandTotalPrice)}`
                       : "Masuk untuk Bayar & Kunci Jadwal"}
                 </button>
-                  </form>
+                    </form>
+                  )}
                 </aside>
               </div>
             )}
@@ -1726,7 +2321,7 @@ export function CampusCalendarClient({
       {/* Modal Detail Sesi Terisi */}
       {inspectBooking && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center pt-20 sm:pt-24 pb-6 px-4 bg-black/65 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="session-detail-title"
@@ -1769,9 +2364,9 @@ export function CampusCalendarClient({
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Penyelenggara</dt>
+                <dt className="text-muted">Mitra Workspace</dt>
                 <dd className="font-semibold text-foreground">
-                  {extractOrganizerLabel(inspectBooking)}
+                  {inspectBooking.organizationShortName || inspectBooking.organizationName}
                 </dd>
               </div>
               {inspectBooking.pjName && (

@@ -103,9 +103,6 @@ export function AdminSidebar({
               >
                 VeteranSpace
               </Link>
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-accent/10 text-accent border border-accent/25">
-                Panel Mitra
-              </span>
             </div>
           </div>
           <p className="text-xs font-medium text-muted mt-1">

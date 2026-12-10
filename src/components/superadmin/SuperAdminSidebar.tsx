@@ -175,40 +175,6 @@ export function SuperAdminSidebar({
         })}
       </nav>
 
-      {/* Tautan cepat */}
-      <div className="mt-6 flex flex-col gap-1">
-        <p className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-          Pintasan
-        </p>
-        <Link
-          href="/admin"
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-foreground/70 transition-colors hover:bg-surface-muted hover:text-foreground"
-        >
-          <svg className="h-4 w-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          Portal Mitra
-        </Link>
-        <Link
-          href="/kalender"
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-foreground/70 transition-colors hover:bg-surface-muted hover:text-foreground"
-        >
-          <svg className="h-4 w-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5A2.25 2.25 0 015.25 5.25h13.5A2.25 2.25 0 0021 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-          </svg>
-          Kalender Ketersediaan
-        </Link>
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-foreground/70 transition-colors hover:bg-surface-muted hover:text-foreground"
-        >
-          <svg className="h-4 w-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
-          </svg>
-          Beranda Publik
-        </Link>
-      </div>
-
       <div className="mt-auto w-full border-t border-line pt-4">
         <SignOutButton />
       </div>

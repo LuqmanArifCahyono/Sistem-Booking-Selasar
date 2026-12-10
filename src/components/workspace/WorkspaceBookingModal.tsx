@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthModal } from "@/components/auth/AuthModalProvider";
+import { downloadReceiptAsJpg, downloadReceiptAsPdf, type ReceiptExportData } from "@/lib/receipt-export";
 
 interface RoomOption {
   id: string;
@@ -22,6 +23,17 @@ interface FacilityOption {
   icon?: string | null;
   description?: string | null;
   servings?: number | null;
+  imageUrl?: string | null;
+}
+
+interface ExistingBookingRef {
+  id: string;
+  roomId: string;
+  roomName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  title: string;
 }
 
 interface WorkspaceBookingModalProps {
@@ -30,6 +42,7 @@ interface WorkspaceBookingModalProps {
   workspaceSlug: string;
   rooms: RoomOption[];
   facilities: FacilityOption[];
+  existingBookings?: ExistingBookingRef[];
   initialRoomId?: string;
   initialDate?: string;
   initialStartTime?: string;
@@ -37,6 +50,18 @@ interface WorkspaceBookingModalProps {
   initialFacilityQtys?: Record<string, number>;
   isOpen: boolean;
   onClose: () => void;
+  onBooked?: (booking: {
+    id: string;
+    roomId: string;
+    roomName: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    title: string;
+    durationHours: number;
+    totalPrice: number;
+    status: string;
+  }) => void;
   currentUser?: {
     id: string;
     name: string;
@@ -65,6 +90,7 @@ export function WorkspaceBookingModal({
   workspaceName,
   rooms,
   facilities,
+  existingBookings = [],
   initialRoomId,
   initialDate,
   initialStartTime,
@@ -72,6 +98,7 @@ export function WorkspaceBookingModal({
   initialFacilityQtys,
   isOpen,
   onClose,
+  onBooked,
   currentUser,
 }: WorkspaceBookingModalProps) {
   const router = useRouter();
@@ -92,7 +119,6 @@ export function WorkspaceBookingModal({
   const [title, setTitle] = useState("");
   const [pjName, setPjName] = useState(currentUser?.name || "");
   const [pjContact, setPjContact] = useState(currentUser?.phone || "");
-  const [purpose, setPurpose] = useState("");
   const [facilityQtys, setFacilityQtys] = useState<Record<string, number>>(
     initialFacilityQtys ?? {},
   );
@@ -102,34 +128,56 @@ export function WorkspaceBookingModal({
   const [error, setError] = useState<string | null>(null);
   const [successInvoice, setSuccessInvoice] = useState<{
     invoiceNumber?: string;
+    roomName: string;
+    title: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    durationHours: number;
+    pjName: string;
+    pjContact: string;
+    paymentMethod: string;
+    basePrice: number;
     totalPrice: number;
     platformFee: number;
     vendorNet: number;
+    items: Array<{ id: string; name: string; quantity: number; lineTotal: number }>;
   } | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    if (initialRoomId) setSelectedRoomId(initialRoomId);
-    if (initialDate) setDate(initialDate);
-    if (initialStartTime) setStartTime(initialStartTime);
-    if (initialEndTime) setEndTime(initialEndTime);
-    if (initialFacilityQtys) {
-      setFacilityQtys(initialFacilityQtys);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) {
+      setSuccessInvoice(null);
+      setError(null);
+      setTitle("");
+      if (initialRoomId) setSelectedRoomId(initialRoomId);
+      if (initialDate) setDate(initialDate);
+      if (initialStartTime) setStartTime(initialStartTime);
+      if (initialEndTime) setEndTime(initialEndTime);
+      setFacilityQtys(initialFacilityQtys ?? {});
+      if (currentUser?.name && !pjName) setPjName(currentUser.name);
+      if (currentUser?.phone && !pjContact) setPjContact(currentUser.phone);
+    } else {
+      setSuccessInvoice(null);
+      setError(null);
     }
+  }
+
+  const handleCloseModal = () => {
+    setSuccessInvoice(null);
     setError(null);
-  }, [
-    isOpen,
-    initialRoomId,
-    initialDate,
-    initialStartTime,
-    initialEndTime,
-    initialFacilityQtys,
-  ]);
+    onClose();
+  };
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        setSuccessInvoice(null);
+        setError(null);
+        onClose();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -185,6 +233,34 @@ export function WorkspaceBookingModal({
   const totalPrice = basePrice + addonPrice;
   const platformFee = Math.round(totalPrice * 0.1);
   const vendorNet = totalPrice - platformFee;
+
+  const reqStartMins = (startHour || 0) * 60 + (startMin || 0);
+  const reqEndMins = (endHour || 0) * 60 + (endMin || 0);
+
+  const toMins = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+
+  const roomConflict = !timeRangeInvalid && currentRoom
+    ? existingBookings.find(
+        (b) =>
+          b.roomId === currentRoom.id &&
+          b.date === date &&
+          toMins(b.startTime) < reqEndMins &&
+          toMins(b.endTime) > reqStartMins,
+      ) ?? null
+    : null;
+
+  const otherRoomBusy = !timeRangeInvalid && currentRoom
+    ? existingBookings.filter(
+        (b) =>
+          b.roomId !== currentRoom.id &&
+          b.date === date &&
+          toMins(b.startTime) < reqEndMins &&
+          toMins(b.endTime) > reqStartMins,
+      )
+    : [];
 
   function toggleEquipment(facId: string) {
     setFacilityQtys((prev) => {
@@ -255,7 +331,7 @@ export function WorkspaceBookingModal({
           endTime,
           pjName: pjName.trim() || currentUser.name,
           pjContact: pjContact.trim(),
-          purpose: purpose.trim() || `Pemesanan ruangan ${currentRoom.name}`,
+          purpose: `Pemesanan ruangan ${currentRoom.name}`,
           facilityItems,
           paymentMethod,
         }),
@@ -267,11 +343,40 @@ export function WorkspaceBookingModal({
         throw new Error(json.error || "Gagal memproses pemesanan. Coba cek kembali jadwal.");
       }
 
+      onBooked?.({
+        id: json.data?.id ?? `local-${currentRoom.id}-${date}-${startTime}`,
+        roomId: currentRoom.id,
+        roomName: currentRoom.name,
+        date,
+        startTime,
+        endTime,
+        title: title.trim(),
+        durationHours,
+        totalPrice,
+        status: json.data?.status ?? "DIJADWALKAN",
+      });
+
       setSuccessInvoice({
         invoiceNumber: json.data?.invoiceNumber,
+        roomName: currentRoom.name,
+        title: title.trim(),
+        date,
+        startTime,
+        endTime,
+        durationHours,
+        pjName: pjName.trim() || currentUser.name,
+        pjContact: pjContact.trim(),
+        paymentMethod,
+        basePrice,
         totalPrice,
         platformFee,
         vendorNet,
+        items: selectedLineItems.map((it) => ({
+          id: it.id,
+          name: it.name,
+          quantity: it.quantity,
+          lineTotal: it.lineTotal,
+        })),
       });
 
       router.refresh();
@@ -284,38 +389,77 @@ export function WorkspaceBookingModal({
     }
   }
 
+  const receiptPayload: ReceiptExportData | null = successInvoice
+    ? {
+        invoiceNumber: successInvoice.invoiceNumber || "INV-VETERANSPACE",
+        workspaceName,
+        roomName: successInvoice.roomName,
+        title: successInvoice.title,
+        date: successInvoice.date,
+        timeRange: `${successInvoice.startTime.replace(":", ".")} – ${successInvoice.endTime.replace(":", ".")} WIB`,
+        durationLabel: `${formatHoursLabel(successInvoice.durationHours)} jam`,
+        customerName: successInvoice.pjName,
+        customerPhone: successInvoice.pjContact,
+        paymentMethodLabel:
+          successInvoice.paymentMethod === "QRIS_SIMULASI" ? "QRIS Instan" : "Virtual Account",
+        statusLabel: "LUNAS",
+        basePrice: successInvoice.basePrice,
+        items: successInvoice.items,
+        totalPrice: successInvoice.totalPrice,
+      }
+    : null;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs"
+      className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-xs ${
+        successInvoice
+          ? "overflow-y-auto no-scrollbar pt-24 pb-8 px-3 sm:px-6 flex items-start justify-center"
+          : "flex items-center justify-center pt-20 sm:pt-24 pb-6 px-3 sm:px-4"
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleCloseModal();
       }}
     >
-      <div className="relative w-full max-w-3xl overflow-hidden rounded-[24px] sm:rounded-[28px] border border-line bg-surface text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.28)] max-h-[92dvh] flex flex-col">
-        {/* Header Modal — selaras dengan card Profil Mitra Workspace */}
-        <div className="relative shrink-0 overflow-hidden border-b border-line bg-surface px-5 py-5 sm:px-7">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border-[22px] border-accent/10" />
-          <div className="relative flex items-start justify-between gap-4">
+      <div
+        className={`relative w-full max-w-3xl rounded-[24px] sm:rounded-[28px] border border-line bg-surface text-foreground shadow-[0_24px_80px_rgba(0,0,0,0.28)] ${
+          successInvoice ? "my-auto" : "overflow-hidden max-h-[calc(100dvh-7.5rem)] sm:max-h-[calc(100dvh-8.5rem)] flex flex-col"
+        }`}
+      >
+        {/* Header Modal bersih tanpa hiasan lingkaran terpotong */}
+        <div className="relative shrink-0 border-b border-line bg-surface px-5 py-4 sm:px-7">
+          <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.14em] text-accent">
-                <span className="h-2 w-2 rounded-full bg-accent" />
-                Reservasi Ruangan
-              </div>
-              <h2 id="booking-modal-title" className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-snug break-words">
-                Rancang sesi di {workspaceName}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                Pilih ruangan, tentukan waktu, lalu lengkapi kebutuhan sesi Anda.
-              </p>
+              {successInvoice ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-status-done/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[.12em] text-status-done">
+                    Struk Peminjaman Resmi
+                  </span>
+                  <h2 id="booking-modal-title" className="mt-1.5 text-lg sm:text-xl font-bold tracking-tight text-foreground">
+                    {workspaceName}
+                  </h2>
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFBA00]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[.12em] text-[#B45309] dark:text-[#FFBA00]">
+                    Booking Ruangan
+                  </span>
+                  <h2 id="booking-modal-title" className="mt-1.5 text-lg sm:text-xl font-bold tracking-tight text-foreground leading-snug break-words">
+                    {workspaceName}
+                  </h2>
+                  <p className="mt-0.5 text-xs sm:text-sm text-muted">
+                    Pilih ruangan, tentukan jam pemakaian, dan tambahkan menu jika perlu.
+                  </p>
+                </>
+              )}
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCloseModal}
               aria-label="Tutup jendela pemesanan"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-background text-muted transition-colors hover:bg-surface-muted hover:text-foreground cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-background text-muted transition-colors hover:bg-surface-muted hover:text-foreground cursor-pointer"
             >
               <svg
                 aria-hidden="true"
@@ -331,18 +475,24 @@ export function WorkspaceBookingModal({
           </div>
         </div>
 
-        {/* Konten Scrollable Tanpa Scrollbar Terlihat */}
-        <div className="space-y-6 overflow-y-auto p-5 sm:p-7 no-scrollbar flex-1">
-          {successInvoice ? (
-            /* INVOICE KONFIRMASI */
-            <div className="space-y-6 text-center py-2">
-              <div className="w-14 h-14 rounded-2xl bg-status-done/15 border border-status-done/30 text-status-done flex items-center justify-center mx-auto">
+        {/* Konten: struk tanpa scroll internal agar bisa dibaca penuh & diunduh, form tetap scrollable */}
+        <div
+          className={
+            successInvoice
+              ? "p-5 sm:p-7"
+              : "space-y-6 overflow-y-auto p-5 sm:p-7 no-scrollbar flex-1"
+          }
+        >
+          {successInvoice && receiptPayload ? (
+            /* STRUK PEMINJAMAN LENGKAP (TANPA SCROLL INTERNAL) */
+            <div className="space-y-5 text-center py-1">
+              <div className="w-12 h-12 rounded-2xl bg-status-done/15 border border-status-done/30 text-status-done flex items-center justify-center mx-auto">
                 <svg
                   aria-hidden="true"
-                  className="w-7 h-7"
+                  className="w-6 h-6"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   viewBox="0 0 24 24"
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -350,14 +500,11 @@ export function WorkspaceBookingModal({
               </div>
 
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-status-done bg-status-done/10 px-3 py-1 rounded-full border border-status-done/25">
-                  Pembayaran Terkonfirmasi
-                </span>
-                <h3 className="text-2xl font-bold text-foreground mt-3">
-                  Reservasi Berhasil Disimpan
+                <h3 className="text-xl sm:text-2xl font-bold text-foreground">
+                  Reservasi Berhasil &amp; Terkonfirmasi
                 </h3>
-                <p className="text-sm text-muted mt-1">
-                  Jadwal Anda telah tercatat di sistem {workspaceName}.
+                <p className="text-xs sm:text-sm text-muted mt-1">
+                  Jadwal ruangan Anda sudah dikunci otomatis dan tercatat pada kalender {workspaceName}.
                 </p>
               </div>
 
@@ -365,8 +512,8 @@ export function WorkspaceBookingModal({
                 <div className="flex items-center justify-between pb-3 border-b border-line">
                   <div>
                     <span className="text-xs text-muted block">No. Invoice</span>
-                    <span className="font-mono font-bold text-accent text-sm">
-                      {successInvoice.invoiceNumber || "INV-CAMPUS-2026"}
+                    <span className="font-mono font-bold text-[#FFBA00] text-sm">
+                      {receiptPayload.invoiceNumber}
                     </span>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-status-done/10 text-status-done font-semibold border border-status-done/25">
@@ -374,45 +521,49 @@ export function WorkspaceBookingModal({
                   </span>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-3.5 text-sm">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
                   <div>
                     <dt className="text-xs text-muted">Workspace</dt>
                     <dd className="font-semibold text-foreground mt-0.5">{workspaceName}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">Ruangan</dt>
-                    <dd className="font-semibold text-foreground mt-0.5">{currentRoom?.name}</dd>
+                    <dd className="font-semibold text-foreground mt-0.5">{successInvoice.roomName}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">Nama Kegiatan</dt>
+                    <dd className="font-semibold text-foreground mt-0.5">{successInvoice.title}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">Tanggal &amp; Jam</dt>
                     <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums text-xs sm:text-sm">
-                      {date} · {startTime}–{endTime}
+                      {successInvoice.date} · {successInvoice.startTime.replace(":", ".")}–{successInvoice.endTime.replace(":", ".")}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">Atas Nama</dt>
-                    <dd className="font-semibold text-foreground mt-0.5">{pjName.trim()}</dd>
+                    <dd className="font-semibold text-foreground mt-0.5">{successInvoice.pjName}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">No. WhatsApp</dt>
                     <dd className="font-mono font-semibold text-foreground mt-0.5 tabular-nums text-xs sm:text-sm">
-                      {pjContact.trim()}
+                      {successInvoice.pjContact}
                     </dd>
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <dt className="text-xs text-muted">Metode Bayar</dt>
                     <dd className="font-semibold text-foreground mt-0.5">
-                      {paymentMethod === "QRIS_SIMULASI" ? "QRIS Instan" : "Virtual Account"}
+                      {receiptPayload.paymentMethodLabel}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="pt-3 border-t border-line space-y-1.5 tabular-nums">
                   <div className="flex justify-between text-muted">
-                    <span>Sewa Ruang ({formatHoursLabel(durationHours)} jam)</span>
-                    <span className="font-mono">Rp {basePrice.toLocaleString("id-ID")}</span>
+                    <span>Sewa Ruang ({receiptPayload.durationLabel})</span>
+                    <span className="font-mono">Rp {successInvoice.basePrice.toLocaleString("id-ID")}</span>
                   </div>
-                  {selectedLineItems.map((item) => (
+                  {successInvoice.items.map((item) => (
                     <div key={`inv-${item.id}`} className="flex justify-between gap-3 text-muted">
                       <span>
                         {item.quantity}x {item.name}
@@ -424,24 +575,38 @@ export function WorkspaceBookingModal({
                   ))}
                   <div className="flex justify-between text-foreground font-bold pt-2 border-t border-line text-sm">
                     <span>Total Terbayar</span>
-                    <span className="font-mono text-accent">
-                      Rp {totalPrice.toLocaleString("id-ID")}
+                    <span className="font-mono text-[#FFBA00]">
+                      Rp {successInvoice.totalPrice.toLocaleString("id-ID")}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3 justify-center pt-1">
+              <div className="flex flex-wrap gap-2.5 justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => downloadReceiptAsJpg(receiptPayload)}
+                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full border border-line bg-surface-muted hover:bg-[#FFBA00] hover:text-[#1C1C1C] font-semibold text-xs text-foreground transition-colors cursor-pointer"
+                >
+                  Download JPG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadReceiptAsPdf(receiptPayload)}
+                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full border border-line bg-surface-muted hover:bg-[#FFBA00] hover:text-[#1C1C1C] font-semibold text-xs text-foreground transition-colors cursor-pointer"
+                >
+                  Download PDF
+                </button>
                 <Link
                   href="/profile"
-                  className="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground font-semibold text-sm transition-colors"
+                  className="inline-flex min-h-10 items-center justify-center px-5 py-2 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-xs transition-colors"
                 >
                   Lihat di Profil &amp; Total Sewa
                 </Link>
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="inline-flex min-h-11 items-center justify-center px-5 py-2.5 rounded-full border border-line bg-background hover:bg-surface-muted text-foreground font-semibold text-sm transition-colors cursor-pointer"
+                  onClick={handleCloseModal}
+                  className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full border border-line bg-background hover:bg-surface-muted text-foreground font-semibold text-xs transition-colors cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -483,6 +648,15 @@ export function WorkspaceBookingModal({
                   {rooms.map((r) => {
                     const isSelected = r.id === selectedRoomId;
                     const typeLabel = ROOM_TYPE_LABEL[r.type] ?? r.type.replace(/_/g, " ");
+                    const busyOnSelection =
+                      !timeRangeInvalid &&
+                      existingBookings.some(
+                        (b) =>
+                          b.roomId === r.id &&
+                          b.date === date &&
+                          toMins(b.startTime) < reqEndMins &&
+                          toMins(b.endTime) > reqStartMins,
+                      );
                     return (
                       <button
                         type="button"
@@ -496,24 +670,40 @@ export function WorkspaceBookingModal({
                       >
                         <div className="flex items-start justify-between gap-3 w-full">
                           <div className="flex items-start gap-3 min-w-0">
-                            <span
-                              className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                                isSelected
-                                  ? "border-accent bg-accent"
-                                  : "border-line bg-surface"
-                              }`}
-                            >
-                              {isSelected && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                              )}
-                            </span>
-                            <div className="min-w-0">
-                              <span className="font-bold text-sm text-foreground block truncate">
-                                {r.name}
-                              </span>
+                            <img
+                              src={r.imageUrl || "/images/clean-empty-library-hall.webp"}
+                              alt={r.name}
+                              className="w-14 h-14 rounded-xl object-cover shrink-0 border border-line bg-surface-muted"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                    isSelected
+                                      ? "border-accent bg-accent"
+                                      : "border-line bg-surface"
+                                  }`}
+                                >
+                                  {isSelected && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                  )}
+                                </span>
+                                <span className="font-bold text-sm text-foreground block truncate">
+                                  {r.name}
+                                </span>
+                              </div>
                               <span className="text-xs text-muted block mt-0.5">
                                 {typeLabel} · Kapasitas {r.capacity} orang
                               </span>
+                              {busyOnSelection ? (
+                                <span className="mt-1.5 inline-block rounded-full bg-red-500/12 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400">
+                                  Sudah dipesan di jam ini
+                                </span>
+                              ) : (
+                                <span className="mt-1.5 inline-block rounded-full bg-status-done/12 px-2 py-0.5 text-[10px] font-semibold text-status-done">
+                                  Tersedia di jam ini
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -677,10 +867,20 @@ export function WorkspaceBookingModal({
                       return (
                         <div
                           key={pkg.id}
-                          className={`px-4 py-3.5 flex items-center justify-between gap-4 transition-colors ${
+                          className={`px-4 py-3.5 flex items-center justify-between gap-3.5 transition-colors ${
                             qty > 0 ? "bg-accent/8" : "hover:bg-surface-muted/40"
                           }`}
                         >
+                          {pkg.imageUrl && (
+                            <div className="w-20 aspect-[4/3] rounded-xl overflow-hidden shrink-0 bg-surface-muted border border-line">
+                              <img
+                                src={pkg.imageUrl}
+                                alt={pkg.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover object-center"
+                              />
+                            </div>
+                          )}
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-sm font-semibold text-foreground">
@@ -748,10 +948,20 @@ export function WorkspaceBookingModal({
                       return (
                         <div
                           key={item.id}
-                          className={`px-4 py-3 flex items-center justify-between gap-4 transition-colors ${
+                          className={`px-4 py-3 flex items-center justify-between gap-3.5 transition-colors ${
                             qty > 0 ? "bg-accent/8" : "hover:bg-surface-muted/40"
                           }`}
                         >
+                          {item.imageUrl && (
+                            <div className="w-20 aspect-[4/3] rounded-xl overflow-hidden shrink-0 bg-surface-muted border border-line">
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover object-center"
+                              />
+                            </div>
+                          )}
                           <div className="min-w-0 flex-1">
                             <span className="text-sm font-semibold text-foreground block">
                               {item.name}
@@ -957,6 +1167,25 @@ export function WorkspaceBookingModal({
                 </div>
               </div>
 
+              {roomConflict && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-[16px] bg-red-500/12 border border-red-500/30 text-red-700 dark:text-red-300 text-xs sm:text-sm font-medium"
+                >
+                  Ruangan <strong>{currentRoom?.name}</strong> sudah dipesan pada{" "}
+                  <span className="font-mono">{roomConflict.startTime.replace(":", ".")}–{roomConflict.endTime.replace(":", ".")}</span>. Silakan pilih jam lain atau pindah ke ruangan lain yang bertanda <strong>Tersedia di jam ini</strong>.
+                </div>
+              )}
+
+              {!roomConflict && otherRoomBusy.length > 0 && currentRoom && (
+                <div
+                  role="status"
+                  className="p-3.5 rounded-[16px] bg-[#FFBA00]/12 border border-[#FFBA00]/35 text-foreground text-xs"
+                >
+                  Info: <strong>{otherRoomBusy.map((b) => b.roomName).join(", ")}</strong> sudah dipesan pada jam tersebut, namun <strong>{currentRoom.name}</strong> masih tersedia dan dapat langsung Anda pesan.
+                </div>
+              )}
+
               {error && (
                 <div
                   role="alert"
@@ -974,7 +1203,7 @@ export function WorkspaceBookingModal({
 
               <button
                 type="submit"
-                disabled={isSubmitting || !currentUser || timeRangeInvalid}
+                disabled={isSubmitting || !currentUser || timeRangeInvalid || Boolean(roomConflict)}
                 className="w-full min-h-12 py-3.5 px-6 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] font-bold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]"
               >
                 {isSubmitting

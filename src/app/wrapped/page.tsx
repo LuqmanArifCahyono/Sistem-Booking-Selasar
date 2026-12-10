@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { getCurrentMonthPrefix, getMonthlyTopSpenders } from "@/lib/top-spenders";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
 import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
@@ -25,7 +26,8 @@ export default async function WrappedPage() {
   await syncWorkspaceSubscriptions();
   const user = await getSessionUser();
 
-  const [workspacesRaw, bookingsRaw, bookingFacilitiesRaw] = await Promise.all([
+  const currentMonth = getCurrentMonthPrefix();
+  const [workspacesRaw, bookingsRaw, bookingFacilitiesRaw, topSpenders] = await Promise.all([
     prisma.organization.findMany({
       where: PUBLIC_ACTIVE_ORG_WHERE,
       include: {
@@ -62,17 +64,18 @@ export default async function WrappedPage() {
           organization: PUBLIC_ACTIVE_ORG_WHERE,
         },
       },
-      include: {
-        facility: {
-          select: {
-            id: true,
-            name: true,
-            price: true,
-            organization: { select: { shortName: true } },
+        include: {
+          facility: {
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              organization: { select: { shortName: true } },
+            },
           },
         },
-      },
-    }),
+      }),
+    getMonthlyTopSpenders(currentMonth, 5),
   ]);
 
   const wsMap = new Map<string, { sessions: number; revenue: number }>();
@@ -153,6 +156,7 @@ export default async function WrappedPage() {
           rooms={rooms}
           facilities={facilities}
           totalSessions={totalSessions}
+          topSpenders={topSpenders}
         />
       </div>
     </div>

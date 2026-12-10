@@ -132,7 +132,7 @@ export const changePasswordSchema = z
 
 const bookingBase = z.object({
   title: z.string().trim().min(3, "Nama kegiatan minimal 3 karakter.").max(120),
-  organizationId: z.string().trim().min(1, "Himpunan wajib dipilih."),
+  organizationId: z.string().trim().min(1, "Mitra workspace wajib dipilih."),
   roomId: z.string().trim().min(1, "Ruang wajib dipilih."),
   date: dateSchema,
   startTime: timeSchema,

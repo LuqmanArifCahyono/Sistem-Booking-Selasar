@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
 
@@ -15,6 +15,7 @@ export interface HomeWorkspaceCardData {
   city: string;
   rating: number;
   imageUrl: string | null;
+  logoUrl?: string | null;
   sessions: number;
   rooms: Array<{
     id: string;
@@ -188,14 +189,51 @@ export function HomeCatalogClient({
   workspaces: HomeWorkspaceCardData[];
 }) {
   const [query, setQuery] = useState("");
+  const [areaFilter, setAreaFilter] = useState("");
+  const [capacityFilter, setCapacityFilter] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
+
+  useEffect(() => {
+    const onSearch = (event: Event) => {
+      const detail = (event as CustomEvent<{ area?: string; kapasitas?: string }>).detail;
+      if (!detail) return;
+      if (detail.area !== undefined) setAreaFilter(detail.area);
+      if (detail.kapasitas !== undefined) setCapacityFilter(detail.kapasitas);
+    };
+    window.addEventListener("veteranspace:search", onSearch);
+    return () => window.removeEventListener("veteranspace:search", onSearch);
+  }, []);
+
+  const availableCities = useMemo(() => {
+    const set = new Set<string>();
+    for (const ws of workspaces) {
+      if (ws.city?.trim()) set.add(ws.city.trim());
+    }
+    return ["Surabaya", "Sidoarjo", "Mojokerto"].filter((c) => set.has(c)).concat(
+      [...set].filter((c) => !["Surabaya", "Sidoarjo", "Mojokerto"].includes(c)),
+    );
+  }, [workspaces]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const areaQ = areaFilter.trim().toLowerCase();
     return workspaces.filter((ws) => {
       if (selectedCategory !== "ALL" && ws.faculty !== selectedCategory) {
         return false;
       }
+
+      if (areaQ) {
+        const areaHaystack = `${ws.city} ${ws.address ?? ""}`.toLowerCase();
+        if (!areaHaystack.includes(areaQ)) return false;
+      }
+
+      if (capacityFilter) {
+        const capMin = capacityFilter === "11" ? 11 : capacityFilter === "5" ? 5 : 1;
+        const capMax = capacityFilter === "1" ? 4 : capacityFilter === "5" ? 10 : Infinity;
+        const matchesRoom = ws.rooms.some((r) => r.capacity >= capMin && r.capacity <= capMax);
+        if (!matchesRoom) return false;
+      }
+
       if (!q) return true;
 
       const haystack = [
@@ -213,9 +251,9 @@ export function HomeCatalogClient({
 
       return haystack.includes(q);
     });
-  }, [workspaces, query, selectedCategory]);
+  }, [workspaces, query, areaFilter, capacityFilter, selectedCategory]);
 
-  const isUnfiltered = !query.trim() && selectedCategory === "ALL";
+  const isUnfiltered = !query.trim() && !areaFilter.trim() && !capacityFilter && selectedCategory === "ALL";
   const featuredTwo = isUnfiltered ? filtered.slice(0, 2) : [];
   const remaining = isUnfiltered ? filtered.slice(2) : filtered;
 
@@ -286,34 +324,52 @@ export function HomeCatalogClient({
 
         <div className="p-5 sm:p-6 flex-1 flex flex-col">
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-[#8A8A8A] dark:group-hover:text-[#FFBA00] transition-colors">
-              {ws.name}
-            </h3>
+            <div className="flex items-start gap-3">
+              {ws.logoUrl ? (
+                <img
+                  src={ws.logoUrl}
+                  alt={`Logo ${ws.shortName}`}
+                  className="h-10 w-10 rounded-xl object-cover shrink-0 border border-line bg-surface-muted shadow-xs"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C1C1C] dark:bg-[#FFBA00] text-xs font-extrabold text-[#FFBA00] dark:text-[#1C1C1C] border border-line/40 shadow-xs"
+                >
+                  {ws.shortName.slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <h3 className="text-lg font-bold text-foreground tracking-tight group-hover:text-[#8A8A8A] dark:group-hover:text-[#FFBA00] transition-colors truncate">
+                  {ws.name}
+                </h3>
 
-            <p className="text-xs text-muted mt-1.5 flex items-center gap-1.5">
-              <svg
-                aria-hidden="true"
-                className="w-3.5 h-3.5 shrink-0 text-[#FFBA00]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.75}
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
-                />
-              </svg>
-              <span className="truncate">
-                {ws.address || "Area Pusat"}, {ws.city}
-              </span>
-            </p>
+                <p className="text-xs text-muted mt-1 flex items-center gap-1.5">
+                  <svg
+                    aria-hidden="true"
+                    className="w-3.5 h-3.5 shrink-0 text-[#FFBA00]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
+                    />
+                  </svg>
+                  <span className="truncate">
+                    {ws.address || "Area Pusat"}, {ws.city}
+                  </span>
+                </p>
+              </div>
+            </div>
 
             <p className="text-sm text-muted mt-3 line-clamp-2 leading-relaxed">
               {ws.description}
@@ -399,6 +455,49 @@ export function HomeCatalogClient({
           </span>
         </div>
 
+        {/* Filter cepat Area / Kota */}
+        {availableCities.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted mr-1">
+              Area:
+            </span>
+            <button
+              type="button"
+              onClick={() => setAreaFilter("")}
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                !areaFilter.trim()
+                  ? "bg-[#FFBA00] text-[#1C1C1C]"
+                  : "bg-surface-muted text-muted hover:text-foreground"
+              }`}
+            >
+              Semua Area
+            </button>
+            {availableCities.map((cityName) => {
+              const active = areaFilter.trim().toLowerCase() === cityName.toLowerCase();
+              return (
+                <button
+                  key={cityName}
+                  type="button"
+                  onClick={() => setAreaFilter(active ? "" : cityName)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#FFBA00] text-[#1C1C1C]"
+                      : "bg-surface-muted text-muted hover:text-foreground"
+                  }`}
+                >
+                  {cityName}
+                </button>
+              );
+            })}
+            {areaFilter.trim() &&
+              !availableCities.some((c) => c.toLowerCase() === areaFilter.trim().toLowerCase()) && (
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#FFBA00]/20 text-foreground">
+                  Daerah: &quot;{areaFilter.trim()}&quot;
+                </span>
+              )}
+          </div>
+        )}
+
         <div className="mt-5 -mx-4 sm:-mx-5 px-4 sm:px-5 border-b border-line">
           <div className="flex items-center justify-start sm:justify-between gap-6 overflow-x-auto no-scrollbar">
             {CATEGORY_FILTERS.map((cat) => {
@@ -430,22 +529,45 @@ export function HomeCatalogClient({
       {/* Hasil Katalog */}
       {filtered.length === 0 ? (
         <div className="p-12 rounded-[22px] bg-surface shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] text-center space-y-3">
-          <p className="text-base font-semibold text-foreground">
-            Tidak ada workspace yang cocok dengan pencarian Anda.
-          </p>
-          <p className="text-sm text-muted">
-            Coba ubah kata kunci atau pilih &quot;Semua Kategori&quot; untuk melihat seluruh workspace yang tersedia.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setSelectedCategory("ALL");
-            }}
-            className="inline-flex min-h-10 items-center px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Tampilkan Semua Workspace
-          </button>
+          {areaFilter.trim() || query.trim() ? (
+            <>
+              <p className="text-base sm:text-lg font-bold text-foreground">
+                Maaf kami belum ada cabang di daerah {areaFilter.trim() || query.trim()}
+              </p>
+              <p className="text-sm text-muted max-w-lg mx-auto">
+                Saat ini cabang VeteranSpace tersedia di Surabaya, Sidoarjo, dan Mojokerto. Anda dapat menampilkan semua cabang atau mendaftarkan workspace baru di daerah tersebut.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-base font-semibold text-foreground">
+                Tidak ada workspace yang cocok dengan pencarian Anda.
+              </p>
+              <p className="text-sm text-muted">
+                Coba ubah kata kunci atau pilih &quot;Semua Kategori&quot; untuk melihat seluruh workspace yang tersedia.
+              </p>
+            </>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setAreaFilter("");
+                setCapacityFilter("");
+                setSelectedCategory("ALL");
+              }}
+              className="inline-flex min-h-10 items-center px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Tampilkan Semua Workspace
+            </button>
+            <Link
+              href="/mitra/daftar"
+              className="inline-flex min-h-10 items-center px-5 py-2 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold transition-colors"
+            >
+              Gabung Jadi Mitra
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-6 sm:space-y-8">

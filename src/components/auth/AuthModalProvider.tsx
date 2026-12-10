@@ -1,12 +1,17 @@
 "use client";
 
-import { SHOW_DEMO_ACCOUNTS } from "@/lib/demo-mode";
-
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import {
+  REMEMBERED_UPDATED_EVENT,
+  readRememberedAccounts,
+  rememberCurrentDeviceSession,
+  removeRememberedAccount,
+  type RememberedDeviceAccount,
+} from "@/lib/device-remember-client";
 import { homePathForRole } from "@/lib/roles";
 import type { Role } from "@/types/domain";
 
@@ -42,6 +47,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rememberedAccounts, setRememberedAccounts] = useState<RememberedDeviceAccount[]>([]);
 
   // State daftar penyewa baru
   const [regName, setRegName] = useState("");
@@ -61,18 +67,37 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
+  // Sinkronkan akun yang pernah login pada perangkat ini saja (localStorage)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncRemembered = () => {
+      setRememberedAccounts(readRememberedAccounts());
+    };
+    const timer = window.setTimeout(syncRemembered, 0);
+    window.addEventListener(REMEMBERED_UPDATED_EVENT, syncRemembered);
+    window.addEventListener("storage", syncRemembered);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(REMEMBERED_UPDATED_EVENT, syncRemembered);
+      window.removeEventListener("storage", syncRemembered);
+    };
+  }, []);
+
   // Buka popup otomatis jika diarahkan dari rute terproteksi (mis. /?auth=login)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const authParam = params.get("auth");
     if (authParam === "login" || authParam === "register") {
-      setActiveTab(authParam);
-      setIsOpen(true);
       params.delete("auth");
       const nextSearch = params.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
       window.history.replaceState(null, "", nextUrl);
+      const timer = window.setTimeout(() => {
+        setActiveTab(authParam);
+        setIsOpen(true);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
   }, []);
 
@@ -91,10 +116,44 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     setNotice(null);
   }
 
-  function applyPreset(presetEmail: string, presetPassword: string) {
-    setEmail(presetEmail);
-    setPassword(presetPassword);
+  async function finalizeLoginSuccess() {
+    await rememberCurrentDeviceSession();
+    const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+    const session = await sessionRes.json();
+    const role = session?.user?.role as Role | undefined;
+
+    setIsSubmitting(false);
+    setIsOpen(false);
+
+    if (role === "ADMIN" || role === "SUPER_ADMIN") {
+      router.push(homePathForRole(role));
+    }
+    router.refresh();
+  }
+
+  async function handleRememberedLogin(account: RememberedDeviceAccount) {
     setError(null);
+    setNotice(null);
+    setIsSubmitting(true);
+    try {
+      const result = await signIn("credentials", {
+        deviceRememberToken: account.rememberToken,
+        redirect: false,
+      });
+
+      if (!result || result.error) {
+        removeRememberedAccount(account.id);
+        setEmail(account.email);
+        setError("Sesi cepat perangkat ini telah kedaluwarsa atau sandi berubah. Masukkan kata sandi untuk masuk kembali.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      await finalizeLoginSuccess();
+    } catch {
+      setError("Gagal menghubungi server. Periksa koneksi lalu coba lagi.");
+      setIsSubmitting(false);
+    }
   }
 
   async function handleLoginSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -121,17 +180,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
-      const session = await sessionRes.json();
-      const role = session?.user?.role as Role | undefined;
-
-      setIsSubmitting(false);
-      setIsOpen(false);
-
-      if (role === "ADMIN" || role === "SUPER_ADMIN") {
-        router.push(homePathForRole(role));
-      }
-      router.refresh();
+      await finalizeLoginSuccess();
     } catch {
       setError("Gagal menghubungi server. Periksa koneksi lalu coba lagi.");
       setIsSubmitting(false);
@@ -208,7 +257,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
+          className="fixed inset-0 z-50 flex items-center justify-center pt-20 sm:pt-24 pb-6 px-4 bg-black/65"
           role="dialog"
           aria-modal="true"
           aria-labelledby="auth-popup-title"
@@ -216,7 +265,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
             if (e.target === e.currentTarget) closeAuthModal();
           }}
         >
-          <div className="relative w-full max-w-md rounded-panel bg-surface text-foreground shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
+          <div className="relative w-full max-w-md rounded-panel bg-surface text-foreground shadow-2xl max-h-[calc(100dvh-7.5rem)] sm:max-h-[calc(100dvh-8.5rem)] flex flex-col overflow-hidden">
             {/* Header Modal */}
             <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -292,7 +341,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
               {error && (
                 <div
                   role="alert"
-                  className="p-3 rounded-control bg-status-cancelled/15 text-status-cancelled text-xs font-medium"
+                  className="p-3 rounded-control bg-red-500/12 border border-red-500/25 text-red-600 dark:text-red-400 text-xs font-medium"
                 >
                   {error}
                 </div>
@@ -383,43 +432,67 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     Masuk menggunakan akun penyewa, pengelola mitra, atau super admin. Sistem akan menyesuaikan tampilan secara otomatis sesuai peran akun Anda.
                   </p>
 
-                  {/* Preset Uji Cepat — hilang di build produksi */}
-                  {SHOW_DEMO_ACCOUNTS && (
-                  <div className="p-3 rounded-control bg-surface-muted text-xs">
-                    <span className="font-semibold block text-muted mb-2">
-                      Akun Pengujian Cepat:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => applyPreset("mahasiswa@campusspace.id", "user12345")}
-                        className="px-2.5 py-1 rounded-full bg-[#FFBA00]/25 text-[#1C1C1C] dark:text-[#FFBA00] font-semibold hover:bg-[#FFBA00]/40 cursor-pointer"
-                      >
-                        Penyewa (Luqman)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyPreset("admin.nugasspace@campusspace.id", "admin12345")}
-                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#8A8A8A]/18 cursor-pointer"
-                      >
-                        Admin NugasSpace
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyPreset("admin.koridor@campusspace.id", "admin12345")}
-                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#8A8A8A]/18 cursor-pointer"
-                      >
-                        Admin Koridor
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyPreset("superadmin@campusspace.id", "superadmin2026")}
-                        className="px-2.5 py-1 rounded-full bg-surface text-foreground font-medium hover:bg-[#8A8A8A]/18 cursor-pointer"
-                      >
-                        Super Admin
-                      </button>
+                  {/* We remember you — hanya menampilkan akun yang pernah masuk di perangkat ini */}
+                  {rememberedAccounts.length > 0 && (
+                    <div className="p-3.5 rounded-control bg-surface-muted text-xs space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-foreground tracking-tight">
+                          We remember you
+                        </span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                          Perangkat ini
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {rememberedAccounts.map((acc) => {
+                          const initial = acc.name.trim().charAt(0).toUpperCase() || "U";
+                          return (
+                            <div
+                              key={acc.id}
+                              className="group relative inline-flex items-center rounded-full border border-line bg-surface pl-1.5 pr-7 py-1 shadow-xs hover:border-[#FFBA00] transition-colors"
+                            >
+                              <button
+                                type="button"
+                                disabled={isSubmitting}
+                                onClick={() => handleRememberedLogin(acc)}
+                                className="flex items-center gap-2 text-left cursor-pointer disabled:opacity-50"
+                              >
+                                {acc.imageUrl ? (
+                                  <img
+                                    src={acc.imageUrl}
+                                    alt={acc.name}
+                                    className="h-7 w-7 rounded-full object-cover shrink-0 border border-line"
+                                  />
+                                ) : (
+                                  <span className="h-7 w-7 rounded-full bg-[#FFBA00] text-[#1C1C1C] font-bold text-[11px] flex items-center justify-center shrink-0">
+                                    {initial}
+                                  </span>
+                                )}
+                                <span className="min-w-0">
+                                  <span className="block text-xs font-bold text-foreground leading-tight max-w-[130px] truncate">
+                                    {acc.name}
+                                  </span>
+                                  <span className="block text-[10px] text-muted leading-tight max-w-[130px] truncate">
+                                    {acc.roleLabel}
+                                  </span>
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Lupakan ${acc.name} dari perangkat ini`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeRememberedAccount(acc.id);
+                                }}
+                                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full text-muted hover:text-foreground hover:bg-surface-muted flex items-center justify-center text-xs leading-none cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
                   )}
 
                   <form onSubmit={handleLoginSubmit} className="space-y-3.5">

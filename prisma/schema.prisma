@@ -20,6 +20,7 @@ model User {
   email        String  @unique
   name         String
   phone        String?
+  imageUrl     String?
   passwordHash String
 
   // USER (Customer/Penyewa) | ADMIN (Admin Mitra Workspace) | SUPER_ADMIN (Platform Owner)
@@ -62,6 +63,8 @@ model Organization {
   city        String   @default("Surabaya")
   rating      Float    @default(4.8)
   imageUrl    String?
+  logoUrl     String?
+  profileInfo Json?
 
   // Kategori: COWORKING | CREATIVE_HUB | EXECUTIVE_LOUNGE | STUDY_CAFE | CONVENTION
   faculty      String  @default("COWORKING")
@@ -142,6 +145,7 @@ model Facility {
   icon        String?  // lucide icon identifier: projector, mic, coffee, chair, ac, utensils, package
   description String?  @db.Text
   servings    Int?     // rekomendasi porsi / jumlah orang (khusus MENU_PACKAGE)
+  imageUrl    String?
   isAvailable Boolean  @default(true)
 
   organizationId String?

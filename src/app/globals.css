@@ -312,156 +312,26 @@ body {
   animation: wrappedSlidePrevious 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ===== Animasi transisi tema: Radial Wave Reveal dari sudut kanan atas =====
-   Dua layer aplikasi hidup secara bersamaan (warna lama = layer utama, warna baru
-   = layer salinan yang diklip). clip-path meluas dari sudut kanan atas sehingga
-   tema baru muncul SEIRINGAN pergerakan gelombang. */
-
-/* Layer salinan: menimpa seluruh viewport, diklip sehingga hanya area dalam
-   lingkaran yang terlihat. Hidden default agar tidak mengganggu.
-   clip-path di container (position:fixed) agar selalu relatif VIEWPORT,
-   bukan dokumen — titik pusat tetap di sudut kanan atas layar yang
-   sedang terlihat, apapun posisi scroll. */
-.theme-reveal-container {
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: none;
-  visibility: hidden;
-  overflow: hidden;
-  clip-path: circle(0% at 100% 0%);
-  /* isolate layer reveal dari layout/scroll dokumen utama.
-     contain:layout paint → konten di dalam layer (salinan app, tinggi ~5940px)
-     tidak boleh memengaruhi scroll anchor dokumen, sehingga wave tidak
-     menyebabkan viewport melompat ke atas saat tema berpindah. */
-  contain: layout paint;
+/* ===== Animasi transisi tema: View Transition API (selaras logiacreative.com) ===== */
+::view-transition-new(root),
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-.theme-reveal-layer {
-  position: absolute;
-  inset: 0;
-  background: var(--background);
-  color: var(--foreground);
-  /* Lapisan visual murni: tidak ikut reflow/scroll dokumen. */
-  contain: layout paint;
-  overflow-anchor: none;
+::view-transition-old(root) {
+  z-index: 1;
 }
 
-/* Paksa layer reveal ke tema LIGHT secara eksplisit (untuk transisi Dark→Light).
-   Mengoverride CSS variables ke nilai light di dalam layer ini saja, sehingga
-   layer reveal tampil light sementara layer utama masih dark. */
-.theme-reveal-layer.theme-force-light {
-  --background: #FFFFFF;
-  --foreground: #1C1C1C;
-  --surface: #FFFFFF;
-  --surface-muted: #F8F8F8;
-  --muted: #6B6B6B;
-  --line: rgba(0, 0, 0, 0.08);
-  --accent: #1C1C1C;
-  --accent-hover: #333333;
-  --accent-soft: rgba(0, 0, 0, 0.05);
-  --accent-foreground: #FFFFFF;
-  --status-scheduled: #1C1C1C;
-  --status-done: #6D9773;
-  --status-expired: #FFBA00;
-  --status-cancelled: #8A8A8A;
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
-/* Paksa layer reveal ke tema DARK secara eksplisit (untuk transisi Light→Dark).
-   Mengoverride CSS variables ke nilai dark di dalam layer ini saja, sehingga
-   layer reveal tampil dark sementara layer utama masih light. */
-.theme-reveal-layer.dark {
-  --background: #151515;
-  --foreground: #F5F5F5;
-  --surface: #242424;
-  --surface-muted: #303030;
-  --muted: #A3A3A3;
-  --line: rgba(255, 255, 255, 0.08);
-  --accent: #F5F5F5;
-  --accent-hover: #E5E5E5;
-  --accent-soft: rgba(255, 255, 255, 0.08);
-  --accent-foreground: #151515;
-  --status-scheduled: #F5F5F5;
-  --status-done: #6D9773;
-  --status-expired: #FFBA00;
-  --status-cancelled: #9CA3A3;
-}
-
-/* Saat transisi berjalan: tampilkan layer, kembangkan clip-path dari pojok
-   kanan atas (100% 0%) hingga menutup layar penuh. clip-path di container
-   (fixed) → selalu relatif viewport.
-   scroll-behavior: auto → matikan smooth scroll selama transisi, agar reflow
-   kecil akibat pergantian tema tidak ter-animasi menjadi lompatan viewport.
-   overflow-anchor: none → dokumen tidak re-anchor posisi scroll saat konten
-   utama reflow karena perubahan tema. */
-html.theme-ripple-trigger {
-  scroll-behavior: auto;
-}
-
-html.theme-ripple-trigger .theme-reveal-container {
-  visibility: visible;
-  /* 300ms: masih terasa sebagai gelombang, tetapi tidak lagi membuat pengguna
-     menunggu hampir satu detik sebelum tema benar-benar berganti. */
-  animation: themeRadialReveal 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Cegah re-anchor scroll saat konten utama reflow karena theme (light↔dark).
-   Diterapkan selama trigger + fadeout agar posisi viewport tidak melompat. */
-html.theme-ripple-trigger {
-  overflow-anchor: none;
-}
-
-@keyframes themeRadialReveal {
-  from {
-    clip-path: circle(0% at 100% 0%);
-  }
-  to {
-    clip-path: circle(150% at 100% 0%);
-  }
-}
-
-/* Saat tema ditukar, seluruh transisi warna dimatikan satu frame.
-   Dulu body memakai transition-colors 200ms sehingga halaman di bawah overlay
-   ikut memudar abu-abu (terukur rgb 21 -> 34 -> 62 -> 93 -> 255) selama
-   fade-out. Dengan mematikan transisi tepat saat swap, pergantian terjadi di
-   balik overlay yang menutup penuh: tidak ada kedip dan tidak ada warna antara. */
 html.theme-swapping,
 html.theme-swapping *,
 html.theme-swapping *::before,
 html.theme-swapping *::after {
   transition: none !important;
-}
-
-/* Tombol toggle: feedback halus */
-@keyframes themeButtonBlink {
-  0% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(255, 186, 0, 0);
-  }
-  40% {
-    transform: scale(0.94);
-    box-shadow: 0 0 0 8px rgba(255, 186, 0, 0.28);
-  }
-  75% {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.22);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(255, 186, 0, 0);
-  }
-}
-
-.animate-theme-blink {
-  animation: themeButtonBlink 520ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Saat prefers-reduced-motion: langsung tampil tanpa wave */
-@media (prefers-reduced-motion: reduce) {
-  html.theme-ripple-trigger .theme-reveal-container {
-    animation: none;
-    clip-path: circle(150% at 100% 0%);
-  }
 }
 
 @keyframes calendar-day-select {

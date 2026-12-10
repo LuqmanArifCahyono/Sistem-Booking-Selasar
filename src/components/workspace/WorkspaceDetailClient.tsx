@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import type { MitraProfileInfo } from "@/lib/mitra-profile";
 import { WorkspaceBookingModal } from "./WorkspaceBookingModal";
 
 interface RoomItem {
@@ -25,6 +26,7 @@ interface FacilityItem {
   icon?: string | null;
   description?: string | null;
   servings?: number | null;
+  imageUrl?: string | null;
 }
 
 interface BookingItem {
@@ -52,13 +54,15 @@ interface WorkspaceDetailClientProps {
     city?: string;
     rating: number;
     imageUrl?: string | null;
+    logoUrl?: string | null;
     colorHex: string;
+    profileInfo?: MitraProfileInfo;
     rooms: RoomItem[];
     facilities: FacilityItem[];
   };
   bookings: BookingItem[];
   todayIso: string;
-  initialTab?: "rooms" | "menu" | "calendar" | "facilities";
+  initialTab?: "rooms" | "menu" | "calendar" | "facilities" | "about";
   initialRoomId?: string;
   initialDate?: string;
   initialStartTime?: string;
@@ -86,6 +90,46 @@ function addOffsetDays(baseIso: string, offset: number): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+function formatTimeDot(time: string): string {
+  return time.replace(/:/g, ".");
+}
+
+function chunkAutoLayout<T>(
+  items: T[],
+  maxPerRow = 3,
+): Array<{ items: T[]; rowClass: string; itemClass: string }> {
+  const result: Array<{ items: T[]; rowClass: string; itemClass: string }> = [];
+  if (items.length === 0) return result;
+  let offset = 0;
+  while (offset < items.length) {
+    const remaining = items.length - offset;
+    const isLast = remaining <= maxPerRow;
+    const take = isLast ? remaining : maxPerRow;
+    const chunk = items.slice(offset, offset + take);
+    if (isLast && chunk.length === 1) {
+      result.push({
+        items: chunk,
+        rowClass: "flex justify-center",
+        itemClass: "w-full md:w-2/3 lg:w-1/2",
+      });
+    } else if (isLast && chunk.length === 2) {
+      result.push({
+        items: chunk,
+        rowClass: "grid grid-cols-1 md:grid-cols-2",
+        itemClass: "",
+      });
+    } else {
+      result.push({
+        items: chunk,
+        rowClass: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+        itemClass: "",
+      });
+    }
+    offset += take;
+  }
+  return result;
+}
+
 export function WorkspaceDetailClient({
   workspace,
   bookings,
@@ -96,9 +140,16 @@ export function WorkspaceDetailClient({
   initialStartTime,
   currentUser,
 }: WorkspaceDetailClientProps) {
-  const [activeTab, setActiveTab] = useState<"rooms" | "menu" | "calendar" | "facilities">(
+  const [activeTab, setActiveTab] = useState<"rooms" | "menu" | "calendar" | "facilities" | "about">(
     initialTab,
   );
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [bookingsList, setBookingsList] = useState<BookingItem[]>(bookings);
+  const [prevBookingsProp, setPrevBookingsProp] = useState(bookings);
+  if (bookings !== prevBookingsProp) {
+    setPrevBookingsProp(bookings);
+    setBookingsList(bookings);
+  }
   // Cukup ?room=... untuk membuka modal (dipakai tombol "Pesan Lagi").
   const [isModalOpen, setIsModalOpen] = useState(Boolean(initialRoomId));
   const [selectedRoomId, setSelectedRoomId] = useState<string>(
@@ -193,8 +244,8 @@ export function WorkspaceDetailClient({
   }
 
   const dayBookings = useMemo(
-    () => bookings.filter((b) => b.date === calendarDate),
-    [bookings, calendarDate],
+    () => bookingsList.filter((b) => b.date === calendarDate),
+    [bookingsList, calendarDate],
   );
 
   const quickDates = useMemo(
@@ -232,7 +283,7 @@ export function WorkspaceDetailClient({
         {/* Hero info */}
         <div className="absolute bottom-6 left-0 right-0 z-10 max-w-[1340px] mx-auto px-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
-            <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-accent text-slate-950 uppercase tracking-wider">
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#FFBA00] text-[#1C1C1C] uppercase tracking-wider shadow-sm">
               {workspace.faculty.replace(/_/g, " ")}
             </span>
             <span className="px-2.5 py-1 rounded-control text-xs font-semibold bg-black/55 text-white border border-white/20 inline-flex items-center gap-1 tabular-nums">
@@ -247,9 +298,18 @@ export function WorkspaceDetailClient({
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight text-balance">
-            {workspace.name}
-          </h1>
+          <div className="flex items-center gap-3.5">
+            {workspace.logoUrl && (
+              <img
+                src={workspace.logoUrl}
+                alt={`Logo ${workspace.shortName}`}
+                className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl object-cover border border-white/25 bg-black/40 shadow-lg shrink-0"
+              />
+            )}
+            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight text-balance">
+              {workspace.name}
+            </h1>
+          </div>
 
           <p className="text-xs sm:text-sm text-slate-200 mt-1.5 flex items-center gap-1.5 max-w-2xl">
             <svg
@@ -279,27 +339,28 @@ export function WorkspaceDetailClient({
       </div>
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 space-y-8">
-        {/* Profil mitra workspace */}
-        <section className="relative overflow-hidden rounded-[24px] border border-line bg-surface p-5 sm:p-7">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full border-[24px] border-accent/10" />
-          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <div className="max-w-3xl">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1.5">
-                <span className="h-2 w-2 rounded-full bg-accent" />
-                <h2 className="text-xs font-bold uppercase tracking-[.14em] text-accent">Profil Mitra Workspace</h2>
-              </div>
-              <p className="text-base leading-relaxed text-foreground/80">{workspace.description}</p>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-muted">
-                <span className="rounded-full border border-line px-3 py-1.5">{workspace.city}</span>
-                <span className="rounded-full border border-line px-3 py-1.5">★ {workspace.rating.toFixed(1)} rating</span>
-                <span className="rounded-full border border-line px-3 py-1.5">{workspace.rooms.length} pilihan ruangan</span>
-              </div>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 space-y-6">
+        {/* Ringkasan workspace ringkas tanpa card bertumpuk */}
+        <section className="flex flex-col justify-between gap-4 pb-2 sm:flex-row sm:items-center">
+          <div className="max-w-3xl space-y-2">
+            {workspace.description && (
+              <p className="text-sm sm:text-base leading-relaxed text-foreground/85">{workspace.description}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
+              <span>{workspace.city}</span>
+              <span aria-hidden="true">•</span>
+              <span>★ {workspace.rating.toFixed(1)} rating</span>
+              <span aria-hidden="true">•</span>
+              <span>{workspace.rooms.length} pilihan ruangan</span>
             </div>
-            <button type="button" onClick={() => handleOpenBooking()} className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] px-6 py-3 text-sm font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] cursor-pointer">
-              Cari waktu booking <span className="ml-2" aria-hidden="true">↗</span>
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={() => handleOpenBooking()}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] px-6 py-2.5 text-sm font-bold text-[#1C1C1C] shadow-[0_6px_18px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer"
+          >
+            Cari waktu booking <span className="ml-2" aria-hidden="true">↗</span>
+          </button>
         </section>
 
         {/* Tab Navigation */}
@@ -315,11 +376,12 @@ export function WorkspaceDetailClient({
                 id: "menu",
                 label: `Menu & Paket Rekomendasi (${menuPackages.length + menuItems.length})`,
               },
-              { id: "calendar", label: `Kalender Ketersediaan (${bookings.length})` },
+              { id: "calendar", label: `Kalender Ketersediaan (${bookingsList.length})` },
               {
                 id: "facilities",
                 label: `Fasilitas Peralatan (${equipmentFacilities.length})`,
               },
+              { id: "about", label: "Tentang Mitra" },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.id;
@@ -416,7 +478,7 @@ export function WorkspaceDetailClient({
                             d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
                           />
                         </svg>
-                        {room.openTime} – {room.closeTime}
+                        {formatTimeDot(room.openTime)} – {formatTimeDot(room.closeTime)}
                       </span>
                     </div>
                   </div>
@@ -487,19 +549,29 @@ export function WorkspaceDetailClient({
                   {menuPackages.map((pkg) => {
                     const qty = menuCartQtys[pkg.id] ?? 0;
                     return (
-                      <article
-                        key={pkg.id}
-                        className="group relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-[0_12px_28px_rgba(13,13,13,0.08)]"
-                      >
-                        <div>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="rounded-full bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent tabular-nums">
-                              {pkg.servings ? `Untuk ${pkg.servings} orang` : "Paket hemat"}
-                            </span>
-                            <span className="font-mono text-sm font-bold text-foreground tabular-nums">Rp {Number(pkg.price).toLocaleString("id-ID")}</span>
-                          </div>
+                        <article
+                          key={pkg.id}
+                          className="group relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-[0_12px_28px_rgba(13,13,13,0.08)]"
+                        >
+                          {pkg.imageUrl && (
+                            <div className="-mx-5 -mt-5 aspect-[4/3] w-[calc(100%+2.5rem)] overflow-hidden bg-surface-muted">
+                              <img
+                                src={pkg.imageUrl}
+                                alt={pkg.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                              />
+                            </div>
+                          )}
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="rounded-full bg-accent/10 px-3 py-1.5 text-xs font-bold text-accent tabular-nums">
+                                {pkg.servings ? `Untuk ${pkg.servings} orang` : "Paket hemat"}
+                              </span>
+                              <span className="font-mono text-sm font-bold text-foreground tabular-nums">Rp {Number(pkg.price).toLocaleString("id-ID")}</span>
+                            </div>
 
-                          <h4 className="mt-5 text-lg font-bold tracking-[-.025em] text-foreground">{pkg.name}</h4>
+                            <h4 className="mt-4 text-lg font-bold tracking-[-.025em] text-foreground">{pkg.name}</h4>
                           {pkg.description && (
                             <p className="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">
                               {pkg.description}
@@ -568,8 +640,18 @@ export function WorkspaceDetailClient({
                     return (
                       <div
                         key={item.id}
-                        className="p-4 sm:p-5 rounded-panel bg-surface border border-line flex items-start justify-between gap-4"
+                        className="p-4 sm:p-5 rounded-panel bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
+                        {item.imageUrl && (
+                          <div className="w-full sm:w-36 aspect-[4/3] rounded-xl overflow-hidden shrink-0 bg-surface-muted border border-line">
+                            <img
+                              src={item.imageUrl}
+                              alt={item.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover object-center"
+                            />
+                          </div>
+                        )}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="text-sm sm:text-base font-bold text-foreground">
@@ -644,10 +726,7 @@ export function WorkspaceDetailClient({
                   <div>
                     <p className="font-mono text-[11px] font-bold uppercase tracking-[.16em] text-accent">Live availability</p>
                     <h3 className="mt-2 text-xl font-bold tracking-[-.03em]">Pilih waktu terbaik untuk booking</h3>
-                    <p className="mt-1.5 max-w-xl text-sm text-background/65">Lihat slot kosong per ruangan. Klik slot hijau untuk langsung membuka formulir pemesanan.</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2 rounded-full border border-background/15 px-3 py-2 text-xs text-background/70">
-                    <span className="h-2 w-2 rounded-full bg-accent" /> Sinkron dengan jadwal aktif
+                    <p className="mt-1.5 max-w-xl text-sm text-background/65">Lihat slot kosong per ruangan. Ruangan lain pada jam yang sama tetap dapat dipesan selama slotnya tersedia.</p>
                   </div>
                 </div>
               </div>
@@ -669,7 +748,7 @@ export function WorkspaceDetailClient({
                 <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-foreground">{workspace.rooms.length}</p><p className="mt-1 text-xs text-muted">Ruangan tersedia</p></div>
                 <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-accent">{HOURS.length * workspace.rooms.length - dayBookings.length}</p><p className="mt-1 text-xs text-muted">Slot potensial kosong</p></div>
                 <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-status-cancelled">{dayBookings.length}</p><p className="mt-1 text-xs text-muted">Jadwal terisi</p></div>
-                <div className="p-4 sm:px-6"><p className="font-mono text-2xl font-bold tabular-nums text-foreground">08–21</p><p className="mt-1 text-xs text-muted">Jam operasional</p></div>
+                <div className="p-4 sm:px-6"><p className="font-mono text-xl sm:text-2xl font-bold tabular-nums text-foreground">08.00 - 21.00</p><p className="mt-1 text-xs text-muted">Jam operasional</p></div>
               </div>
             </div>
 
@@ -692,10 +771,10 @@ export function WorkspaceDetailClient({
                         const slotStart = hour * 60;
                         const slotEnd = (hour + 1) * 60;
                         const overlapping = roomDayBookings.find((b) => toMinutes(b.startTime) < slotEnd && toMinutes(b.endTime) > slotStart);
-                        const label = `${String(hour).padStart(2, "0")}:00`;
+                        const label = `${String(hour).padStart(2, "0")}.00`;
                         return overlapping ? (
-                          <div key={hour} title={`Terisi: ${overlapping.title} (${overlapping.startTime}–${overlapping.endTime})`} className="min-h-[68px] rounded-[14px] border border-status-cancelled/25 bg-status-cancelled/10 p-3">
-                            <span className="block font-mono text-xs font-bold tabular-nums text-status-cancelled">{label}</span><span className="mt-2 block truncate text-[11px] font-semibold text-status-cancelled">Terisi</span>
+                          <div key={hour} title={`Sudah dipesan: ${overlapping.title} (${formatTimeDot(overlapping.startTime)}–${formatTimeDot(overlapping.endTime)})`} className="min-h-[68px] rounded-[14px] border border-red-500/30 bg-red-500/10 p-3">
+                            <span className="block font-mono text-xs font-bold tabular-nums text-red-600 dark:text-red-400">{label}</span><span className="mt-2 block truncate text-[11px] font-semibold text-red-600 dark:text-red-400">Sudah Dipesan</span>
                           </div>
                         ) : (
                           <button key={hour} type="button" onClick={() => handleOpenBooking(room.id, calendarDate, hour)} title={`Tersedia pukul ${label} — klik untuk memesan`} className="min-h-[68px] rounded-[14px] border border-[#FFBA00]/25 bg-[#FFBA00]/5 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-[#FFBA00] hover:bg-[#FFBA00]/15 cursor-pointer">
@@ -714,13 +793,13 @@ export function WorkspaceDetailClient({
               <h4 className="text-sm font-bold text-foreground mb-3">
                 Daftar Sesi Terjadwal di {workspace.shortName}
               </h4>
-              {bookings.length === 0 ? (
+              {bookingsList.length === 0 ? (
                 <div className="p-8 text-center rounded-panel bg-surface border border-line text-muted text-sm">
                   Belum ada jadwal terisi. Seluruh jam operasional tersedia untuk dipesan.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {bookings.map((b) => (
+                  {bookingsList.map((b) => (
                     <div
                       key={b.id}
                       className="p-4 rounded-panel bg-surface border border-line flex items-start justify-between gap-4"
@@ -737,7 +816,7 @@ export function WorkspaceDetailClient({
                         <div className="text-xs text-muted mt-2 flex flex-wrap items-center gap-3 font-mono tabular-nums">
                           <span>{b.date}</span>
                           <span>
-                            {b.startTime} – {b.endTime} (
+                            {formatTimeDot(b.startTime)} – {formatTimeDot(b.endTime)} (
                             {(Math.round((b.durationHours ?? 1) * 100) / 100).toLocaleString(
                               "id-ID",
                               { maximumFractionDigits: 2 },
@@ -772,26 +851,298 @@ export function WorkspaceDetailClient({
             {equipmentFacilities.length === 0 ? (
               <div className="rounded-[20px] border border-line bg-surface p-8 text-center text-sm text-muted">Tidak ada peralatan tambahan terpisah untuk workspace ini.</div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {equipmentFacilities.map((fac, index) => (
-                  <article key={fac.id} className="group flex min-h-[230px] flex-col justify-between rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-[0_12px_28px_rgba(13,13,13,0.08)]">
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/10 font-mono text-sm font-bold text-accent">{String(index + 1).padStart(2, "0")}</span>
-                        <span className="rounded-full border border-accent/25 bg-accent/5 px-3 py-1.5 font-mono text-xs font-bold tabular-nums text-accent">+Rp {Number(fac.price).toLocaleString("id-ID")}</span>
-                      </div>
-                      <p className="mt-6 text-[11px] font-bold uppercase tracking-[.13em] text-muted">{fac.category.replace(/_/g, " ")} · per sesi</p>
-                      <h4 className="mt-2 text-lg font-bold tracking-[-.025em] text-foreground">{fac.name}</h4>
-                      {fac.description && <p className="mt-2 text-sm leading-relaxed text-muted">{fac.description}</p>}
-                    </div>
-                    <button type="button" onClick={() => handleOrderWithFacility(fac.id)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#FFBA00] px-4 text-xs font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] cursor-pointer">Tambahkan ke pesanan <span className="ml-2" aria-hidden="true">+</span></button>
-                  </article>
+              <div className="space-y-4">
+                {chunkAutoLayout(equipmentFacilities, 3).map((row, rowIdx) => (
+                  <div key={rowIdx} className={`${row.rowClass} gap-4`}>
+                    {row.items.map((fac) => {
+                      const idx = equipmentFacilities.indexOf(fac);
+                      return (
+                        <div key={fac.id} className={row.itemClass || undefined}>
+                          <article className="group flex h-full min-h-[230px] flex-col justify-between rounded-[20px] border border-line bg-surface p-5 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-[0_12px_28px_rgba(13,13,13,0.08)]">
+                            <div>
+                              <div className="flex items-start justify-between gap-3">
+                                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/10 font-mono text-sm font-bold text-accent">{String(idx + 1).padStart(2, "0")}</span>
+                                <span className="rounded-full border border-accent/25 bg-accent/5 px-3 py-1.5 font-mono text-xs font-bold tabular-nums text-accent">+Rp {Number(fac.price).toLocaleString("id-ID")}</span>
+                              </div>
+                              <p className="mt-6 text-[11px] font-bold uppercase tracking-[.13em] text-muted">{fac.category.replace(/_/g, " ")} · per sesi</p>
+                              <h4 className="mt-2 text-lg font-bold tracking-[-.025em] text-foreground">{fac.name}</h4>
+                              {fac.description && <p className="mt-2 text-sm leading-relaxed text-muted">{fac.description}</p>}
+                            </div>
+                            <button type="button" onClick={() => handleOrderWithFacility(fac.id)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#FFBA00] px-4 text-xs font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] cursor-pointer">Tambahkan ke pesanan <span className="ml-2" aria-hidden="true">+</span></button>
+                          </article>
+                        </div>
+                      );
+                    })}
+                  </div>
                 ))}
               </div>
             )}
           </section>
         )}
+
+        {/* TAB 5: TENTANG MITRA */}
+        {activeTab === "about" && (
+          <section className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Kiri: Cerita Brand, Tag Suasana & Akses Lokasi */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="rounded-[24px] border border-line bg-surface p-6 sm:p-7 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {workspace.logoUrl ? (
+                        <img
+                          src={workspace.logoUrl}
+                          alt={`Logo ${workspace.shortName}`}
+                          className="h-12 w-12 rounded-2xl object-cover border border-line bg-surface-muted shrink-0"
+                        />
+                      ) : (
+                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1C1C1C] text-sm font-extrabold text-[#FFBA00]">
+                          {workspace.shortName.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFBA00]">
+                          PROFIL WORKSPACE MITRA
+                        </p>
+                        <h3 className="text-lg sm:text-xl font-bold text-foreground truncate">
+                          Tentang {workspace.name}
+                        </h3>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted shrink-0">
+                      {workspace.city || "Surabaya"}
+                    </span>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
+                    {workspace.profileInfo?.aboutStory ||
+                      workspace.description ||
+                      `${workspace.name} menghadirkan ruang kerja dan kolaborasi yang nyaman dengan fasilitas pendukung lengkap.`}
+                  </p>
+
+                  {workspace.profileInfo?.vibeTags && workspace.profileInfo.vibeTags.length > 0 && (
+                    <div className="pt-2 space-y-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
+                        Suasana &amp; Cocok Untuk
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {workspace.profileInfo.vibeTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-3 py-1.5 rounded-full bg-[#FFBA00]/15 text-xs font-semibold text-foreground border border-[#FFBA00]/30"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(workspace.profileInfo?.accessNote || workspace.address) && (
+                    <div className="rounded-2xl bg-surface-muted/60 p-4 space-y-1.5 border border-line/60">
+                      <span className="text-xs font-bold text-foreground block">
+                        Akses Lokasi &amp; Parkir
+                      </span>
+                      <p className="text-xs leading-relaxed text-muted">
+                        {workspace.profileInfo?.accessNote ||
+                          `${workspace.address}, ${workspace.city}`}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Fasilitas Gedung & Kenyamanan Bersama */}
+                {workspace.profileInfo?.buildingAmenities &&
+                  workspace.profileInfo.buildingAmenities.length > 0 && (
+                    <div className="rounded-[24px] border border-line bg-surface p-6 sm:p-7 space-y-4">
+                      <div>
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFBA00]">
+                          KENYAMANAN BERSAMA
+                        </p>
+                        <h3 className="mt-1 text-lg font-bold text-foreground">
+                          Fasilitas Gedung &amp; Area Publik
+                        </h3>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {workspace.profileInfo.buildingAmenities.map((item) => (
+                          <div
+                            key={item}
+                            className="flex items-center gap-2.5 rounded-xl border border-line bg-background px-3.5 py-2.5 text-xs font-semibold text-foreground"
+                          >
+                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] text-[#1C1C1C]">
+                              <svg aria-hidden="true" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                            </span>
+                            <span className="truncate">{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+              </div>
+
+              {/* Kanan: Jam Operasional, Kontak & Tata Tertib */}
+              <div className="lg:col-span-5 space-y-6">
+                <div className="rounded-[24px] border border-line bg-surface p-6 space-y-4">
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFBA00]">
+                      OPERASIONAL &amp; KONTAK
+                    </p>
+                    <h3 className="mt-1 text-lg font-bold text-foreground">
+                      Jam Buka &amp; Informasi Hubungi Mitra
+                    </h3>
+                  </div>
+
+                  <dl className="space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-muted/60 px-3.5 py-2.5">
+                      <dt className="font-semibold text-muted">Senin – Jumat</dt>
+                      <dd className="font-mono font-bold text-foreground">
+                        {workspace.profileInfo?.operatingHours.weekdays || "08.00 – 21.00 WIB"}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-muted/60 px-3.5 py-2.5">
+                      <dt className="font-semibold text-muted">Sabtu – Minggu</dt>
+                      <dd className="font-mono font-bold text-foreground">
+                        {workspace.profileInfo?.operatingHours.weekend || "09.00 – 21.00 WIB"}
+                      </dd>
+                    </div>
+                    {workspace.profileInfo?.operatingHours.holidayNote && (
+                      <p className="text-[11px] text-muted leading-relaxed px-1">
+                        {workspace.profileInfo.operatingHours.holidayNote}
+                      </p>
+                    )}
+                  </dl>
+
+                  <div className="border-t border-line pt-4 space-y-2.5 text-xs">
+                    {workspace.profileInfo?.contact.whatsapp && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted">WhatsApp Admin</span>
+                        <span className="font-mono font-bold text-foreground">
+                          {workspace.profileInfo.contact.whatsapp}
+                        </span>
+                      </div>
+                    )}
+                    {workspace.profileInfo?.contact.instagram && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted">Instagram</span>
+                        <span className="font-semibold text-foreground">
+                          {workspace.profileInfo.contact.instagram}
+                        </span>
+                      </div>
+                    )}
+                    {workspace.profileInfo?.contact.email && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted">Email Mitra</span>
+                        <span className="font-mono text-foreground truncate max-w-[200px]">
+                          {workspace.profileInfo.contact.email}
+                        </span>
+                      </div>
+                    )}
+                    {workspace.profileInfo?.contact.mapsUrl && (
+                      <a
+                        href={workspace.profileInfo.contact.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-line bg-background hover:bg-surface-muted text-xs font-bold text-foreground transition-colors"
+                      >
+                        Buka Lokasi di Google Maps ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {workspace.profileInfo?.houseRules &&
+                  workspace.profileInfo.houseRules.length > 0 && (
+                    <div className="rounded-[24px] border border-line bg-surface p-6 space-y-3.5">
+                      <div>
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFBA00]">
+                          KEBIJAKAN RUANG
+                        </p>
+                        <h3 className="mt-1 text-lg font-bold text-foreground">
+                          Tata Tertib Pengguna
+                        </h3>
+                      </div>
+                      <ol className="space-y-2.5 text-xs text-muted leading-relaxed">
+                        {workspace.profileInfo.houseRules.map((rule, idx) => (
+                          <li key={`rule-${idx}`} className="flex items-start gap-2.5">
+                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-muted font-mono text-[10px] font-bold text-foreground border border-line mt-0.5">
+                              {idx + 1}
+                            </span>
+                            <span className="text-foreground/90">{rule}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+              </div>
+            </div>
+
+            {/* Galeri Suasana Tempat */}
+            {workspace.profileInfo?.galleryUrls &&
+              workspace.profileInfo.galleryUrls.length > 0 && (
+                <div className="rounded-[24px] border border-line bg-surface p-6 sm:p-7 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFBA00]">
+                        GALERI SUASANA
+                      </p>
+                      <h3 className="mt-1 text-lg font-bold text-foreground">
+                        Foto Area &amp; Sudut Kerja {workspace.shortName}
+                      </h3>
+                    </div>
+                    <span className="text-xs text-muted">
+                      Klik foto untuk memperbesar
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    {workspace.profileInfo.galleryUrls.map((url, idx) => (
+                      <button
+                        key={`${url}-${idx}`}
+                        type="button"
+                        onClick={() => setLightboxImage(url)}
+                        className="group relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-surface-muted cursor-pointer"
+                      >
+                        <img
+                          src={url}
+                          alt={`Galeri ${workspace.shortName} ${idx + 1}`}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </section>
+        )}
       </main>
+
+      {/* Lightbox Foto Galeri */}
+      {lightboxImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau foto galeri"
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs pt-20 sm:pt-24 pb-6 px-4"
+        >
+          <div className="relative max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setLightboxImage(null)}
+              aria-label="Tutup foto"
+              className="absolute -top-11 right-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1C1C] cursor-pointer"
+            >
+              Tutup ×
+            </button>
+            <img
+              src={lightboxImage}
+              alt="Foto penuh galeri mitra"
+              className="w-full max-h-[75dvh] object-contain rounded-2xl border border-white/15 bg-black"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Modal Booking & Simulasi Pembayaran */}
       <WorkspaceBookingModal
@@ -800,6 +1151,7 @@ export function WorkspaceDetailClient({
         workspaceSlug={workspace.slug}
         rooms={workspace.rooms}
         facilities={workspace.facilities}
+        existingBookings={bookingsList}
         initialRoomId={selectedRoomId}
         initialDate={modalDate}
         initialStartTime={modalStartTime}
@@ -807,6 +1159,11 @@ export function WorkspaceDetailClient({
         initialFacilityQtys={menuCartQtys}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        onBooked={(newBooking) => {
+          setBookingsList((prev) => [...prev, newBooking]);
+          setCalendarDate(newBooking.date);
+          setMenuCartQtys({});
+        }}
         currentUser={currentUser}
       />
     </div>

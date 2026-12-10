@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useSyncExternalStore } from "react";
 
 /**
  * Pengalih tema terang/gelap tanpa teks label.
@@ -30,100 +30,77 @@ function getServerSnapshot(): boolean {
 
 export function ThemeToggle() {
   const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const [isBlinking, setIsBlinking] = useState(false);
-  const blinkTimerRef = useRef<number | null>(null);
-  // Satu transisi pada satu waktu: klik saat animasi berjalan diabaikan agar
-  // tema tidak pernah berakhir di kondisi yang tidak sesuai keinginan pengguna.
-  const busyRef = useRef(false);
 
-  useEffect(() => {
-    return () => {
-      if (blinkTimerRef.current !== null) {
-        window.clearTimeout(blinkTimerRef.current);
-      }
-    };
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    if (busyRef.current) return;
+  const toggleTheme = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
 
     const doc = document.documentElement;
     const targetDark = !doc.classList.contains("dark");
 
     const applySwitch = () => {
-      // Transisi warna dimatikan satu frame supaya pergantian tema terjadi di
-      // balik overlay yang menutup penuh (tanpa crossfade abu-abu).
-      doc.classList.add("theme-swapping");
       doc.classList.toggle("dark", targetDark);
       try {
         localStorage.setItem(THEME_KEY, targetDark ? "dark" : "light");
       } catch {
         // localStorage bisa diblokir (mode privat). Tema tetap berlaku untuk sesi ini.
       }
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => doc.classList.remove("theme-swapping"));
-      });
+    };
+
+    const viewDoc = document as Document & {
+      startViewTransition?: (callback: () => void) => {
+        ready: Promise<void>;
+      };
     };
 
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (prefersReduced) {
+    if (typeof viewDoc.startViewTransition !== "function" || prefersReduced) {
+      doc.classList.add("theme-swapping");
       applySwitch();
+      window.setTimeout(() => doc.classList.remove("theme-swapping"), 200);
       return;
     }
 
-    busyRef.current = true;
-    setIsBlinking(true);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX > 0 ? e.clientX : rect.left + rect.width / 2;
+    const y = e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
 
-    const layer = doc.querySelector<HTMLElement>(".theme-reveal-layer");
-    if (layer) {
-      layer.classList.toggle("dark", targetDark);
-      layer.classList.toggle("theme-force-light", !targetDark);
-    }
-
-    doc.classList.remove("theme-ripple-trigger");
-    void doc.offsetWidth;
-    doc.classList.add("theme-ripple-trigger");
-
-    const container = doc.querySelector<HTMLElement>(".theme-reveal-container");
-    let finished = false;
-
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-
-      if (blinkTimerRef.current !== null) {
-        window.clearTimeout(blinkTimerRef.current);
-        blinkTimerRef.current = null;
-      }
-      container?.removeEventListener("animationend", onAnimationEnd);
-
-      // Tukar tema tepat ketika gelombang sudah menutup layar.
+    const transition = viewDoc.startViewTransition(() => {
       applySwitch();
-      doc.classList.remove("theme-ripple-trigger");
-      if (layer) layer.classList.remove("dark", "theme-force-light");
-      setIsBlinking(false);
-      busyRef.current = false;
-    };
+    });
 
-    const onAnimationEnd = (event: AnimationEvent) => {
-      if (event.target === container) finish();
-    };
-
-    container?.addEventListener("animationend", onAnimationEnd);
-    // Jaring pengaman bila animationend tidak datang (mis. tab tidak aktif).
-    blinkTimerRef.current = window.setTimeout(finish, 600);
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 480,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      .catch(() => {
+        // Fallback jika animasi view transition dibatalkan
+      });
   }, []);
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      className={`group relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-surface-muted/90 text-foreground shadow-[0_4px_14px_rgba(12,59,46,0.08)] transition-all duration-300 hover:scale-105 hover:bg-brand-gold/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 dark:bg-surface-muted dark:shadow-[0_4px_14px_rgba(0,0,0,0.35)] ${
-        isBlinking ? "animate-theme-blink" : ""
-      }`}
+      className="group relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-surface-muted/90 text-foreground shadow-[0_4px_14px_rgba(12,59,46,0.08)] transition-all duration-300 hover:scale-105 hover:bg-brand-gold/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 dark:bg-surface-muted dark:shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
       title={isDark ? "Beralih ke mode terang" : "Beralih ke mode gelap"}
       aria-label={isDark ? "Beralih ke mode terang" : "Beralih ke mode gelap"}
     >

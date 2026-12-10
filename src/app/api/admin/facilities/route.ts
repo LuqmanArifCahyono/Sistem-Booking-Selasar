@@ -24,6 +24,7 @@ const createFacilitySchema = z.object({
   price: z.coerce.number().min(0, "Harga tidak boleh negatif."),
   description: z.string().trim().max(500).nullable().optional().or(z.literal("")),
   servings: z.coerce.number().int().min(1).max(200).nullable().optional(),
+  imageUrl: z.string().trim().max(500).nullable().optional().or(z.literal("")),
   icon: z.string().trim().max(40).optional(),
 });
 
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
         price: parsed.data.price,
         description: parsed.data.description?.trim() || null,
         servings: parsed.data.category === "MENU_PACKAGE" ? parsed.data.servings ?? null : null,
+        imageUrl: parsed.data.imageUrl?.trim() || null,
         icon: defaultIcon,
         isAvailable: true,
       },

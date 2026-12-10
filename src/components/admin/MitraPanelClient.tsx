@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useState, useTransition } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -19,6 +18,11 @@ import { AdminEditBookingModal } from "@/components/admin/AdminEditBookingModal"
 import { RevenueReportSection } from "@/components/analytics/RevenueReportSection";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { RATE_CARD_PLANS, getRateCardPlan } from "@/lib/rate-cards";
+import {
+  DEFAULT_AMENITY_PRESETS,
+  DEFAULT_VIBE_PRESETS,
+  type MitraProfileInfo,
+} from "@/lib/mitra-profile";
 import { formatDateDMY, formatDateIndonesian } from "@/constants/admin";
 import { toISO } from "@/lib/date-format";
 import type {
@@ -48,6 +52,7 @@ export interface MitraFacilityItem {
   price: number;
   description?: string | null;
   servings?: number | null;
+  imageUrl?: string | null;
 }
 
 export interface MitraWorkspaceOption {
@@ -57,7 +62,7 @@ export interface MitraWorkspaceOption {
   slug: string;
 }
 
-type MitraTabKey = "keuangan" | "jadwal" | "katalog" | "langganan";
+type MitraTabKey = "keuangan" | "jadwal" | "katalog" | "tentang" | "langganan";
 
 /* Navigasi panel mitra — ikon & gaya selaras dengan SuperAdminSidebar */
 const MITRA_TABS: {
@@ -108,6 +113,20 @@ const MITRA_TABS: {
     ),
   },
   {
+    key: "tentang",
+    label: "Tentang",
+    icon: (
+      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"
+        />
+      </svg>
+    ),
+  },
+  {
     key: "langganan",
     label: "Langganan",
     icon: (
@@ -142,6 +161,11 @@ const TAB_META: Record<
     description:
       "Perbarui profil workspace, tarif ruangan, menu kafe, dan fasilitas tambahan.",
   },
+  tentang: {
+    title: "Informasi Tentang Mitra",
+    description:
+      "Atur cerita brand, jam operasional, fasilitas gedung, kontak resmi, galeri suasana, dan tata tertib halaman publik.",
+  },
   langganan: {
     title: "Langganan & Rate Card",
     description:
@@ -159,7 +183,9 @@ interface MitraPanelClientProps {
     city: string;
     address: string | null;
     imageUrl: string | null;
+    logoUrl?: string | null;
     rating: number;
+    profileInfo: MitraProfileInfo;
     subscriptionPlan: string;
     subscriptionFee: number;
     subscriptionStatus: string;
@@ -265,7 +291,36 @@ export function MitraPanelClient({
   const [wsAddress, setWsAddress] = useState(workspace.address ?? "");
   const [wsCity, setWsCity] = useState(workspace.city || "Surabaya");
   const [wsImageUrl, setWsImageUrl] = useState(workspace.imageUrl ?? "");
+  const [wsLogoUrl, setWsLogoUrl] = useState(workspace.logoUrl ?? "");
   const [savingWs, setSavingWs] = useState(false);
+
+  // State Panel Khusus Informasi Tentang Mitra
+  const [aboutStory, setAboutStory] = useState(workspace.profileInfo.aboutStory);
+  const [accessNote, setAccessNote] = useState(workspace.profileInfo.accessNote);
+  const [opWeekdays, setOpWeekdays] = useState(workspace.profileInfo.operatingHours.weekdays);
+  const [opWeekend, setOpWeekend] = useState(workspace.profileInfo.operatingHours.weekend);
+  const [opHolidayNote, setOpHolidayNote] = useState(workspace.profileInfo.operatingHours.holidayNote);
+  const [contactWa, setContactWa] = useState(workspace.profileInfo.contact.whatsapp);
+  const [contactIg, setContactIg] = useState(workspace.profileInfo.contact.instagram);
+  const [contactEmail, setContactEmail] = useState(workspace.profileInfo.contact.email);
+  const [contactMaps, setContactMaps] = useState(workspace.profileInfo.contact.mapsUrl);
+  const [vibeTags, setVibeTags] = useState<string[]>(workspace.profileInfo.vibeTags);
+  const [buildingAmenities, setBuildingAmenities] = useState<string[]>(
+    workspace.profileInfo.buildingAmenities,
+  );
+  const [galleryUrls, setGalleryUrls] = useState<string[]>(workspace.profileInfo.galleryUrls);
+  const [houseRules, setHouseRules] = useState<string[]>(workspace.profileInfo.houseRules);
+  const [customVibeInput, setCustomVibeInput] = useState("");
+  const [customAmenityInput, setCustomAmenityInput] = useState("");
+  const [newGalleryUrl, setNewGalleryUrl] = useState("");
+  const [newRuleInput, setNewRuleInput] = useState("");
+  const [savingProfileInfo, setSavingProfileInfo] = useState(false);
+
+  // Preview Live Asli untuk Kontrol & Kelola
+  const [showKontrolLivePage, setShowKontrolLivePage] = useState(true);
+  const [kontrolPreviewViewport, setKontrolPreviewViewport] = useState<"desktop" | "mobile">("desktop");
+  const [kelolaPreviewTab, setKelolaPreviewTab] = useState<"card" | "live">("card");
+  const [previewRefreshNonce, setPreviewRefreshNonce] = useState(0);
 
   // State Modal Tambah / Edit Ruangan
   const [roomModalOpen, setRoomModalOpen] = useState(false);
@@ -288,6 +343,7 @@ export function MitraPanelClient({
   const [facPrice, setFacPrice] = useState("25000");
   const [facDescription, setFacDescription] = useState("");
   const [facServings, setFacServings] = useState("");
+  const [facImageUrl, setFacImageUrl] = useState("");
   const [savingFac, setSavingFac] = useState(false);
 
   const [toastNotice, setToastNotice] = useState<string | null>(null);
@@ -520,6 +576,7 @@ export function MitraPanelClient({
           address: wsAddress,
           city: wsCity,
           imageUrl: wsImageUrl,
+          logoUrl: wsLogoUrl,
         }),
       });
       const json = await res.json();
@@ -527,6 +584,7 @@ export function MitraPanelClient({
         showToast(json.error || "Gagal memperbarui profil tempat.");
         return;
       }
+      setPreviewRefreshNonce((n) => n + 1);
       router.refresh();
       showToast("Profil & caption tempat berhasil diperbarui.");
     } catch {
@@ -534,6 +592,61 @@ export function MitraPanelClient({
     } finally {
       setSavingWs(false);
     }
+  };
+
+  // Handler Simpan Panel Informasi Tentang Mitra
+  const handleSaveProfileInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfileInfo(true);
+    try {
+      const payload: MitraProfileInfo = {
+        aboutStory: aboutStory.trim(),
+        accessNote: accessNote.trim(),
+        operatingHours: {
+          weekdays: opWeekdays.trim() || "08.00 – 21.00 WIB",
+          weekend: opWeekend.trim() || "09.00 – 21.00 WIB",
+          holidayNote: opHolidayNote.trim(),
+        },
+        contact: {
+          whatsapp: contactWa.trim(),
+          instagram: contactIg.trim(),
+          email: contactEmail.trim(),
+          mapsUrl: contactMaps.trim(),
+        },
+        vibeTags,
+        buildingAmenities,
+        galleryUrls,
+        houseRules,
+      };
+      const res = await fetch("/api/admin/workspace", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: workspace.id,
+          profileInfo: payload,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menyimpan informasi tentang mitra.");
+        return;
+      }
+      setPreviewRefreshNonce((n) => n + 1);
+      router.refresh();
+      showToast("Informasi Tentang Mitra berhasil disimpan & tayang di halaman publik.");
+    } catch {
+      showToast("Kesalahan jaringan saat menyimpan informasi tentang mitra.");
+    } finally {
+      setSavingProfileInfo(false);
+    }
+  };
+
+  const toggleChipItem = (
+    list: string[],
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    value: string,
+  ) => {
+    setter(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
   };
 
   // Handler Modal Tambah / Edit Ruangan
@@ -673,6 +786,7 @@ export function MitraPanelClient({
     setFacPrice(defaultCat === "MENU_PACKAGE" ? "150000" : defaultCat === "MENU" ? "25000" : "35000");
     setFacDescription("");
     setFacServings(defaultCat === "MENU_PACKAGE" ? "4" : "");
+    setFacImageUrl("");
     setFacModalOpen(true);
   };
 
@@ -683,6 +797,7 @@ export function MitraPanelClient({
     setFacPrice(String(fac.price));
     setFacDescription(fac.description ?? "");
     setFacServings(fac.servings ? String(fac.servings) : "");
+    setFacImageUrl(fac.imageUrl ?? "");
     setFacModalOpen(true);
   };
 
@@ -706,6 +821,8 @@ export function MitraPanelClient({
       };
       const description = facDescription.trim();
       if (description) payload.description = description;
+      if (facImageUrl.trim()) payload.imageUrl = facImageUrl.trim();
+      else if (editingFac) payload.imageUrl = null;
       if (facCategory === "MENU_PACKAGE" && facServings) {
         payload.servings = Number(facServings);
       }
@@ -796,21 +913,22 @@ export function MitraPanelClient({
             <div className="flex min-w-0 items-center gap-3">
               <Link
                 href="/"
-                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line"
+                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-muted flex items-center justify-center"
               >
-                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
+                {wsLogoUrl ? (
+                  <img src={wsLogoUrl} alt={`Logo ${wsShortName}`} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-xs font-extrabold text-[#FFBA00] bg-[#1C1C1C] h-full w-full flex items-center justify-center">
+                    {wsShortName.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
               </Link>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-extrabold tracking-tight text-foreground">
-                    {wsName}
-                  </p>
-                  <span className="shrink-0 rounded-full border border-line bg-accent-lime-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-accent-lime-ink">
-                    Panel Mitra
-                  </span>
-                </div>
+                <p className="truncate text-sm font-extrabold tracking-tight text-foreground">
+                  {wsName}
+                </p>
                 <p className="truncate text-[11px] text-muted">
-                  {user.name} · {wsCity}
+                  {wsCity} · {rooms.length} ruang
                 </p>
               </div>
             </div>
@@ -916,23 +1034,86 @@ export function MitraPanelClient({
         </div>
       </header>
 
-      {/* Sidebar desktop — kartu putih melayang ala SpaceAnyar */}
+      {/* Sidebar desktop — profil mitra berlogo sendiri tanpa bagian Pintasan */}
       <aside className="fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] w-[272px] lg:block">
-        <div className="flex h-full flex-col overflow-y-auto rounded-[26px] border border-line bg-surface px-5 py-6 shadow-[0_18px_48px_rgba(13,13,13,0.07)]">
-          <div className="mb-5 border-b border-line pb-5">
-            <Link href="/" className="flex items-center gap-3">
-              <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-line">
-                <Image src="/hanni.jpg" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-base font-extrabold tracking-tight text-foreground">{wsName}</span>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Panel Mitra</span>
-              </span>
-            </Link>
-            <div className="mt-4 rounded-2xl border border-line bg-surface-muted px-3 py-2.5">
-              <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
-              <p className="truncate text-[11px] text-muted">{user.email}</p>
-              <p className="truncate text-[11px] text-muted">{wsCity}</p>
+        <div className="flex h-full flex-col overflow-y-auto no-scrollbar rounded-[26px] border border-line bg-surface px-5 py-6 shadow-[0_18px_48px_rgba(13,13,13,0.07)]">
+          <div className="mb-5 border-b border-line pb-5 space-y-4">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab("katalog")}
+                title="Klik untuk ubah logo & info mitra"
+                className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-muted shadow-xs cursor-pointer group"
+              >
+                {wsLogoUrl ? (
+                  <img
+                    src={wsLogoUrl}
+                    alt={`Logo ${wsShortName}`}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-[#1C1C1C] text-sm font-extrabold text-[#FFBA00] dark:bg-[#FFBA00] dark:text-[#1C1C1C]">
+                    {wsShortName.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </button>
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/workspace/${workspace.slug}`}
+                  className="block truncate text-base font-extrabold tracking-tight text-foreground hover:text-accent transition-colors"
+                >
+                  {wsName}
+                </Link>
+                <p className="mt-0.5 truncate text-[11px] text-muted">
+                  {wsCity} · ★ {workspace.rating.toFixed(1)}
+                </p>
+              </div>
+            </div>
+
+            {/* Ringkasan Operasional & Pengelola Mitra */}
+            <div className="rounded-2xl border border-line bg-surface-muted/70 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[11px] font-bold text-foreground">
+                  {getRateCardPlan(workspace.subscriptionPlan)?.label ?? workspace.subscriptionPlan}
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    workspace.subscriptionStatus === "SUSPENDED" ||
+                    workspace.subscriptionStatus === "PENDING_DELETION"
+                      ? "bg-status-cancelled/15 text-status-cancelled"
+                      : workspace.subscriptionStatus === "EXPIRING_SOON"
+                        ? "bg-[#FFBA00]/20 text-[#B45309] dark:text-[#FFBA00]"
+                        : "bg-status-done/15 text-status-done"
+                  }`}
+                >
+                  {workspace.subscriptionStatus === "SUSPENDED"
+                    ? "Ditangguhkan"
+                    : workspace.subscriptionStatus === "EXPIRING_SOON"
+                      ? "Segera Habis"
+                      : "Aktif"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-surface px-2.5 py-1.5 border border-line/60">
+                  <span className="block text-[10px] text-muted">Ruangan</span>
+                  <span className="font-mono text-xs font-bold text-foreground">{rooms.length} unit</span>
+                </div>
+                <div className="rounded-xl bg-surface px-2.5 py-1.5 border border-line/60">
+                  <span className="block text-[10px] text-muted">Menu &amp; Item</span>
+                  <span className="font-mono text-xs font-bold text-foreground">{facilities.length} item</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 border-t border-line pt-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFBA00] text-[10px] font-extrabold text-[#1C1C1C]">
+                  {user.name.trim().charAt(0).toUpperCase() || "A"}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-semibold text-foreground leading-tight">{user.name}</p>
+                  <p className="truncate text-[10px] text-muted leading-tight">{user.email}</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -972,39 +1153,6 @@ export function MitraPanelClient({
             })}
           </nav>
 
-          <p className="mt-6 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Pintasan</p>
-          <div className="mt-2 flex flex-col gap-1">
-            {user.role === "SUPER_ADMIN" && (
-              <Link
-                href="/super-admin"
-                className="flex items-center gap-2.5 rounded-xl bg-accent-soft px-3 py-2.5 text-xs font-bold text-accent transition-colors hover:bg-accent/15"
-              >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15.75 19.5L8.25 12l7.5-7.5" />
-                </svg>
-                Kembali ke Panel Super Admin
-              </Link>
-            )}
-            <Link
-              href={`/workspace/${workspace.slug}`}
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-foreground/70 transition-colors hover:bg-surface-muted hover:text-foreground"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-              </svg>
-              Halaman Publik Mitra
-            </Link>
-            <Link
-              href="/kalender"
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-foreground/70 transition-colors hover:bg-surface-muted hover:text-foreground"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5A2.25 2.25 0 015.25 5.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-              </svg>
-              Kalender Ketersediaan
-            </Link>
-          </div>
-
           <div className="mt-auto w-full border-t border-line pt-4">
             <div className="block w-full">
               <SignOutButton />
@@ -1019,11 +1167,7 @@ export function MitraPanelClient({
           {/* Kepala halaman */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-accent-lime-soft px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-lime-ink">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                Panel Mitra
-              </span>
-              <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl">
+              <h1 className="text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl">
                 {TAB_META[activeTab].title}
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -1129,26 +1273,163 @@ export function MitraPanelClient({
           </div>
         )}
 
-        {/* TAB 2: KONTROL SLOT & JADWAL PER RUANGAN */}
+        {/* TAB 2: KONTROL SLOT, PREVIEW RUANGAN & HALAMAN ASLI MITRA */}
         {activeTab === "jadwal" && (
           <div className="space-y-6">
-            <section className="rounded-panel border border-line bg-surface p-4 sm:p-5 flex flex-col gap-4">
-                          <div className="order-2 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-                            <span className="text-xs font-semibold text-muted mr-1">Pilih Ruangan:</span>
-                {rooms.map((rm) => (
+            {/* Preview Full Halaman Asli Mitra di Website Utama & Ruangan Aktif */}
+            <section className="rounded-panel border border-line bg-surface overflow-hidden shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6 bg-surface-muted/40">
+                <div className="flex items-center gap-3 min-w-0">
+                  {wsLogoUrl ? (
+                    <img
+                      src={wsLogoUrl}
+                      alt={`Logo ${wsShortName}`}
+                      className="h-10 w-10 rounded-xl object-cover border border-line bg-surface shrink-0"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C1C1C] text-xs font-extrabold text-[#FFBA00]">
+                      {wsShortName.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-foreground truncate">
+                      Preview Live — {activeRoom?.name ?? wsName}
+                    </h2>
+                    <p className="text-[11px] text-muted truncate">
+                      {wsName} · {activeRoom ? `${activeRoom.capacity} org · Rp ${activeRoom.pricePerHour.toLocaleString("id-ID")}/jam (${activeRoom.openTime.replace(":", ".")}–${activeRoom.closeTime.replace(":", ".")})` : wsCity}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-full border border-line bg-background p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setKontrolPreviewViewport("desktop")}
+                      className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                        kontrolPreviewViewport === "desktop"
+                          ? "bg-[#FFBA00] text-[#1C1C1C]"
+                          : "text-muted hover:text-foreground"
+                      }`}
+                    >
+                      Desktop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKontrolPreviewViewport("mobile")}
+                      className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                        kontrolPreviewViewport === "mobile"
+                          ? "bg-[#FFBA00] text-[#1C1C1C]"
+                          : "text-muted hover:text-foreground"
+                      }`}
+                    >
+                      Mobile
+                    </button>
+                  </div>
                   <button
-                    key={rm.id}
                     type="button"
-                    onClick={() => handleRoomChange(rm.id)}
-                    className={`px-3.5 py-2 rounded-control text-xs font-semibold border transition-colors cursor-pointer ${
-                      activeRoom?.id === rm.id
-                        ? "bg-accent border-accent text-accent-foreground"
-                        : "bg-background border-line text-foreground hover:bg-surface-muted"
+                    onClick={() => setPreviewRefreshNonce((n) => n + 1)}
+                    className="px-3 py-1.5 rounded-full border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
+                  >
+                    Muat Ulang
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowKontrolLivePage((v) => !v)}
+                    className="px-3 py-1.5 rounded-full border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
+                  >
+                    {showKontrolLivePage ? "Sembunyikan Preview" : "Tampilkan Preview Halaman Asli"}
+                  </button>
+                  <Link
+                    href={`/workspace/${workspace.slug}`}
+                    target="_blank"
+                    className="px-3.5 py-1.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold transition-colors"
+                  >
+                    Buka Halaman Asli ↗
+                  </Link>
+                </div>
+              </div>
+
+              {showKontrolLivePage && (
+                <div className="p-3 sm:p-4 bg-background/70 flex flex-col items-center">
+                  <div
+                    className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition-all duration-300 ${
+                      kontrolPreviewViewport === "mobile"
+                        ? "w-full max-w-[400px]"
+                        : "w-full"
                     }`}
                   >
-                    {rm.name}
-                  </button>
-                ))}
+                    <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-muted/70 px-3 py-1.5 text-[10px] font-mono text-muted">
+                      <span className="truncate">
+                        veteranspace/workspace/{workspace.slug}
+                      </span>
+                      <span className="shrink-0 text-status-done font-semibold">Live Website</span>
+                    </div>
+                    <iframe
+                      key={`kontrol-iframe-${workspace.slug}-${previewRefreshNonce}`}
+                      title={`Preview Halaman Asli ${wsName}`}
+                      src={`/workspace/${workspace.slug}`}
+                      className="w-full h-[540px] bg-background"
+                    />
+                  </div>
+                </div>
+              )}
+            </section>
+            <section className="rounded-panel border border-line bg-surface p-4 sm:p-5 flex flex-col gap-4">
+              <div className="order-2 space-y-2.5 border-t border-line pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-muted">
+                    Pilih Ruangan untuk Dikontrol ({rooms.length} ruangan):
+                  </span>
+                  <span className="text-[11px] text-muted">
+                    Klik kartu ruangan untuk mengatur slot jamnya
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {rooms.map((rm) => {
+                    const selected = activeRoom?.id === rm.id;
+                    const roomThumb =
+                      rm.imageUrl || wsImageUrl || "/images/clean-empty-library-hall.webp";
+                    return (
+                      <button
+                        key={rm.id}
+                        type="button"
+                        onClick={() => handleRoomChange(rm.id)}
+                        className={`flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-all cursor-pointer ${
+                          selected
+                            ? "border-[#FFBA00] bg-[#FFBA00]/12 shadow-xs"
+                            : "border-line bg-background hover:bg-surface-muted"
+                        }`}
+                      >
+                        <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-muted">
+                          <img
+                            src={roomThumb}
+                            alt={rm.name}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-bold text-foreground truncate">
+                              {rm.name}
+                            </span>
+                            {rm.isActive === false && (
+                              <span className="shrink-0 rounded bg-status-cancelled/15 px-1.5 py-0.5 text-[9px] font-bold text-status-cancelled">
+                                OFF
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-muted truncate">
+                            {rm.capacity} org · {rm.openTime.replace(":", ".")}–{rm.closeTime.replace(":", ".")}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] font-bold text-[#B45309] dark:text-[#FFBA00]">
+                            Rp {rm.pricePerHour.toLocaleString("id-ID")}/jam
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="order-1 flex flex-wrap items-center gap-2">
@@ -1324,23 +1605,22 @@ export function MitraPanelClient({
                   />
                 </div>
 
-                <div className="md:col-start-1 md:row-start-4">
-                  <label htmlFor="ws-addr" className="block text-xs font-semibold text-muted mb-1">
-                    Alamat Lengkap
-                  </label>
-                  <input
-                    id="ws-addr"
-                    type="text"
-                    value={wsAddress}
-                    onChange={(e) => setWsAddress(e.target.value)}
-                    className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
-                  />
-                </div>
-
-                <div className="contents">
-                                  <div>
+                <div className="md:col-start-1 md:row-start-4 space-y-4">
+                  <div>
+                    <label htmlFor="ws-addr" className="block text-xs font-semibold text-muted mb-1">
+                      Alamat Lengkap
+                    </label>
+                    <input
+                      id="ws-addr"
+                      type="text"
+                      value={wsAddress}
+                      onChange={(e) => setWsAddress(e.target.value)}
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
+                  <div>
                     <label htmlFor="ws-city" className="block text-xs font-semibold text-muted mb-1">
-                      Kota
+                      Kota / Area
                     </label>
                     <input
                       id="ws-city"
@@ -1350,13 +1630,22 @@ export function MitraPanelClient({
                       className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
                     />
                   </div>
-                  <div className="md:col-start-2 md:row-start-1 md:row-span-4">
-                                      <ImageUploadField
-                                        label="Foto Sampul Tempat (Upload dari Perangkat atau URL)"
-                      value={wsImageUrl}
-                      onChange={setWsImageUrl}
-                    />
-                  </div>
+                </div>
+
+                <div className="md:col-start-2 md:row-start-1 md:row-span-4 space-y-5">
+                  <ImageUploadField
+                    label="Logo Mitra (Tampil di Sidebar & Katalog Utama)"
+                    value={wsLogoUrl}
+                    onChange={setWsLogoUrl}
+                    previewShape="square"
+                    placeholder="Unggah logo dari perangkat atau tempel URL"
+                  />
+                  <ImageUploadField
+                    label="Foto Sampul Tempat (Upload dari Perangkat atau URL)"
+                    value={wsImageUrl}
+                    onChange={setWsImageUrl}
+                    previewShape="cover"
+                  />
                 </div>
 
                 <div className="md:col-span-2 flex justify-end pt-2">
@@ -1369,6 +1658,128 @@ export function MitraPanelClient({
                   </button>
                 </div>
               </form>
+
+              {/* Preview Langsung (Kartu Katalog & Halaman Asli Mitra di Web Utama) */}
+              <div className="border-t border-line pt-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">
+                      Pratinjau Tampilan di Website Utama
+                    </h3>
+                    <p className="text-[11px] text-muted">
+                      Foto/logo baru langsung terlihat pada preview kartu sebelum disimpan; klik &quot;Simpan Perubahan Tempat&quot; untuk memperbarui halaman website utama.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-full border border-line bg-background p-1 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setKelolaPreviewTab("card")}
+                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                        kelolaPreviewTab === "card"
+                          ? "bg-[#FFBA00] text-[#1C1C1C]"
+                          : "text-muted hover:text-foreground"
+                      }`}
+                    >
+                      Kartu Katalog (/)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKelolaPreviewTab("live")}
+                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                        kelolaPreviewTab === "live"
+                          ? "bg-[#FFBA00] text-[#1C1C1C]"
+                          : "text-muted hover:text-foreground"
+                      }`}
+                    >
+                      Halaman Asli Mitra
+                    </button>
+                  </div>
+                </div>
+
+                {kelolaPreviewTab === "card" ? (
+                  <div className="max-w-md mx-auto">
+                    <article className="rounded-[22px] bg-background border border-line overflow-hidden shadow-md flex flex-col">
+                      <div className="relative h-48 w-full overflow-hidden bg-surface-muted">
+                        {wsImageUrl ? (
+                          <img
+                            src={wsImageUrl}
+                            alt={wsName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-muted">
+                            {wsShortName}
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1C]/85 via-[#1C1C1C]/20 to-black/10 pointer-events-none" />
+                        <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#1C1C1C]/80 text-xs font-semibold text-[#FFBA00]">
+                          ★ {workspace.rating.toFixed(1)}
+                        </div>
+                        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white">
+                          <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 font-semibold uppercase text-[11px]">
+                            Preview Katalog
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 font-medium">
+                            {rooms.filter((r) => r.isActive !== false).length} ruangan
+                          </span>
+                        </div>
+                      </div>
+                      <div className="p-5 space-y-3">
+                        <div className="flex items-start gap-3">
+                          {wsLogoUrl ? (
+                            <img
+                              src={wsLogoUrl}
+                              alt={`Logo ${wsShortName}`}
+                              className="h-10 w-10 rounded-xl object-cover shrink-0 border border-line bg-surface-muted"
+                            />
+                          ) : (
+                            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C1C1C] text-xs font-extrabold text-[#FFBA00]">
+                              {wsShortName.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <h4 className="text-base font-bold text-foreground truncate">{wsName}</h4>
+                            <p className="text-xs text-muted truncate">
+                              {wsAddress || "Alamat belum diisi"}, {wsCity}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted line-clamp-2 leading-relaxed">
+                          {wsDescription || "Caption / deskripsi tempat Anda akan muncul di sini."}
+                        </p>
+                      </div>
+                    </article>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-2xl border border-line bg-background">
+                    <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-muted/60 px-3.5 py-2 text-[11px] font-mono text-muted">
+                      <span className="truncate">/workspace/{workspace.slug}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewRefreshNonce((n) => n + 1)}
+                          className="text-xs font-sans font-semibold text-foreground hover:text-accent cursor-pointer"
+                        >
+                          Muat Ulang
+                        </button>
+                        <Link
+                          href={`/workspace/${workspace.slug}`}
+                          target="_blank"
+                          className="text-xs font-sans font-bold text-[#B45309] dark:text-[#FFBA00] hover:underline"
+                        >
+                          Buka Tab Baru ↗
+                        </Link>
+                      </div>
+                    </div>
+                    <iframe
+                      key={`kelola-iframe-${workspace.slug}-${previewRefreshNonce}`}
+                      title={`Preview Halaman Publik ${wsName}`}
+                      src={`/workspace/${workspace.slug}`}
+                      className="w-full h-[520px] bg-background"
+                    />
+                  </div>
+                )}
+              </div>
             </section>
 
             {/* Bagian 2: Kelola Ruangan yang Disewakan */}
@@ -1402,28 +1813,33 @@ export function MitraPanelClient({
 
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {rooms.filter((r) => r.isActive !== false).map((rm) => (
+                {rooms.filter((r) => r.isActive !== false).map((rm) => {
+                  const roomImg =
+                    rm.imageUrl || wsImageUrl || "/images/clean-empty-library-hall.webp";
+                  return (
                   <div
                     key={rm.id}
-                    className={`p-5 rounded-panel border border-line bg-surface flex flex-col justify-between gap-4 ${
+                    className={`p-4 rounded-panel border border-line bg-surface flex flex-col justify-between gap-4 ${
                       rm.isActive === false ? "opacity-70" : ""
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      <div className="relative mb-3 aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-surface-muted">
+                        <img
+                          src={roomImg}
+                          alt={rm.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1C1C1C]/80 px-2.5 py-0.5 text-[10px] font-bold text-[#FFBA00] backdrop-blur-sm">
                           {rm.type.replace(/_/g, " ")}
-                          {rm.isActive === false && (
-                            <span className="ml-2 rounded bg-status-cancelled/15 px-1.5 py-0.5 text-[10px] font-bold text-status-cancelled">
-                              NONAKTIF
-                            </span>
-                          )}
                         </span>
-                        <span className="text-xs font-mono text-muted tabular-nums">
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-base font-bold text-foreground truncate">{rm.name}</h3>
+                        <span className="text-xs font-mono text-muted tabular-nums shrink-0">
                           {rm.openTime}–{rm.closeTime}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-foreground mt-1">{rm.name}</h3>
                       <p className="text-xs text-muted mt-1 line-clamp-2">
                         {rm.description || "Belum ada deskripsi ruangan."}
                       </p>
@@ -1467,7 +1883,8 @@ export function MitraPanelClient({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
                   </div>
                 </div>
 
@@ -1481,22 +1898,29 @@ export function MitraPanelClient({
   
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {rooms.filter((r) => r.isActive === false).map((rm) => (
+                      {rooms.filter((r) => r.isActive === false).map((rm) => {
+                        const roomImg =
+                          rm.imageUrl || wsImageUrl || "/images/clean-empty-library-hall.webp";
+                        return (
                         <div
                           key={rm.id}
-                          className="p-5 rounded-panel border border-line bg-surface flex flex-col justify-between gap-4 opacity-70"
+                          className="p-4 rounded-panel border border-line bg-surface flex flex-col justify-between gap-4 opacity-75"
                         >
                           <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                                {rm.type.replace(/_/g, " ")}
-                                <span className="ml-2 rounded-full bg-status-cancelled/15 px-2 py-0.5 text-[10px] font-bold text-status-cancelled">
-                                  NONAKTIF
-                                </span>
+                            <div className="relative mb-3 aspect-[16/10] w-full overflow-hidden rounded-xl border border-line bg-surface-muted">
+                              <img
+                                src={roomImg}
+                                alt={rm.name}
+                                className="h-full w-full object-cover"
+                              />
+                              <span className="absolute left-2.5 top-2.5 rounded-full bg-status-cancelled px-2.5 py-0.5 text-[10px] font-bold text-white">
+                                NONAKTIF
                               </span>
-                              <span className="text-xs font-mono text-muted tabular-nums">{rm.openTime}–{rm.closeTime}</span>
                             </div>
-                            <h3 className="text-base font-bold text-foreground mt-1">{rm.name}</h3>
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="text-base font-bold text-foreground truncate">{rm.name}</h3>
+                              <span className="text-xs font-mono text-muted tabular-nums shrink-0">{rm.openTime}–{rm.closeTime}</span>
+                            </div>
                             <p className="text-xs text-muted mt-1 line-clamp-2">{rm.description || "Belum ada deskripsi ruangan."}</p>
                           </div>
                           <div className="space-y-3 pt-3 border-t border-line">
@@ -1510,7 +1934,8 @@ export function MitraPanelClient({
                             </div>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1578,6 +2003,15 @@ export function MitraPanelClient({
                         className="p-4 rounded-panel border border-line bg-surface flex flex-col justify-between gap-3"
                       >
                         <div>
+                          {fac.imageUrl && (
+                            <div className="mb-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-muted border border-line">
+                              <img
+                                src={fac.imageUrl}
+                                alt={fac.name}
+                                className="h-full w-full object-cover object-center"
+                              />
+                            </div>
+                          )}
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <span className="text-sm font-bold text-foreground block">
@@ -1621,6 +2055,450 @@ export function MitraPanelClient({
               )}
             </section>
           </div>
+        )}
+
+        {/* TAB BARU: PANEL KHUSUS INFORMASI TENTANG MITRA */}
+        {activeTab === "tentang" && (
+          <form onSubmit={handleSaveProfileInfo} className="space-y-6">
+            {/* 1. Cerita Brand & Info Akses */}
+            <section className="rounded-panel border border-line bg-surface p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-foreground">
+                    Cerita Brand &amp; Informasi Lokasi
+                  </h2>
+                  <p className="text-xs text-muted mt-0.5">
+                    Konten ini tampil penuh pada tab &quot;Tentang Mitra&quot; di halaman workspace publik Anda.
+                  </p>
+                </div>
+                <Link
+                  href={`/workspace/${workspace.slug}?tab=about`}
+                  target="_blank"
+                  className="px-3.5 py-1.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold transition-colors"
+                >
+                  Lihat Halaman Tentang Mitra ↗
+                </Link>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="about-story" className="block text-xs font-semibold text-muted mb-1">
+                    Cerita / Deskripsi Lengkap Tentang Mitra
+                  </label>
+                  <textarea
+                    id="about-story"
+                    rows={4}
+                    value={aboutStory}
+                    onChange={(e) => setAboutStory(e.target.value)}
+                    placeholder="Ceritakan konsep tempat, suasana kerja, keunggulan internet/akustik, dan kenyamanan bagi mahasiswa atau tim kerja..."
+                    className="w-full px-3.5 py-2.5 rounded-control border border-line bg-background text-sm text-foreground"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="access-note" className="block text-xs font-semibold text-muted mb-1">
+                    Akses Lokasi, Patokan &amp; Info Parkir
+                  </label>
+                  <textarea
+                    id="access-note"
+                    rows={2}
+                    value={accessNote}
+                    onChange={(e) => setAccessNote(e.target.value)}
+                    placeholder="Misal: 5 menit dari kampus UPN, akses dari Jl. Raya Rungkut Madya, parkir motor & mobil gratis di halaman."
+                    className="w-full px-3.5 py-2.5 rounded-control border border-line bg-background text-sm text-foreground"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Jam Operasional & Kontak Resmi */}
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+                <h2 className="text-base font-bold text-foreground border-b border-line pb-3">
+                  Jam Operasional Umum
+                </h2>
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="op-weekdays" className="block text-xs font-semibold text-muted mb-1">
+                      Senin – Jumat
+                    </label>
+                    <input
+                      id="op-weekdays"
+                      type="text"
+                      value={opWeekdays}
+                      onChange={(e) => setOpWeekdays(e.target.value)}
+                      placeholder="08.00 – 21.00 WIB"
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-mono text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="op-weekend" className="block text-xs font-semibold text-muted mb-1">
+                      Sabtu – Minggu
+                    </label>
+                    <input
+                      id="op-weekend"
+                      type="text"
+                      value={opWeekend}
+                      onChange={(e) => setOpWeekend(e.target.value)}
+                      placeholder="09.00 – 21.00 WIB"
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-mono text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="op-holiday" className="block text-xs font-semibold text-muted mb-1">
+                      Catatan Hari Libur (Opsional)
+                    </label>
+                    <input
+                      id="op-holiday"
+                      type="text"
+                      value={opHolidayNote}
+                      onChange={(e) => setOpHolidayNote(e.target.value)}
+                      placeholder="Tetap buka pada hari libur nasional kecuali pengumuman khusus."
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+                <h2 className="text-base font-bold text-foreground border-b border-line pb-3">
+                  Kontak Resmi &amp; Peta Lokasi
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="contact-wa" className="block text-xs font-semibold text-muted mb-1">
+                      WhatsApp Admin Tempat
+                    </label>
+                    <input
+                      id="contact-wa"
+                      type="text"
+                      value={contactWa}
+                      onChange={(e) => setContactWa(e.target.value)}
+                      placeholder="0812-3456-7890"
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-mono text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="contact-ig" className="block text-xs font-semibold text-muted mb-1">
+                      Instagram Official
+                    </label>
+                    <input
+                      id="contact-ig"
+                      type="text"
+                      value={contactIg}
+                      onChange={(e) => setContactIg(e.target.value)}
+                      placeholder="@namamitra.space"
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="contact-email" className="block text-xs font-semibold text-muted mb-1">
+                      Email Layanan Mitra
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                      placeholder="halo@mitra.id"
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="contact-maps" className="block text-xs font-semibold text-muted mb-1">
+                      Tautan Google Maps
+                    </label>
+                    <input
+                      id="contact-maps"
+                      type="text"
+                      value={contactMaps}
+                      onChange={(e) => setContactMaps(e.target.value)}
+                      placeholder="https://maps.google.com/?q=..."
+                      className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. Cocok Untuk (Vibe Tags) & Fasilitas Gedung */}
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-foreground">Cocok Untuk (Vibe &amp; Kebutuhan)</h2>
+                  <p className="text-xs text-muted mt-0.5">Klik untuk mengaktifkan/nonaktifkan tag suasana tempat Anda.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[...new Set([...DEFAULT_VIBE_PRESETS, ...vibeTags])].map((tag) => {
+                    const active = vibeTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleChipItem(vibeTags, setVibeTags, tag)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#FFBA00] border-[#FFBA00] text-[#1C1C1C]"
+                            : "bg-background border-line text-muted hover:text-foreground"
+                        }`}
+                      >
+                        {active ? "✓ " : "+ "}
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={customVibeInput}
+                    onChange={(e) => setCustomVibeInput(e.target.value)}
+                    placeholder="Tambah tag suasana lainnya..."
+                    className="flex-1 px-3 py-2 rounded-control border border-line bg-background text-xs text-foreground"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = customVibeInput.trim();
+                      if (val && !vibeTags.includes(val) && vibeTags.length < 12) {
+                        setVibeTags((prev) => [...prev, val]);
+                        setCustomVibeInput("");
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Tambah
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-foreground">Fasilitas Gedung &amp; Area Publik</h2>
+                  <p className="text-xs text-muted mt-0.5">Pilih fasilitas pendukung umum yang tersedia di lokasi.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[...new Set([...DEFAULT_AMENITY_PRESETS, ...buildingAmenities])].map((am) => {
+                    const active = buildingAmenities.includes(am);
+                    return (
+                      <button
+                        key={am}
+                        type="button"
+                        onClick={() => toggleChipItem(buildingAmenities, setBuildingAmenities, am)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#FFBA00] border-[#FFBA00] text-[#1C1C1C]"
+                            : "bg-background border-line text-muted hover:text-foreground"
+                        }`}
+                      >
+                        {active ? "✓ " : "+ "}
+                        {am}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={customAmenityInput}
+                    onChange={(e) => setCustomAmenityInput(e.target.value)}
+                    placeholder="Tambah fasilitas gedung lainnya..."
+                    className="flex-1 px-3 py-2 rounded-control border border-line bg-background text-xs text-foreground"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = customAmenityInput.trim();
+                      if (val && !buildingAmenities.includes(val) && buildingAmenities.length < 16) {
+                        setBuildingAmenities((prev) => [...prev, val]);
+                        setCustomAmenityInput("");
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Tambah
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Galeri Foto Suasana & Tata Tertib */}
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-foreground">Galeri Suasana Tempat</h2>
+                    <p className="text-xs text-muted mt-0.5">Maksimal 8 foto suasana interior, area kerja, &amp; sudut kafe.</p>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-muted">{galleryUrls.length}/8 foto</span>
+                </div>
+
+                {galleryUrls.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {galleryUrls.map((url, idx) => (
+                      <div
+                        key={`gal-item-${idx}`}
+                        className="group relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-surface-muted"
+                      >
+                        <img
+                          src={url}
+                          alt={`Galeri ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGalleryUrls((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label={`Hapus foto galeri ${idx + 1}`}
+                          className="absolute right-1.5 top-1.5 h-6 w-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow-sm cursor-pointer hover:bg-red-700"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {galleryUrls.length < 8 && (
+                  <div className="space-y-2 border-t border-line pt-4">
+                    <ImageUploadField
+                      label="Tambah Foto ke Galeri Suasana"
+                      value={newGalleryUrl}
+                      onChange={(nextUrl) => {
+                        setNewGalleryUrl(nextUrl);
+                        if (
+                          nextUrl.startsWith("/api/uploads/") &&
+                          !galleryUrls.includes(nextUrl) &&
+                          galleryUrls.length < 8
+                        ) {
+                          setGalleryUrls((prev) => [...prev, nextUrl]);
+                          setNewGalleryUrl("");
+                        }
+                      }}
+                      previewShape="cover"
+                      placeholder="Unggah langsung dari perangkat atau masukkan URL lalu klik Tambah"
+                    />
+                    {newGalleryUrl.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = newGalleryUrl.trim();
+                          if (trimmed && !galleryUrls.includes(trimmed) && galleryUrls.length < 8) {
+                            setGalleryUrls((prev) => [...prev, trimmed]);
+                            setNewGalleryUrl("");
+                          }
+                        }}
+                        className="px-4 py-2 rounded-control bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold border border-line cursor-pointer"
+                      >
+                        + Masukkan URL ke Galeri
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-foreground">Tata Tertib &amp; Kebijakan Penggunaan</h2>
+                    <p className="text-xs text-muted mt-0.5">Ditampilkan bernomor kepada penyewa sebelum reservasi.</p>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-muted">{houseRules.length} poin</span>
+                </div>
+
+                <div className="space-y-2">
+                  {houseRules.map((rule, idx) => (
+                    <div
+                      key={`edit-rule-${idx}`}
+                      className="flex items-start gap-2 rounded-xl border border-line bg-background p-2.5"
+                    >
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted font-mono text-[11px] font-bold text-foreground mt-1">
+                        {idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={rule}
+                        onChange={(e) =>
+                          setHouseRules((prev) =>
+                            prev.map((item, i) => (i === idx ? e.target.value : item)),
+                          )
+                        }
+                        className="flex-1 bg-transparent text-xs text-foreground py-1 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHouseRules((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="px-2 py-1 text-xs font-semibold text-status-cancelled hover:bg-status-cancelled/10 rounded-control cursor-pointer shrink-0"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={newRuleInput}
+                    onChange={(e) => setNewRuleInput(e.target.value)}
+                    placeholder="Tambah aturan atau kebijakan baru..."
+                    className="flex-1 px-3 py-2 rounded-control border border-line bg-background text-xs text-foreground"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = newRuleInput.trim();
+                      if (val && houseRules.length < 12) {
+                        setHouseRules((prev) => [...prev, val]);
+                        setNewRuleInput("");
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Tambah
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Tombol Simpan + Preview Live Halaman Tentang Mitra */}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-line bg-surface p-5">
+              <p className="text-xs text-muted">
+                Setelah disimpan, penyewa dapat langsung membaca seluruh profil ini pada tab <strong className="text-foreground">Tentang Mitra</strong> di halaman publik.
+              </p>
+              <button
+                type="submit"
+                disabled={savingProfileInfo}
+                className="px-6 py-2.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold cursor-pointer transition-colors disabled:opacity-60"
+              >
+                {savingProfileInfo ? "Menyimpan..." : "Simpan Informasi Tentang Mitra"}
+              </button>
+            </div>
+
+            <div className="overflow-hidden rounded-panel border border-line bg-surface">
+              <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-muted/60 px-4 py-2.5 text-xs">
+                <span className="font-mono text-muted truncate">
+                  Preview Langsung: /workspace/{workspace.slug}?tab=about
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewRefreshNonce((n) => n + 1)}
+                  className="font-semibold text-foreground hover:text-accent cursor-pointer"
+                >
+                  Muat Ulang Preview
+                </button>
+              </div>
+              <iframe
+                key={`tentang-iframe-${workspace.slug}-${previewRefreshNonce}`}
+                title={`Preview Tentang Mitra ${wsName}`}
+                src={`/workspace/${workspace.slug}?tab=about`}
+                className="w-full h-[540px] bg-background"
+              />
+            </div>
+          </form>
         )}
 
         {/* TAB 4: LANGGANAN & RATE CARD KEMITRAAN */}
@@ -2079,6 +2957,13 @@ export function MitraPanelClient({
                   className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm text-foreground"
                 />
               </div>
+
+              <ImageUploadField
+                label="Foto Produk Menu / Paket (Opsional)"
+                value={facImageUrl}
+                onChange={setFacImageUrl}
+                placeholder="/images/menu/... atau unggah dari perangkat"
+              />
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-line">

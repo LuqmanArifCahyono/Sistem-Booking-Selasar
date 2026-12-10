@@ -61,7 +61,7 @@ export function SplashScreen() {
           <div className="overflow-hidden py-1">
             <p className="text-3xl sm:text-4xl font-bold tracking-tight animate-splash-word">
               <span className="text-[#1C1C1C] dark:text-[#F5F5F5]">Veteran</span>
-              <span className="text-[#8A8A8A] dark:text-[#FFBA00]">Space</span>
+              <span className="text-[#FFBA00]">Space</span>
             </p>
           </div>
 

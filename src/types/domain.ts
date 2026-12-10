@@ -172,6 +172,7 @@ export interface SessionUser {
   email: string;
   name: string;
   phone?: string | null;
+  imageUrl?: string | null;
   role: Role;
   position: Position | null;
   organizationId: string | null;

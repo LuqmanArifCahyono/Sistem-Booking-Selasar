@@ -8,7 +8,7 @@ const partnerRegisterSchema = z.object({
   workspaceName: z.string().trim().min(3, "Nama tempat / workspace minimal 3 karakter.").max(120),
   shortName: z.string().trim().min(2, "Nama singkat minimal 2 karakter.").max(40),
   category: z.enum(["STUDY_CAFE", "COWORKING", "CREATIVE_HUB", "EXECUTIVE_LOUNGE"]).default("COWORKING"),
-  address: z.string().trim().min(5, "Alamat lengkap di Surabaya wajib diisi.").max(200),
+  address: z.string().trim().min(5, "Alamat lengkap tempat wajib diisi.").max(200),
   city: z.string().trim().min(2).max(60).default("Surabaya"),
   description: z.string().trim().min(15, "Deskripsi keunggulan tempat minimal 15 karakter.").max(1200),
   imageUrl: z.string().trim().max(500).optional().or(z.literal("")),

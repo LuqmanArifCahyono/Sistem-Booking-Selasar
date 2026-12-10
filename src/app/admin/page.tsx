@@ -9,6 +9,7 @@ import {
   computeDaysRemaining,
   syncWorkspaceSubscriptions,
 } from "@/lib/subscription";
+import { normalizeMitraProfileInfo } from "@/lib/mitra-profile";
 import {
   MitraPanelClient,
   type MitraFacilityItem,
@@ -132,6 +133,7 @@ export default async function AdminPage(props: AdminPageProps) {
     price: Number(f.price),
     description: f.description,
     servings: f.servings,
+    imageUrl: f.imageUrl,
   }));
 
   const activeRoomId = rooms[0]?.id ?? "default-room";
@@ -208,7 +210,16 @@ export default async function AdminPage(props: AdminPageProps) {
         city: targetOrg.city,
         address: targetOrg.address,
         imageUrl: targetOrg.imageUrl,
+        logoUrl: targetOrg.logoUrl,
         rating: targetOrg.rating,
+        profileInfo: normalizeMitraProfileInfo(targetOrg.profileInfo, {
+          name: targetOrg.name,
+          city: targetOrg.city,
+          address: targetOrg.address,
+          description: targetOrg.description,
+          imageUrl: targetOrg.imageUrl,
+          roomImages: targetOrg.rooms.map((r) => r.imageUrl),
+        }),
         subscriptionPlan: targetOrg.subscriptionPlan || "1_MONTH",
         subscriptionFee: Number(targetOrg.subscriptionFee) || 250000,
         subscriptionStatus: targetOrg.subscriptionStatus || "ACTIVE",

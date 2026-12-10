@@ -17,6 +17,7 @@ const updateFacilitySchema = z.object({
   price: z.coerce.number().min(0).optional(),
   description: z.string().trim().max(500).nullable().optional(),
   servings: z.coerce.number().int().min(1).max(200).nullable().optional(),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
   icon: z.string().trim().max(40).nullable().optional(),
   isAvailable: z.boolean().optional(),
 });
@@ -52,6 +53,9 @@ export async function PATCH(request: Request, { params }: Params) {
           ? { description: parsed.data.description?.trim() || null }
           : {}),
         ...(parsed.data.servings !== undefined ? { servings: parsed.data.servings } : {}),
+        ...(parsed.data.imageUrl !== undefined
+          ? { imageUrl: parsed.data.imageUrl?.trim() || null }
+          : {}),
         ...(parsed.data.icon !== undefined ? { icon: parsed.data.icon } : {}),
         ...(parsed.data.isAvailable !== undefined
           ? { isAvailable: parsed.data.isAvailable }

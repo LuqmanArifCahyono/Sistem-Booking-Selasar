@@ -46,7 +46,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                 aria-current={isActive ? "page" : undefined}
                 className={`group relative py-1.5 transition-colors duration-200 ${
                   isActive
-                    ? "font-semibold text-accent"
+                    ? "font-semibold text-[#1C1C1C] dark:text-[#FFBA00]"
                     : "text-foreground/75 hover:text-foreground"
                 }`}
               >
@@ -55,7 +55,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                   aria-hidden="true"
                   className={`pointer-events-none absolute bottom-0 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                     isActive
-                      ? "w-full bg-accent"
+                      ? "w-full bg-[#1C1C1C] dark:bg-[#FFBA00]"
                       : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
                   }`}
                 />
@@ -70,7 +70,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
             href="/wrapped"
             className={`group relative inline-flex min-h-9 items-center px-1 py-1 text-xs font-semibold transition-colors md:hidden ${
               activePath === "/wrapped"
-                ? "text-accent"
+                ? "text-[#1C1C1C] dark:text-[#FFBA00]"
                 : "text-foreground/75 hover:text-foreground"
             }`}
           >
@@ -79,7 +79,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
               aria-hidden="true"
               className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                 activePath === "/wrapped"
-                  ? "w-full bg-accent"
+                  ? "w-full bg-[#1C1C1C] dark:bg-[#FFBA00]"
                   : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
               }`}
             />
@@ -88,7 +88,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
             href="/kalender"
             className={`group relative inline-flex min-h-9 items-center px-1 py-1 text-xs font-semibold transition-colors md:hidden ${
               activePath === "/kalender"
-                ? "text-accent"
+                ? "text-[#1C1C1C] dark:text-[#FFBA00]"
                 : "text-foreground/75 hover:text-foreground"
             }`}
           >
@@ -97,7 +97,7 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
               aria-hidden="true"
               className={`pointer-events-none absolute bottom-0.5 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                 activePath === "/kalender"
-                  ? "w-full bg-accent"
+                  ? "w-full bg-[#1C1C1C] dark:bg-[#FFBA00]"
                   : "w-0 bg-[#8A8A8A] group-hover:w-full dark:bg-[#FFBA00]"
               }`}
             />

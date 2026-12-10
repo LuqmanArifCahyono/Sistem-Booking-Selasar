@@ -11,6 +11,7 @@ const updateProfileSchema = z.object({
     .regex(/^[0-9+\-\s]*$/, "Nomor kontak hanya boleh berisi angka, spasi, +, atau -.")
     .optional()
     .or(z.literal("")),
+  imageUrl: z.string().trim().max(500).nullable().optional().or(z.literal("")),
 });
 
 export async function PATCH(request: Request) {
@@ -28,12 +29,16 @@ export async function PATCH(request: Request) {
       data: {
         name: parsed.data.name,
         phone: parsed.data.phone ? parsed.data.phone : null,
+        ...(parsed.data.imageUrl !== undefined
+          ? { imageUrl: parsed.data.imageUrl ? parsed.data.imageUrl.trim() : null }
+          : {}),
       },
       select: {
         id: true,
         name: true,
         email: true,
         phone: true,
+        imageUrl: true,
         role: true,
       },
     });

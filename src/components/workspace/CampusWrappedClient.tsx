@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
+import type { TopSpenderItem } from "@/lib/top-spenders";
 
 export interface WrappedWorkspaceStat {
   id: string;
@@ -38,6 +39,7 @@ interface CampusWrappedClientProps {
   rooms: WrappedRoomStat[];
   facilities: WrappedFacilityStat[];
   totalSessions: number;
+  topSpenders?: TopSpenderItem[];
 }
 
 export function CampusWrappedClient({
@@ -45,6 +47,7 @@ export function CampusWrappedClient({
   rooms,
   facilities,
   totalSessions,
+  topSpenders = [],
 }: CampusWrappedClientProps) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [slideDirection, setSlideDirection] = useState<"next" | "previous">("next");
@@ -52,6 +55,7 @@ export function CampusWrappedClient({
   const topWorkspace = workspaces[0] ?? null;
   const topRoom = rooms[0] ?? null;
   const topFacility = facilities[0] ?? null;
+  const topSpender = topSpenders[0] ?? null;
   const maxWsSessions = Math.max(1, ...workspaces.map((w) => w.sessions));
   const maxRoomSessions = Math.max(1, ...rooms.map((r) => r.sessions));
 
@@ -93,6 +97,16 @@ export function CampusWrappedClient({
       ctaHref: "/#katalog",
       ctaLabel: "Jelajahi Semua Menu & Fasilitas",
     },
+    {
+      eyebrow: "Slide 04 · Top Spender Bulanan",
+      title: topSpender ? topSpender.name : "Penyewa Teraktif Bulan Ini",
+      statValue: topSpender ? `Rp ${topSpender.totalSpent.toLocaleString("id-ID")}` : "Rp 0",
+      statSub: topSpender
+        ? `${topSpender.sessions} sesi aktif & selesai pada bulan ini`
+        : "Belum ada transaksi bulan ini",
+      ctaHref: "/profile",
+      ctaLabel: "Cek Peringkat di Profil",
+    },
   ];
 
   const current = slides[activeSlide] ?? slides[0];
@@ -114,13 +128,100 @@ export function CampusWrappedClient({
         <header className="border-b border-line pb-9 sm:pb-12">
           <div className="flex flex-col items-start justify-between gap-7 sm:flex-row sm:items-end">
             <div className="max-w-3xl">
-              <h1 className="text-4xl font-semibold leading-[.94] tracking-[-.06em] sm:text-6xl lg:text-7xl">VeteranSpace <span className="text-[#8A8A8A] dark:text-[#FFBA00]">Wrapped</span></h1>
+              <h1 className="text-4xl font-semibold leading-[.94] tracking-[-.06em] sm:text-6xl lg:text-7xl">VeteranSpace <span className="text-[#FFBA00]">Wrapped</span></h1>
             </div>
             <Link href="/#katalog" className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground shadow-[0_8px_20px_rgba(0,0,0,0.18)] transition hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_8px_20px_rgba(255,186,0,0.2)]">Booking ruang <span className="ml-2">→</span></Link>
           </div>
         </header>
 
-        <section className="mt-8 grid gap-4 lg:grid-cols-12 lg:gap-5">
+        {/* Leaderboard Top Spender Bulanan */}
+        <section className="mt-8 rounded-[28px] bg-surface p-5 shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] sm:p-8">
+          <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-bold tracking-[.17em] text-[#FFBA00]">TOP SPENDER BULANAN</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Penyewa dengan kontribusi tertinggi bulan ini</h2>
+            </div>
+            <Link href="/profile" className="text-xs font-semibold text-[#FFBA00] hover:underline">
+              Lihat ringkasan profil Anda →
+            </Link>
+          </div>
+          {topSpenders.length === 0 ? (
+            <p className="pt-5 text-sm text-muted">Belum ada transaksi tercatat pada bulan ini.</p>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {topSpenders.slice(0, 3).map((spender, idx) => {
+                const initial = spender.name.trim().charAt(0).toUpperCase() || "U";
+                return (
+                  <div
+                    key={spender.userId}
+                    className={`flex items-center justify-between gap-3 rounded-2xl p-4 border transition ${
+                      idx === 0
+                        ? "border-[#FFBA00] bg-[#FFBA00]/10 shadow-[0_8px_24px_rgba(255,186,0,0.12)]"
+                        : "border-line bg-surface-muted/50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="relative shrink-0">
+                        {idx === 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -left-2.5 -top-3.5 z-10 inline-flex h-6 w-6 -rotate-[18deg] items-center justify-center drop-shadow-sm"
+                            title="Juara 1 Top Spender"
+                          >
+                            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#FFBA00]" fill="currentColor">
+                              <path d="M2.5 18.5h19v2h-19v-2Zm1.2-2.2L2 7.5l5.2 3.8L12 4.5l4.8 6.8L22 7.5l-1.7 8.8H3.7Z" />
+                            </svg>
+                          </span>
+                        )}
+                        {spender.imageUrl ? (
+                          <img
+                            src={spender.imageUrl}
+                            alt={spender.name}
+                            className={`h-12 w-12 rounded-full object-cover ${
+                              idx === 0
+                                ? "ring-2 ring-[#FFBA00] ring-offset-2 ring-offset-surface"
+                                : "border border-line"
+                            }`}
+                          />
+                        ) : (
+                          <span
+                            className={`inline-flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold ${
+                              idx === 0
+                                ? "bg-[#FFBA00] text-[#1C1C1C] ring-2 ring-[#FFBA00]/50 ring-offset-2 ring-offset-surface"
+                                : "bg-surface text-foreground border border-line"
+                            }`}
+                          >
+                            {initial}
+                          </span>
+                        )}
+                        <span
+                          className={`absolute -bottom-1 -right-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold shadow-xs ${
+                            idx === 0
+                              ? "bg-[#FFBA00] text-[#1C1C1C]"
+                              : "bg-surface text-muted border border-line"
+                          }`}
+                        >
+                          #{idx + 1}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-foreground">
+                          {spender.name}
+                        </p>
+                        <p className="text-xs text-muted">{spender.sessions} sesi bulan ini</p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-sm font-bold text-[#FFBA00] tabular-nums shrink-0">
+                      Rp {format(spender.totalSpent)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-6 grid gap-4 lg:grid-cols-12 lg:gap-5">
           <article className="relative flex flex-col justify-center overflow-hidden rounded-[28px] bg-[#1C1C1C] p-6 text-white shadow-[0_14px_38px_rgba(0,0,0,0.16)] sm:p-9 lg:col-span-7">
             <ParallaxLayer speed={-0.12} maxOffset={60} className="pointer-events-none absolute -right-16 -top-16">
               <div className="h-64 w-64 rounded-full bg-[#8A8A8A]/25 blur-2xl" />
@@ -188,6 +289,7 @@ export function CampusWrappedClient({
         <section className="mt-5 rounded-[28px] bg-surface p-5 shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] sm:p-8"><div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-bold tracking-[.17em] text-[#8A8A8A] dark:text-[#FFBA00]">PERINGKAT AKTIVITAS MITRA</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Ruang yang paling banyak menghidupkan hari</h2></div><p className="font-mono text-xs text-muted">TOTAL {format(totalSessions)} SESI</p></div><div className="mt-2 divide-y divide-line">{workspaces.map((ws,index)=>{const pct=Math.round(ws.sessions/maxWsSessions*100);return <Link key={ws.id} href={`/workspace/${ws.slug}`} className="group grid grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-3 py-4 sm:grid-cols-[56px_minmax(0,1fr)_120px] sm:gap-5 sm:py-5"><span className={`font-mono text-sm ${index===0?"text-[#FFBA00] dark:text-[#FFBA00]":"text-muted"}`}>0{index+1}.</span><span className="min-w-0"><span className="block truncate text-base font-semibold tracking-[-.02em] group-hover:text-accent sm:text-lg">{ws.name}</span><span className="mt-1 block text-xs text-muted">{ws.city} · {ws.faculty}</span><span className="mt-3 block h-1.5 max-w-[460px] overflow-hidden rounded-full bg-surface-muted"><span className={`block h-full rounded-full ${index===0?"bg-[#FFBA00]":"bg-[#8A8A8A]"}`} style={{width:`${ws.sessions?Math.max(5,pct):0}%`}} /></span></span><span className="text-right font-mono text-sm font-semibold">{format(ws.sessions)}<span className="mt-1 block text-[11px] font-normal text-muted">sesi ↗</span></span></Link>})}</div></section>
 
         <section className="mt-5 grid gap-5 lg:grid-cols-12"><article className="rounded-[28px] bg-surface p-5 shadow-[0_10px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.35)] sm:p-8 lg:col-span-7"><p className="text-[10px] font-bold tracking-[.17em] text-[#8A8A8A] dark:text-[#FFBA00]">TIPE RUANGAN TERFAVORIT</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Ruang yang paling sering dikunci</h2><div className="mt-6 space-y-4">{rooms.slice(0,5).map((room,index)=>{const pct=Math.round(room.sessions/maxRoomSessions*100);return <Link key={room.id} href={`/workspace/${room.workspaceSlug}?room=${room.id}`} className="group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3"><span className="font-mono text-xs text-muted">0{index+1}.</span><span className="min-w-0"><span className="block truncate text-sm font-semibold group-hover:text-accent">{room.name}</span><span className="mt-1 block text-xs text-muted">{room.workspaceName} · {room.capacity} orang · Rp {format(room.pricePerHour)}/jam</span><span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-muted"><span className="block h-full rounded-full bg-[#8A8A8A] dark:bg-[#FFBA00]" style={{width:`${room.sessions?Math.max(5,pct):0}%`}} /></span></span><span className="font-mono text-xs font-semibold text-[#FFBA00] dark:text-[#FFBA00]">{format(room.sessions)}×</span></Link>})}</div></article><article className="rounded-[28px] bg-[#1C1C1C] p-5 text-white shadow-[0_14px_38px_rgba(0,0,0,0.16)] sm:p-8 lg:col-span-5"><p className="text-[10px] font-bold tracking-[.17em] text-[#FFBA00]">FASILITAS & MENU FAVORIT</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em]">Pelengkap sesi yang paling dicari</h2><div className="mt-6 space-y-2.5">{facilities.slice(0,4).map((fac,index)=><div key={`${fac.name}-${index}`} className="flex items-center justify-between gap-3 rounded-2xl bg-white/[.08] p-3.5"><div className="min-w-0"><p className="truncate text-sm font-semibold">{fac.name}</p><p className="mt-1 truncate text-xs text-white/65">{fac.workspaceName} · Rp {format(fac.price)}</p></div><span className="rounded-full bg-[#FFBA00] px-2.5 py-1 font-mono text-xs font-bold text-[#1C1C1C]">{format(fac.count)}×</span></div>)}</div><Link href="/#katalog" className="mt-7 inline-flex text-sm font-semibold text-[#FFBA00] hover:text-white">Cari ruang dan fasilitas →</Link></article></section>
+
         <p className="mt-8 text-center text-xs text-muted">Data finansial dan detail pribadi pemesan tidak ditampilkan pada mode publik.</p>
       </div>
     </main>

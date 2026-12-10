@@ -113,7 +113,7 @@ export function AdminSlotDetailModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-surface-muted dark:bg-surface border border-line">
               <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
-                Organisasi Penyelenggara
+                Mitra Workspace
               </span>
               <span className="text-xs font-bold text-foreground mt-1 block">
                 {slot.organizationName || "Workspace"}

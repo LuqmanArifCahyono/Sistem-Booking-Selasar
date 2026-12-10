@@ -15,10 +15,7 @@ const MIME_TO_EXT: Record<string, string> = {
 
 export async function POST(request: Request) {
   try {
-    const actor = await requireActor();
-    if (actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") {
-      return fail("Hanya pengelola mitra atau super admin yang dapat mengunggah foto.", 403);
-    }
+    await requireActor();
 
     const formData = await request.formData();
     const file = formData.get("file");

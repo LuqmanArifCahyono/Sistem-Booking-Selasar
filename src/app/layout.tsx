@@ -55,24 +55,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased transition-colors duration-200">
         <SplashScreen />
         <AuthModalProvider>{children}</AuthModalProvider>
-
-        {/* Layer tema baru (radial reveal dari sudut kanan atas).
-            Salinan aplikasi lengkap yang diklip oleh clip-path yang meluas,
-            sehingga warna tema berganti mengikuti pergerakan gelombang. */}
-        <div
-          aria-hidden="true"
-          className="theme-reveal-container"
-          data-theme-reveal="true"
-        >
-          {/*
-            Lapisan reveal hanya berisi warna latar tema tujuan, bukan salinan
-            aplikasi. Dulu seluruh children dirender dua kali (401 node, 33
-            elemen focusable, ID ganda seperti "katalog") sehingga DOM membengkak
-            ~46% dan duplikat modal bisa hidup dengan state berbeda dari yang
-            terlihat di layar.
-          */}
-          <div className="theme-reveal-layer" />
-        </div>
       </body>
     </html>
   );

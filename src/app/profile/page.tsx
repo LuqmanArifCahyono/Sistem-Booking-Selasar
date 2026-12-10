@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { getCurrentMonthPrefix, getMonthlyTopSpenders } from "@/lib/top-spenders";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
 import {
   UserProfileView,
@@ -23,7 +24,8 @@ export default async function ProfilePage() {
   const user = await getSessionUser();
   if (!user) redirect("/?auth=login");
 
-  const [rawBookings, rawNotifications] = await Promise.all([
+  const currentMonth = getCurrentMonthPrefix();
+  const [rawBookings, rawNotifications, topSpenders] = await Promise.all([
     prisma.booking.findMany({
       where: {
         createdById: user.id,
@@ -54,6 +56,7 @@ export default async function ProfilePage() {
       orderBy: { createdAt: "desc" },
       take: 25,
     }),
+    getMonthlyTopSpenders(currentMonth, 5),
   ]);
 
   const bookings: UserBookingCardItem[] = rawBookings.map((b) => ({
@@ -103,10 +106,13 @@ export default async function ProfilePage() {
           name: user.name,
           email: user.email,
           phone: user.phone ?? "",
+          imageUrl: user.imageUrl ?? null,
           role: user.role,
         }}
         bookings={bookings}
         initialNotifications={notifications}
+        topSpenders={topSpenders}
+        currentMonth={currentMonth}
       />
     </div>
   );

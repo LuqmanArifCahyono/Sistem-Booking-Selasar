@@ -1,11 +1,16 @@
 "use client";
 
-import { SHOW_DEMO_ACCOUNTS } from "@/lib/demo-mode";
-
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import {
+  REMEMBERED_UPDATED_EVENT,
+  readRememberedAccounts,
+  rememberCurrentDeviceSession,
+  removeRememberedAccount,
+  type RememberedDeviceAccount,
+} from "@/lib/device-remember-client";
 import { homePathForRole } from "@/lib/roles";
 import type { Role } from "@/types/domain";
 
@@ -23,6 +28,22 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rememberedAccounts, setRememberedAccounts] = useState<RememberedDeviceAccount[]>([]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncRemembered = () => {
+      setRememberedAccounts(readRememberedAccounts());
+    };
+    const timer = window.setTimeout(syncRemembered, 0);
+    window.addEventListener(REMEMBERED_UPDATED_EVENT, syncRemembered);
+    window.addEventListener("storage", syncRemembered);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(REMEMBERED_UPDATED_EVENT, syncRemembered);
+      window.removeEventListener("storage", syncRemembered);
+    };
+  }, []);
 
   const notice = searchParams.get("ganti")
     ? "Sandi berhasil diganti. Masuk kembali memakai sandi baru."
@@ -31,6 +52,49 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
       : searchParams.get("sesi")
         ? "Sesi sebelumnya sudah tidak berlaku. Silakan masuk kembali."
         : null;
+
+  async function finalizeLoginRedirect() {
+    await rememberCurrentDeviceSession();
+    const response = await fetch("/api/auth/session", { cache: "no-store" });
+    const session = await response.json();
+
+    if (!session?.user) {
+      setError("Sesi gagal dibuat. Coba lagi.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (callbackUrl && callbackUrl.startsWith("/")) {
+      router.replace(callbackUrl);
+    } else {
+      router.replace(homePathForRole(session.user.role as Role));
+    }
+    router.refresh();
+  }
+
+  async function handleRememberedLogin(account: RememberedDeviceAccount) {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const result = await signIn("credentials", {
+        deviceRememberToken: account.rememberToken,
+        redirect: false,
+      });
+
+      if (!result || result.error) {
+        removeRememberedAccount(account.id);
+        setEmail(account.email);
+        setError("Sesi cepat perangkat ini telah kedaluwarsa. Silakan masukkan kata sandi.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      await finalizeLoginRedirect();
+    } catch {
+      setError("Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.");
+      setIsSubmitting(false);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,31 +120,11 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
         return;
       }
 
-      const response = await fetch("/api/auth/session", { cache: "no-store" });
-      const session = await response.json();
-
-      if (!session?.user) {
-        setError("Sesi gagal dibuat. Coba lagi.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (callbackUrl && callbackUrl.startsWith("/")) {
-        router.replace(callbackUrl);
-      } else {
-        router.replace(homePathForRole(session.user.role as Role));
-      }
-      router.refresh();
+      await finalizeLoginRedirect();
     } catch {
       setError("Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.");
       setIsSubmitting(false);
     }
-  }
-
-  function setPreset(pEmail: string, pPass: string) {
-    setEmail(pEmail);
-    setPassword(pPass);
-    setError(null);
   }
 
   const isAdmin = portal === "admin";
@@ -128,85 +172,65 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
           : "Sewa ruang meeting, focus pod nugas, dan studio kreatif terbaik di Surabaya secara instan."}
       </p>
 
-      {/* Preset Cepat untuk Kemudahan Pengujian / Demo — hilang di build produksi */}
-      {SHOW_DEMO_ACCOUNTS && (
-      <div className="mt-4 p-3.5 rounded-control bg-surface-muted/70 border border-line text-xs">
-        <span className="font-semibold block text-muted mb-2">
-          Akun Pengujian Cepat (klik untuk mengisi):
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {isAdmin ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setPreset("superadmin@campusspace.id", "superadmin2026")}
-                className="px-2.5 py-1.5 rounded-control bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold cursor-pointer transition-colors"
-              >
-                Super Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("admin.nugasspace@campusspace.id", "admin12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Admin NugasSpace
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("admin.nalartemu@campusspace.id", "admin12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Admin NalarTemu
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("admin.koridor@campusspace.id", "admin12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Admin Selasar Koridor
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("admin.kolega@campusspace.id", "admin12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Admin Kolega
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("admin.sinergi@campusspace.id", "admin12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Admin Sinergi Lab
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setPreset("mahasiswa@campusspace.id", "user12345")}
-                className="px-2.5 py-1.5 rounded-control bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-semibold cursor-pointer transition-colors"
-              >
-                Penyewa (Luqman)
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("raka@campusspace.id", "user12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Penyewa (Raka)
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset("yudha@campusspace.id", "user12345")}
-                className="px-2.5 py-1.5 rounded-control bg-surface hover:bg-surface-muted text-foreground border border-line font-semibold cursor-pointer transition-colors"
-              >
-                Penyewa (Yudha)
-              </button>
-            </>
-          )}
+      {/* We remember you — khusus akun yang pernah login di perangkat ini */}
+      {rememberedAccounts.length > 0 && (
+        <div className="mt-4 p-3.5 rounded-control bg-surface-muted/70 border border-line text-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-foreground">We remember you</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+              Perangkat ini
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {rememberedAccounts.map((acc) => {
+              const initial = acc.name.trim().charAt(0).toUpperCase() || "U";
+              return (
+                <div
+                  key={acc.id}
+                  className="group relative inline-flex items-center rounded-full border border-line bg-surface pl-1.5 pr-7 py-1 shadow-xs hover:border-[#FFBA00] transition-colors"
+                >
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => handleRememberedLogin(acc)}
+                    className="flex items-center gap-2 text-left cursor-pointer disabled:opacity-50"
+                  >
+                    {acc.imageUrl ? (
+                      <img
+                        src={acc.imageUrl}
+                        alt={acc.name}
+                        className="h-7 w-7 rounded-full object-cover shrink-0 border border-line"
+                      />
+                    ) : (
+                      <span className="h-7 w-7 rounded-full bg-[#FFBA00] text-[#1C1C1C] font-bold text-[11px] flex items-center justify-center shrink-0">
+                        {initial}
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-foreground leading-tight max-w-[130px] truncate">
+                        {acc.name}
+                      </span>
+                      <span className="block text-[10px] text-muted leading-tight max-w-[130px] truncate">
+                        {acc.roleLabel}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Lupakan ${acc.name} dari perangkat ini`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeRememberedAccount(acc.id);
+                    }}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full text-muted hover:text-foreground hover:bg-surface-muted flex items-center justify-center text-xs leading-none cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
       )}
 
       {notice && (

@@ -1,15 +1,19 @@
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
+import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
+import { mitraProfileInfoSchema } from "@/lib/mitra-profile";
 
 const updateWorkspaceSchema = z.object({
   organizationId: z.string().trim().min(1).optional(),
-  name: z.string().trim().min(3, "Nama tempat minimal 3 karakter.").max(120),
-  shortName: z.string().trim().min(2, "Nama singkat minimal 2 karakter.").max(60),
+  name: z.string().trim().min(3, "Nama tempat minimal 3 karakter.").max(120).optional(),
+  shortName: z.string().trim().min(2, "Nama singkat minimal 2 karakter.").max(60).optional(),
   description: z.string().trim().max(1000).optional().or(z.literal("")),
   address: z.string().trim().max(250).optional().or(z.literal("")),
   city: z.string().trim().min(2).max(60).optional(),
   imageUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  logoUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  profileInfo: mitraProfileInfoSchema.optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -38,16 +42,25 @@ export async function PATCH(request: Request) {
       return fail("Anda hanya dapat mengubah informasi tempat Anda sendiri.", 403);
     }
 
+    const updateData: Prisma.OrganizationUpdateInput = {};
+    if (parsed.data.name !== undefined) updateData.name = parsed.data.name;
+    if (parsed.data.shortName !== undefined) updateData.shortName = parsed.data.shortName;
+    if (parsed.data.description !== undefined) updateData.description = parsed.data.description || null;
+    if (parsed.data.address !== undefined) updateData.address = parsed.data.address || null;
+    if (parsed.data.city !== undefined) updateData.city = parsed.data.city || "Surabaya";
+    if (parsed.data.imageUrl !== undefined) updateData.imageUrl = parsed.data.imageUrl || null;
+    if (parsed.data.logoUrl !== undefined) updateData.logoUrl = parsed.data.logoUrl || null;
+    if (parsed.data.profileInfo !== undefined) {
+      updateData.profileInfo = parsed.data.profileInfo as Prisma.InputJsonValue;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return fail("Tidak ada perubahan data yang dikirim.", 400);
+    }
+
     const updated = await prisma.organization.update({
       where: { id: targetOrgId },
-      data: {
-        name: parsed.data.name,
-        shortName: parsed.data.shortName,
-        description: parsed.data.description || null,
-        address: parsed.data.address || null,
-        city: parsed.data.city || "Surabaya",
-        imageUrl: parsed.data.imageUrl || null,
-      },
+      data: updateData,
       select: {
         id: true,
         name: true,
@@ -57,6 +70,8 @@ export async function PATCH(request: Request) {
         address: true,
         city: true,
         imageUrl: true,
+        logoUrl: true,
+        profileInfo: true,
       },
     });
 

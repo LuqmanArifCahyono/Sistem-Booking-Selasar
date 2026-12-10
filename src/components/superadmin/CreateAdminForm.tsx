@@ -19,10 +19,9 @@ const POSITIONS = [
   { value: "FINANCE", label: "Keuangan", prefix: "finance" },
 ] as const;
 
-/** "Himasifo" -> "asifo", "BEM FISIP" -> "bemfisip". */
+/** "NugasSpace" -> "nugasspace", "Kolega Space" -> "kolegaspace". */
 function accountCode(shortName: string): string {
-  const compact = shortName.toLowerCase().replace(/\s+/g, "");
-  return compact.startsWith("hima") ? compact.slice(4) : compact;
+  return shortName.toLowerCase().replace(/[^a-z0-9]/g, "") || "mitra";
 }
 
 export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
@@ -177,7 +176,7 @@ export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="kahimasifo@gmail.com"
+            placeholder="managernugasspace@gmail.com"
             className={inputClass}
           />
         </div>
@@ -190,7 +189,7 @@ export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
             type="text"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="kahimasifo2026"
+            placeholder="managernugasspace2026"
             className={inputClass}
           />
         </div>

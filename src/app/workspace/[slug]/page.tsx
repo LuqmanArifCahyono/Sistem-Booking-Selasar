@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { syncWorkspaceSubscriptions } from "@/lib/subscription";
+import { normalizeMitraProfileInfo } from "@/lib/mitra-profile";
 import { WorkspaceDetailClient } from "@/components/workspace/WorkspaceDetailClient";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
 
@@ -57,6 +58,7 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
           icon: true,
           description: true,
           servings: true,
+          imageUrl: true,
         },
       },
     },
@@ -122,7 +124,16 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
     city: ws.city,
     rating: ws.rating,
     imageUrl: ws.imageUrl,
+    logoUrl: ws.logoUrl,
     colorHex: ws.colorHex,
+    profileInfo: normalizeMitraProfileInfo(ws.profileInfo, {
+      name: ws.name,
+      city: ws.city,
+      address: ws.address,
+      description: ws.description,
+      imageUrl: ws.imageUrl,
+      roomImages: ws.rooms.map((r) => r.imageUrl),
+    }),
     rooms: ws.rooms.map((r) => ({
       ...r,
       pricePerHour: Number(r.pricePerHour),
@@ -165,7 +176,9 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
               ? "calendar"
               : query.tab === "facilities"
                 ? "facilities"
-                : "rooms"
+                : query.tab === "about"
+                  ? "about"
+                  : "rooms"
         }
         initialRoomId={query.room}
         initialDate={query.date}

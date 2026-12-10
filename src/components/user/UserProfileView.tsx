@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import { downloadReceiptAsJpg, downloadReceiptAsPdf, type ReceiptExportData } from "@/lib/receipt-export";
+import type { TopSpenderItem } from "@/lib/top-spenders";
 
 export interface UserBookingCardItem {
   id: string;
@@ -49,10 +51,13 @@ interface UserProfileViewProps {
     name: string;
     email: string;
     phone: string;
+    imageUrl?: string | null;
     role: string;
   };
   bookings: UserBookingCardItem[];
   initialNotifications: UserNotificationItem[];
+  topSpenders?: TopSpenderItem[];
+  currentMonth?: string;
 }
 
 const MONTH_SHORT = [
@@ -132,8 +137,11 @@ export function UserProfileView({
   user,
   bookings,
   initialNotifications,
+  topSpenders = [],
+  currentMonth = "",
 }: UserProfileViewProps) {
   const router = useRouter();
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [filterTab, setFilterTab] = useState<"semua" | "aktif" | "riwayat">("semua");
   const [activeTicket, setActiveTicket] = useState<UserBookingCardItem | null>(null);
 
@@ -143,6 +151,8 @@ export function UserProfileView({
   const [profilePhone, setProfilePhone] = useState(user.phone);
   const [savedName, setSavedName] = useState(user.name);
   const [savedPhone, setSavedPhone] = useState(user.phone);
+  const [savedAvatar, setSavedAvatar] = useState<string | null>(user.imageUrl ?? null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
     null,
@@ -204,6 +214,20 @@ export function UserProfileView({
     [nonCancelled],
   );
 
+  const monthlySpent = useMemo(
+    () =>
+      (currentMonth
+        ? nonCancelled.filter((b) => b.date.startsWith(currentMonth))
+        : nonCancelled
+      ).reduce((sum, b) => sum + b.totalPrice, 0),
+    [nonCancelled, currentMonth],
+  );
+
+  const isMonthlyTopSpender = useMemo(() => {
+    const leader = topSpenders[0];
+    return Boolean(leader && leader.userId === user.id && leader.totalSpent > 0);
+  }, [topSpenders, user.id]);
+
   const totalHours = useMemo(
     () => nonCancelled.reduce((sum, b) => sum + b.durationHours, 0),
     [nonCancelled],
@@ -259,6 +283,7 @@ export function UserProfileView({
         body: JSON.stringify({
           name: profileName,
           phone: profilePhone,
+          imageUrl: savedAvatar ?? "",
         }),
       });
       const json = await res.json();
@@ -268,6 +293,7 @@ export function UserProfileView({
       }
       setSavedName(json.data.name);
       setSavedPhone(json.data.phone ?? "");
+      setSavedAvatar(json.data.imageUrl ?? null);
       setIsEditingProfile(false);
       setProfileNotice({ type: "ok", text: "Profil Anda berhasil diperbarui." });
       router.refresh();
@@ -275,6 +301,55 @@ export function UserProfileView({
       setProfileNotice({ type: "err", text: "Kesalahan jaringan saat menyimpan profil." });
     } finally {
       setSavingProfile(false);
+    }
+  }
+
+  async function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProfileNotice(null);
+
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setProfileNotice({ type: "err", text: "Format foto harus JPG, PNG, WebP, atau GIF." });
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const uploadRes = await fetch("/api/upload", { method: "POST", body: formData });
+      const uploadJson = await uploadRes.json();
+      if (!uploadRes.ok || !uploadJson?.data?.url) {
+        setProfileNotice({ type: "err", text: uploadJson?.error || "Gagal mengunggah foto profil." });
+        return;
+      }
+
+      const nextUrl = uploadJson.data.url as string;
+      const saveRes = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: savedName,
+          phone: savedPhone,
+          imageUrl: nextUrl,
+        }),
+      });
+      const saveJson = await saveRes.json();
+      if (!saveRes.ok) {
+        setProfileNotice({ type: "err", text: saveJson?.error || "Gagal menyimpan foto profil." });
+        return;
+      }
+
+      setSavedAvatar(saveJson.data.imageUrl ?? nextUrl);
+      setProfileNotice({ type: "ok", text: "Foto profil berhasil diperbarui." });
+      router.refresh();
+    } catch {
+      setProfileNotice({ type: "err", text: "Kesalahan jaringan saat mengunggah foto." });
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
     }
   }
 
@@ -298,11 +373,48 @@ export function UserProfileView({
           {/* Kartu Identitas Pengguna + Ubah Profil */}
           <section className="rounded-panel border border-accent/25 bg-surface p-6 space-y-5 shadow-[0_10px_30px_rgba(255,186,0,0.08)]">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-[#FFBA00] text-[#1C1C1C] font-bold text-lg flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(255,186,0,0.25)]">
-                {initials || "CS"}
+              <div className="relative shrink-0">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#FFBA00] text-[#1C1C1C] font-bold text-lg flex items-center justify-center shadow-[0_6px_16px_rgba(255,186,0,0.25)]">
+                  {savedAvatar ? (
+                    <img
+                      src={savedAvatar}
+                      alt={savedName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    initials || "VS"
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  title="Unggah foto profil"
+                  aria-label="Unggah foto profil"
+                  className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-foreground text-background border-2 border-surface flex items-center justify-center shadow-sm hover:bg-[#FFBA00] hover:text-[#1C1C1C] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                  </svg>
+                </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleAvatarSelect}
+                  className="hidden"
+                />
               </div>
               <div className="min-w-0">
-                <h1 className="text-lg font-bold text-foreground truncate">{savedName}</h1>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h1 className="text-lg font-bold text-foreground truncate">{savedName}</h1>
+                  {isMonthlyTopSpender && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-[10px] font-bold uppercase tracking-wider">
+                      ★ Top Spender Bulanan
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-muted truncate">{user.email}</p>
                 {savedPhone && (
                   <p className="text-xs text-muted font-mono tabular-nums mt-0.5">
@@ -405,14 +517,26 @@ export function UserProfileView({
                       className="rounded-panel border border-white bg-white dark:border-[#3A3A3A] dark:bg-[#303030] p-6 space-y-5 text-[#1C1C1C] dark:text-[#F5F5F5]"
                     >
             <div>
-              <span className="text-sm font-semibold text-foreground">
-                Ringkasan Sewa
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-foreground">
+                  Ringkasan Sewa
+                </span>
+                {isMonthlyTopSpender && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-[10px] font-bold uppercase tracking-wider">
+                    Top Spender Bulanan
+                  </span>
+                )}
+              </div>
               <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#FFBA00] mt-1">
                 Rp {totalSpent.toLocaleString("id-ID")}
               </div>
               <p className="text-xs text-muted mt-1">
-                Akumulasi biaya pemesanan aktif & selesai Anda.
+                Akumulasi biaya pemesanan aktif &amp; selesai Anda.
+                {monthlySpent > 0 && (
+                  <span className="block mt-0.5 font-mono text-foreground/80">
+                    Bulan ini: Rp {monthlySpent.toLocaleString("id-ID")}
+                  </span>
+                )}
               </p>
             </div>
 
@@ -454,6 +578,107 @@ export function UserProfileView({
                 Cek Kalender Ketersediaan
               </Link>
             </div>
+          </section>
+
+          {/* Menu Top Spender Bulanan */}
+          <section
+            aria-label="Top Spender Bulanan"
+            className="rounded-panel border border-line bg-surface p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFBA00] block">
+                  Peringkat Bulan Ini
+                </span>
+                <h2 className="text-base font-bold text-foreground">
+                  Top Spender Bulanan
+                </h2>
+              </div>
+              <Link
+                href="/wrapped"
+                className="text-xs font-semibold text-[#FFBA00] hover:underline"
+              >
+                Lihat Wrapped →
+              </Link>
+            </div>
+
+            {topSpenders.length === 0 ? (
+              <p className="text-xs text-muted">
+                Belum ada transaksi penyewa tercatat pada bulan ini.
+              </p>
+            ) : (
+              <div className="space-y-2.5 pt-1">
+                {topSpenders.slice(0, 3).map((spender, idx) => {
+                  const isSelf = spender.userId === user.id;
+                  const initial = spender.name.trim().charAt(0).toUpperCase() || "U";
+                  return (
+                    <div
+                      key={spender.userId}
+                      className={`p-3 rounded-control border flex items-center justify-between gap-3 ${
+                        idx === 0
+                          ? "border-[#FFBA00] bg-[#FFBA00]/10 shadow-[0_6px_18px_rgba(255,186,0,0.1)]"
+                          : "border-line bg-background"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="relative shrink-0">
+                          {idx === 0 && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -left-2 -top-3 z-10 inline-flex h-5 w-5 -rotate-[18deg] items-center justify-center drop-shadow-sm"
+                              title="Juara 1 Top Spender"
+                            >
+                              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 text-[#FFBA00]" fill="currentColor">
+                                <path d="M2.5 18.5h19v2h-19v-2Zm1.2-2.2L2 7.5l5.2 3.8L12 4.5l4.8 6.8L22 7.5l-1.7 8.8H3.7Z" />
+                              </svg>
+                            </span>
+                          )}
+                          {spender.imageUrl ? (
+                            <img
+                              src={spender.imageUrl}
+                              alt={spender.name}
+                              className={`h-10 w-10 rounded-full object-cover ${
+                                idx === 0
+                                  ? "ring-2 ring-[#FFBA00] ring-offset-1 ring-offset-surface"
+                                  : "border border-line"
+                              }`}
+                            />
+                          ) : (
+                            <span
+                              className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold ${
+                                idx === 0
+                                  ? "bg-[#FFBA00] text-[#1C1C1C]"
+                                  : "bg-surface-muted text-foreground border border-line"
+                              }`}
+                            >
+                              {initial}
+                            </span>
+                          )}
+                          <span
+                            className={`absolute -bottom-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[9px] font-bold shadow-xs ${
+                              idx === 0
+                                ? "bg-[#FFBA00] text-[#1C1C1C]"
+                                : "bg-surface text-muted border border-line"
+                            }`}
+                          >
+                            #{idx + 1}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-foreground truncate">
+                            {spender.name} {isSelf ? "(Anda)" : ""}
+                          </p>
+                          <p className="text-[11px] text-muted">{spender.sessions} sesi bulan ini</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold font-mono text-[#FFBA00] tabular-nums shrink-0">
+                        Rp {spender.totalSpent.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </aside>
 
@@ -716,15 +941,18 @@ export function UserProfileView({
         </div>
       </div>
 
-      {/* Modal E-Tiket & Struk Pembayaran */}
+      {/* Modal E-Tiket & Struk Pembayaran (tanpa scroll internal, bisa diunduh JPG/PDF) */}
       {activeTicket && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+          className="fixed inset-0 z-50 overflow-y-auto no-scrollbar bg-black/70 pt-24 pb-8 px-4 sm:px-6 flex items-start justify-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="ticket-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveTicket(null);
+          }}
         >
-          <div className="w-full max-w-md rounded-panel bg-surface border border-line p-6 space-y-5 shadow-xl">
+          <div className="my-auto w-full max-w-md rounded-panel bg-surface border border-line p-6 space-y-5 shadow-xl">
             <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
               <div>
                 <span className="text-xs font-mono text-accent font-semibold">
@@ -803,7 +1031,47 @@ export function UserProfileView({
               </div>
             </dl>
 
-            <div className="pt-2 flex justify-end">
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
+              {(() => {
+                const exportData: ReceiptExportData = {
+                  invoiceNumber: activeTicket.invoiceNumber,
+                  workspaceName: activeTicket.workspaceName,
+                  roomName: activeTicket.roomName,
+                  title: activeTicket.title,
+                  date: formatFriendlyDate(activeTicket.date),
+                  timeRange: `${activeTicket.startTime.replace(":", ".")} – ${activeTicket.endTime.replace(":", ".")} WIB`,
+                  durationLabel: `${formatDurationHours(activeTicket.durationHours)} jam`,
+                  customerName: savedName,
+                  customerPhone: savedPhone || undefined,
+                  paymentMethodLabel: formatPaymentLabel(activeTicket.paymentMethod),
+                  statusLabel: activeTicket.status === "DIBATALKAN" ? "DIBATALKAN" : "LUNAS",
+                  basePrice: activeTicket.basePrice,
+                  items: activeTicket.facilities.map((f) => ({
+                    name: f.name,
+                    quantity: f.quantity ?? 1,
+                    lineTotal: f.price * (f.quantity ?? 1),
+                  })),
+                  totalPrice: activeTicket.totalPrice,
+                };
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => downloadReceiptAsJpg(exportData)}
+                      className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                    >
+                      Download JPG
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadReceiptAsPdf(exportData)}
+                      className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                    >
+                      Download PDF
+                    </button>
+                  </>
+                );
+              })()}
               <Link
                 href={`/workspace/${activeTicket.workspaceSlug}`}
                 className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold transition-colors"
@@ -817,7 +1085,7 @@ export function UserProfileView({
 
       {cancelTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 pt-20 sm:pt-24 pb-6 px-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cancel-own-booking-title"
