@@ -1,0 +1,33 @@
+# Dependencies & build cache (installed/built on Vercel)
+/node_modules
+/.next
+/out
+/build
+/src/generated
+
+# Local database & backups
+/prisma/*.db
+/prisma/*.db-journal
+/database_backup
+*.sql
+
+# Environment files
+.env*
+!.env.example
+
+# Local runtime uploads (already migrated to Vercel Blob)
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# AI agent tools, skills, and internal docs (thousands of files not needed at runtime)
+/.agents
+/.claude
+/.cursor
+/.gemini
+/docs
+AGENTS.md
+instincts.md
+FRONTEND_CHANGELOG.md
+*.log
+cookies.txt
+cj_user.txt

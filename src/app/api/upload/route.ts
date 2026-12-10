@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { put } from "@vercel/blob";
 import { fail, ok, requireActor, toErrorResponse } from "@/lib/http";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -67,10 +68,25 @@ export async function POST(request: Request) {
       return fail("Isi berkas bukan file gambar yang valid.", 422);
     }
 
+    const filename = `img-${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
+
+    if (process.env.BLOB_READ_WRITE_TOKEN || (process.env.VERCEL && process.env.BLOB_STORE_ID)) {
+      const blob = await put(`uploads/${filename}`, buffer, {
+        access: "public",
+        contentType: file.type,
+      });
+      return ok({ url: blob.url, filename }, 201);
+    }
+
+    if (process.env.VERCEL) {
+      return fail(
+        "Penyimpanan foto cloud (BLOB_READ_WRITE_TOKEN) belum dikonfigurasi pada project Vercel.",
+        500,
+      );
+    }
+
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await mkdir(uploadDir, { recursive: true });
-
-    const filename = `img-${Date.now()}-${randomUUID().slice(0, 8)}.${ext}`;
     const targetPath = path.join(uploadDir, filename);
 
     await writeFile(targetPath, buffer);
