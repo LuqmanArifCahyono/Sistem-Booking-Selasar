@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -266,6 +266,29 @@ export function MitraPanelClient({
   const [slots, setSlots] = useState<AdminTimelineSlot[]>(initialSlots);
   const [stats, setStats] = useState<AdminStats>(initialStats);
   const [isPending, startTransition] = useTransition();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuRendered, setMobileMenuRendered] = useState(false);
+  const closeMenuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (closeMenuTimer.current) clearTimeout(closeMenuTimer.current);
+  }, []);
+
+  const toggleMobileMenu = () => {
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+      closeMenuTimer.current = setTimeout(() => setMobileMenuRendered(false), 300);
+      return;
+    }
+    if (closeMenuTimer.current) clearTimeout(closeMenuTimer.current);
+    setMobileMenuRendered(true);
+    setMobileMenuOpen(true);
+  };
+
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+    closeMenuTimer.current = setTimeout(() => setMobileMenuRendered(false), 300);
+  };
 
   // Sync props when switching workspace as Super Admin or refreshing
   const [prevWorkspaceId, setPrevWorkspaceId] = useState(workspace.id);
@@ -969,86 +992,85 @@ export function MitraPanelClient({
                 </p>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <ThemeToggle />
-              <SignOutButton compact />
+            <button
+              type="button"
+              className="group inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-foreground shadow-sm transition-all duration-200 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95"
+              aria-label={mobileMenuOpen ? "Tutup menu panel mitra" : "Buka menu panel mitra"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-mitra-navigation"
+              onClick={toggleMobileMenu}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path className={`hamburger-line hamburger-line-top ${mobileMenuOpen ? "is-open" : ""}`} d="M4 7h16" />
+                <path className={`hamburger-line hamburger-line-middle ${mobileMenuOpen ? "is-open" : ""}`} d="M4 12h16" />
+                <path className={`hamburger-line hamburger-line-bottom ${mobileMenuOpen ? "is-open" : ""}`} d="M4 17h16" />
+              </svg>
+            </button>
+          </div>
+
+          {mobileMenuRendered && (
+            <div id="mobile-mitra-navigation" className={`mobile-menu-panel mt-3 border-t border-line pt-3 ${mobileMenuOpen ? "is-opening" : "is-closing"}`}>
+              <nav aria-label="Navigasi panel mitra" className="flex flex-col gap-1">
+                {MITRA_TABS.map((tab) => {
+                  const isActive = activeTab === tab.key;
+                  const isLockedTab = isSubscriptionLocked && tab.key !== "langganan";
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => { if (!isLockedTab) handleSelectTab(tab.key); closeMobileMenu(); }}
+                      aria-current={isActive ? "page" : undefined}
+                      aria-disabled={isLockedTab || undefined}
+                      className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors ${isActive ? "bg-accent/10 font-semibold text-foreground" : isLockedTab ? "text-muted/70" : "text-foreground/80 hover:bg-surface-muted hover:text-foreground"}`}
+                    >
+                      {tab.icon}
+                      {tab.label}
+                      {isLockedTab && <span className="ml-auto text-[10px] font-bold text-status-cancelled">🔒</span>}
+                    </button>
+                  );
+                })}
+                {user.role === "SUPER_ADMIN" && (
+                  <Link
+                    href="/super-admin"
+                    onClick={closeMobileMenu}
+                    className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm text-foreground/80 transition-colors hover:bg-surface-muted hover:text-foreground"
+                  >
+                    Panel Super Admin
+                  </Link>
+                )}
+                <Link
+                  href={`/workspace/${workspace.slug}`}
+                  onClick={closeMobileMenu}
+                  className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm text-foreground/80 transition-colors hover:bg-surface-muted hover:text-foreground"
+                >
+                  Halaman Mitra
+                </Link>
+                <Link
+                  href="/kalender"
+                  onClick={closeMobileMenu}
+                  className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm text-foreground/80 transition-colors hover:bg-surface-muted hover:text-foreground"
+                >
+                  Kalender
+                </Link>
+                {user.role === "SUPER_ADMIN" && allWorkspacesForSuperAdmin && allWorkspacesForSuperAdmin.length > 0 && (
+                  <select
+                    aria-label="Pilih workspace mitra untuk ditinjau"
+                    value={workspace.slug}
+                    onChange={(e) => { router.push(`/admin?ws=${e.target.value}`); closeMobileMenu(); }}
+                    className="min-h-11 rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-foreground"
+                  >
+                    {allWorkspacesForSuperAdmin.map((w) => (
+                      <option key={w.id} value={w.slug}>Lihat Mitra: {w.shortName}</option>
+                    ))}
+                  </select>
+                )}
+                <div className="mt-1 flex items-center justify-between gap-2 border-t border-line pt-2">
+                  <ThemeToggle />
+                  <SignOutButton compact />
+                </div>
+              </nav>
             </div>
-          </div>
-
-          {/* Navigasi tab (mobile) */}
-          <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {MITRA_TABS.map((tab) => {
-              const isActive = activeTab === tab.key;
-              const isLockedTab = isSubscriptionLocked && tab.key !== "langganan";
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => handleSelectTab(tab.key)}
-                  aria-current={isActive ? "page" : undefined}
-                  aria-disabled={isLockedTab || undefined}
-                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-accent text-accent-foreground shadow-sm"
-                      : isLockedTab
-                        ? "border border-status-cancelled/35 bg-surface text-muted/70 hover:bg-status-cancelled/5"
-                        : "border border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
-                  }`}
-                >
-                  {tab.icon}
-                  {tab.label}
-                  {isLockedTab && (
-                    <span className="text-[10px] font-bold text-status-cancelled" title="Terkunci sampai langganan diperpanjang">
-                      🔒
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Pintasan — termasuk tombol kembali ke Panel Super Admin */}
-          <div className="mt-2 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {user.role === "SUPER_ADMIN" && (
-              <Link
-                href="/super-admin"
-                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-accent/30 bg-accent-soft px-3.5 py-1.5 text-[11px] font-bold text-accent transition-colors hover:bg-accent/15"
-              >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.75 19.5L8.25 12l7.5-7.5" />
-                </svg>
-                Panel Super Admin
-              </Link>
-            )}
-            <Link
-              href={`/workspace/${workspace.slug}`}
-              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-1.5 text-[11px] font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
-            >
-              Halaman Mitra
-            </Link>
-            <Link
-              href="/kalender"
-              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-1.5 text-[11px] font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
-            >
-              Kalender
-            </Link>
-            {user.role === "SUPER_ADMIN" &&
-              allWorkspacesForSuperAdmin &&
-              allWorkspacesForSuperAdmin.length > 0 && (
-                <select
-                  aria-label="Pilih workspace mitra untuk ditinjau"
-                  value={workspace.slug}
-                  onChange={(e) => router.push(`/admin?ws=${e.target.value}`)}
-                  className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[11px] font-semibold text-foreground"
-                >
-                  {allWorkspacesForSuperAdmin.map((w) => (
-                    <option key={w.id} value={w.slug}>
-                      Lihat Mitra: {w.shortName}
-                    </option>
-                  ))}
-                </select>
-              )}
-          </div>
+          )}
         </div>
 
         {/* Pil aksi melayang (desktop) */}
@@ -1353,7 +1375,7 @@ export function MitraPanelClient({
           <div className="space-y-6">
             {/* Preview Full Halaman Asli Mitra di Website Utama & Ruangan Aktif */}
             <section className="rounded-panel border border-line bg-surface overflow-hidden shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6 bg-surface-muted/40">
+              <div className="flex flex-col gap-3 border-b border-line bg-surface-muted/40 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-center gap-3 min-w-0">
                   {wsLogoUrl ? (
                     <img
@@ -1376,8 +1398,8 @@ export function MitraPanelClient({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-full border border-line bg-background p-0.5 text-[11px] font-semibold">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:w-auto">
+                  <div className="col-span-2 inline-flex w-fit rounded-full border border-line bg-background p-0.5 text-[11px] font-semibold sm:col-span-1">
                     <button
                       type="button"
                       onClick={() => setKontrolPreviewViewport("desktop")}
@@ -1404,21 +1426,21 @@ export function MitraPanelClient({
                   <button
                     type="button"
                     onClick={() => setPreviewRefreshNonce((n) => n + 1)}
-                    className="px-3 py-1.5 rounded-full border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
+                    className="min-h-10 rounded-full border border-line bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-muted cursor-pointer"
                   >
                     Muat Ulang
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowKontrolLivePage((v) => !v)}
-                    className="px-3 py-1.5 rounded-full border border-line bg-background hover:bg-surface-muted text-xs font-semibold text-foreground cursor-pointer"
+                    className="col-span-2 min-h-10 rounded-full border border-line bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-muted cursor-pointer sm:col-span-1"
                   >
                     {showKontrolLivePage ? "Sembunyikan Preview" : "Tampilkan Preview Halaman Asli"}
                   </button>
                   <Link
                     href={`/workspace/${workspace.slug}`}
                     target="_blank"
-                    className="px-3.5 py-1.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold transition-colors"
+                    className="col-span-2 inline-flex min-h-10 items-center justify-center rounded-full bg-[#FFBA00] px-3.5 py-1.5 text-xs font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] sm:col-span-1"
                   >
                     Buka Halaman Asli ↗
                   </Link>
@@ -1619,8 +1641,8 @@ export function MitraPanelClient({
         {activeTab === "katalog" && (
           <div className="space-y-8">
             {/* Bagian 1: Ubah Tentang Tempat / Caption Workspace */}
-            <section className="rounded-panel border border-line bg-surface p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
+            <section className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-5">
+              <div className="flex flex-col items-start gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-foreground">
                     Profil & Caption Tempat ({wsShortName})
@@ -1637,7 +1659,7 @@ export function MitraPanelClient({
                 </Link>
               </div>
 
-              <form onSubmit={handleSaveWorkspaceInfo} className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+              <form onSubmit={handleSaveWorkspaceInfo} className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 items-start">
                 <div className="space-y-4">
                   <div>
                     <label htmlFor="ws-name" className="block text-xs font-semibold text-muted mb-1">
@@ -1738,8 +1760,8 @@ export function MitraPanelClient({
 
               {/* Preview Langsung (Kartu Katalog & Halaman Asli Mitra di Web Utama) */}
               <div className="border-t border-line pt-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
                     <h3 className="text-sm font-bold text-foreground">
                       Pratinjau Tampilan di Website Utama
                     </h3>
@@ -1747,11 +1769,11 @@ export function MitraPanelClient({
                       Foto/logo baru langsung terlihat pada preview kartu sebelum disimpan; klik &quot;Simpan Perubahan Tempat&quot; untuk memperbarui halaman website utama.
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 rounded-full border border-line bg-background p-1 text-xs font-semibold">
+                  <div className="flex w-full max-w-full flex-wrap items-center gap-1.5 rounded-full border border-line bg-background p-1 text-xs font-semibold sm:w-auto">
                     <button
                       type="button"
                       onClick={() => setKelolaPreviewTab("card")}
-                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                      className={`min-h-9 flex-1 px-3 py-1 rounded-full text-center transition-colors cursor-pointer sm:flex-none ${
                         kelolaPreviewTab === "card"
                           ? "bg-[#FFBA00] text-[#1C1C1C]"
                           : "text-muted hover:text-foreground"
@@ -1762,7 +1784,7 @@ export function MitraPanelClient({
                     <button
                       type="button"
                       onClick={() => setKelolaPreviewTab("live")}
-                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                      className={`min-h-9 flex-1 px-3 py-1 rounded-full text-center transition-colors cursor-pointer sm:flex-none ${
                         kelolaPreviewTab === "live"
                           ? "bg-[#FFBA00] text-[#1C1C1C]"
                           : "text-muted hover:text-foreground"
@@ -1861,8 +1883,8 @@ export function MitraPanelClient({
 
             {/* Bagian 2: Kelola Ruangan yang Disewakan */}
             <section className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <h2 className="text-base sm:text-lg font-bold text-foreground">
                     Ruangan yang Disewakan
                   </h2>
@@ -1874,7 +1896,7 @@ export function MitraPanelClient({
                 <button
                   type="button"
                   onClick={openCreateRoomModal}
-                  className="px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                  className="w-full px-4 py-2 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                 >
                   + Tambah Ruangan Baru
                 </button>
@@ -1930,11 +1952,11 @@ export function MitraPanelClient({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                         <button
                           type="button"
                           onClick={() => openEditRoomModal(rm)}
-                          className="flex-1 px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer transition-colors"
+                          className="w-full px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                                                   >
                                                     Ubah Ruangan
                         </button>
@@ -2005,8 +2027,8 @@ export function MitraPanelClient({
                               <span className="text-muted">Kapasitas {rm.capacity} org</span>
                               <span className="font-bold font-mono text-accent">Rp {rm.pricePerHour.toLocaleString("id-ID")}/jam</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <button type="button" onClick={() => openEditRoomModal(rm)} className="flex-1 px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer transition-colors">Ubah Ruangan</button>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                              <button type="button" onClick={() => openEditRoomModal(rm)} className="w-full px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer transition-colors sm:w-auto">Ubah Ruangan</button>
                               <button type="button" onClick={() => handleToggleRoomActive(rm, true)} className="px-3 py-1.5 rounded-control border border-[#FFBA00] bg-[#FFBA00] text-[#172033] hover:bg-[#FFD04D] text-xs font-semibold cursor-pointer transition-colors">Aktifkan</button>
                             </div>
                           </div>
@@ -2021,7 +2043,7 @@ export function MitraPanelClient({
 
             {/* Bagian 3: Kelola Menu Kafe, Paket Rekomendasi & Fasilitas */}
             <section className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className="text-base sm:text-lg font-bold text-foreground">
                     Menu Kafe, Paket Rekomendasi &amp; Fasilitas
@@ -2032,25 +2054,25 @@ export function MitraPanelClient({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 sm:shrink-0">
                   <button
                     type="button"
                     onClick={() => openCreateFacilityModal("MENU_PACKAGE")}
-                    className="px-3.5 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                   >
                     + Paket Menu
                   </button>
                   <button
                     type="button"
                     onClick={() => openCreateFacilityModal("MENU")}
-                    className="px-3.5 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                   >
                     + Menu Satuan
                   </button>
                   <button
                     type="button"
                     onClick={() => openCreateFacilityModal("EQUIPMENT")}
-                    className="px-4 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#172033] text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full px-4 py-2 rounded-control border border-[#FFBA00] bg-[#FFBA00] hover:bg-[#FFD04D] text-[#172033] text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                   >
                     + Tambah Fasilitas
                   </button>
@@ -2109,11 +2131,11 @@ export function MitraPanelClient({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 pt-2 border-t border-line">
+                        <div className="grid grid-cols-1 gap-2 pt-2 border-t border-line sm:grid-cols-[minmax(0,1fr)_auto]">
                           <button
                             type="button"
                             onClick={() => openEditFacilityModal(fac)}
-                            className="flex-1 px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer"
+                            className="w-full px-3 py-1.5 rounded-control bg-[#F0F0F0] text-[#1C1C1C] hover:bg-[#E5E5E5] text-xs font-semibold cursor-pointer sm:w-auto"
                                                       >
                                                         Ubah
                           </button>
@@ -2138,9 +2160,9 @@ export function MitraPanelClient({
         {activeTab === "tentang" && (
           <form onSubmit={handleSaveProfileInfo} className="space-y-6">
             {/* 1. Cerita Brand & Info Akses */}
-            <section className="rounded-panel border border-line bg-surface p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-                <div>
+            <section className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-5">
+              <div className="flex flex-col items-start gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <h2 className="text-base sm:text-lg font-bold text-foreground">
                     Cerita Brand &amp; Informasi Lokasi
                   </h2>
@@ -2151,7 +2173,7 @@ export function MitraPanelClient({
                 <Link
                   href={`/workspace/${workspace.slug}?tab=about`}
                   target="_blank"
-                  className="px-3.5 py-1.5 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold transition-colors"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-[#FFBA00] px-3.5 py-2 text-center text-xs font-bold text-[#1C1C1C] transition-colors hover:bg-[#FFD04D] sm:w-auto"
                 >
                   Lihat Halaman Tentang Mitra ↗
                 </Link>
@@ -2189,8 +2211,8 @@ export function MitraPanelClient({
             </section>
 
             {/* 2. Jam Operasional & Kontak Resmi */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+            <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+              <div className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-4">
                 <h2 className="text-base font-bold text-foreground border-b border-line pb-3">
                   Jam Operasional Umum
                 </h2>
@@ -2237,11 +2259,11 @@ export function MitraPanelClient({
                 </div>
               </div>
 
-              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+              <div className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-4">
                 <h2 className="text-base font-bold text-foreground border-b border-line pb-3">
                   Kontak Resmi &amp; Peta Lokasi
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="contact-wa" className="block text-xs font-semibold text-muted mb-1">
                       WhatsApp Admin Tempat
@@ -2299,8 +2321,8 @@ export function MitraPanelClient({
             </section>
 
             {/* 3. Cocok Untuk (Vibe Tags) & Fasilitas Gedung */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
+            <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+              <div className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-4">
                 <div>
                   <h2 className="text-base font-bold text-foreground">Cocok Untuk (Vibe &amp; Kebutuhan)</h2>
                   <p className="text-xs text-muted mt-0.5">Klik untuk mengaktifkan/nonaktifkan tag suasana tempat Anda.</p>
@@ -2325,7 +2347,7 @@ export function MitraPanelClient({
                     );
                   })}
                 </div>
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     value={customVibeInput}
@@ -2342,7 +2364,7 @@ export function MitraPanelClient({
                         setCustomVibeInput("");
                       }
                     }}
-                    className="px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                   >
                     Tambah
                   </button>
@@ -2374,7 +2396,7 @@ export function MitraPanelClient({
                     );
                   })}
                 </div>
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     value={customAmenityInput}
@@ -2391,7 +2413,7 @@ export function MitraPanelClient({
                         setCustomAmenityInput("");
                       }
                     }}
-                    className="px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                   >
                     Tambah
                   </button>
@@ -2400,9 +2422,9 @@ export function MitraPanelClient({
             </section>
 
             {/* 4. Galeri Foto Suasana & Tata Tertib */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
-                <div className="flex items-center justify-between">
+            <section className="grid grid-cols-1 gap-4 items-start sm:gap-6 lg:grid-cols-2">
+              <div className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-4">
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="text-base font-bold text-foreground">Galeri Suasana Tempat</h2>
                     <p className="text-xs text-muted mt-0.5">Maksimal 8 foto suasana interior, area kerja, &amp; sudut kafe.</p>
@@ -2475,9 +2497,9 @@ export function MitraPanelClient({
                 )}
               </div>
 
-              <div className="rounded-panel border border-line bg-surface p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
+              <div className="rounded-panel border border-line bg-surface p-4 sm:p-6 space-y-4">
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
                     <h2 className="text-base font-bold text-foreground">Tata Tertib &amp; Kebijakan Penggunaan</h2>
                     <p className="text-xs text-muted mt-0.5">Ditampilkan bernomor kepada penyewa sebelum reservasi.</p>
                   </div>
@@ -2516,7 +2538,7 @@ export function MitraPanelClient({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     value={newRuleInput}
@@ -2533,7 +2555,7 @@ export function MitraPanelClient({
                         setNewRuleInput("");
                       }
                     }}
-                    className="px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full px-3.5 py-2 rounded-control border border-line bg-surface-muted hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors sm:w-auto"
                   >
                     Tambah
                   </button>
@@ -2542,28 +2564,28 @@ export function MitraPanelClient({
             </section>
 
             {/* Tombol Simpan + Preview Live Halaman Tentang Mitra */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-line bg-surface p-5">
+            <div className="flex flex-col items-stretch gap-3 rounded-panel border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <p className="text-xs text-muted">
                 Setelah disimpan, penyewa dapat langsung membaca seluruh profil ini pada tab <strong className="text-foreground">Tentang Mitra</strong> di halaman publik.
               </p>
               <button
                 type="submit"
                 disabled={savingProfileInfo}
-                className="px-6 py-2.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold cursor-pointer transition-colors disabled:opacity-60"
+                className="w-full px-6 py-2.5 rounded-control bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold cursor-pointer transition-colors disabled:opacity-60 sm:w-auto"
               >
                 {savingProfileInfo ? "Menyimpan..." : "Simpan Informasi Tentang Mitra"}
               </button>
             </div>
 
             <div className="overflow-hidden rounded-panel border border-line bg-surface">
-              <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-muted/60 px-4 py-2.5 text-xs">
-                <span className="font-mono text-muted truncate">
+              <div className="flex flex-col items-start gap-2 border-b border-line bg-surface-muted/60 px-4 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0 max-w-full truncate font-mono text-muted">
                   Preview Langsung: /workspace/{workspace.slug}?tab=about
                 </span>
                 <button
                   type="button"
                   onClick={() => setPreviewRefreshNonce((n) => n + 1)}
-                  className="font-semibold text-foreground hover:text-accent cursor-pointer"
+                  className="shrink-0 font-semibold text-foreground hover:text-accent cursor-pointer"
                 >
                   Muat Ulang Preview
                 </button>

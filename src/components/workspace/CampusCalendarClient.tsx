@@ -813,12 +813,12 @@ export function CampusCalendarClient({
           className="rounded-[28px] bg-surface p-5 sm:p-7 lg:p-8 shadow-[0_14px_42px_rgba(0,0,0,0.07)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.45)] space-y-7"
         >
           {/* BAR ATAS CARD: Kiri = Kalender & Buku Log (dengan icon) | Kanan = Search bar (dengan icon) */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex w-full flex-nowrap items-center gap-1 sm:gap-2.5 md:w-auto">
               <button
                 type="button"
                 onClick={() => setMainTab("kalender")}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 px-2 py-2.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer sm:flex-none sm:gap-2 sm:px-4 sm:text-sm ${
                   mainTab === "kalender"
                     ? "bg-[#1C1C1C] text-white shadow-[0_6px_18px_rgba(0,0,0,0.2)] dark:bg-[#FFBA00] dark:text-[#242424]"
                     : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#8A8A8A]/18"
@@ -844,7 +844,7 @@ export function CampusCalendarClient({
               <button
                 type="button"
                 onClick={() => setMainTab("bukulog")}
-                className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`relative inline-flex min-w-0 flex-1 items-center justify-center gap-1 px-2 py-2.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer sm:flex-none sm:gap-2 sm:px-4 sm:text-sm ${
                   mainTab === "bukulog"
                     ? "bg-[#1C1C1C] text-white shadow-[0_6px_18px_rgba(0,0,0,0.2)] dark:bg-[#FFBA00] dark:text-[#242424]"
                     : "bg-surface-muted text-muted hover:text-foreground hover:bg-[#8A8A8A]/18"
@@ -878,7 +878,7 @@ export function CampusCalendarClient({
                   setBookingSuccess(null);
                   setShowQuickBooking(true);
                 }}
-                className="inline-flex items-center gap-2 rounded-full bg-[#FFBA00] px-4 py-2.5 text-xs font-semibold text-[#1C1C1C] shadow-[0_4px_12px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer"
+                className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-[#FFBA00] px-2 py-2.5 text-[11px] font-semibold text-[#1C1C1C] shadow-[0_4px_12px_rgba(255,186,0,0.22)] transition-colors hover:bg-[#FFD04D] cursor-pointer sm:flex-none sm:gap-2 sm:px-4 sm:text-xs"
               >
                 <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" d="M12 5v14M5 12h14" />
@@ -1001,9 +1001,9 @@ export function CampusCalendarClient({
                         onClick={() => toggleWorkspaceChecked(ws.id)}
                         className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs transition-colors hover:bg-surface-muted cursor-pointer"
                       >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span className={`w-4 h-4 rounded-md flex items-center justify-center border ${checked ? "bg-[#FFBA00] border-[#FFBA00] text-[#1C1C1C]" : "border-line text-transparent"}`}>
-                            <svg aria-hidden="true" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${checked ? "border-[#FFBA00] bg-[#FFBA00] text-[#1C1C1C]" : "border-[#737373] bg-[#F5F5F5] text-transparent dark:border-[#A3A3A3] dark:bg-[#2A2A2A]"}`}>
+                            <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                           </span>
                           <span className="truncate">{ws.shortName}</span>
                         </span>
@@ -1024,8 +1024,8 @@ export function CampusCalendarClient({
               {mainTab === "kalender" ? (
                 <>
                   {/* Header Kalender Tengah: Kiri = [<] Nama Bulan [>] (rata kiri dengan tanggalan) | Kanan = Harian / Mingguan / Bulanan */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                      <div className="flex items-center justify-center gap-2 sm:justify-start">
                       <button
                         type="button"
                         onClick={() => shiftMonthOrPeriod(-1)}
@@ -1068,8 +1068,8 @@ export function CampusCalendarClient({
                     </div>
 
                     {/* Opsi Harian, Mingguan, Bulanan (Tanpa Pembungkus Tambahan) */}
-                    <div className="flex items-center gap-1">
-                      {(
+                    <div className="flex flex-wrap items-center justify-center gap-1 sm:justify-end">
+                                          {(
                         [
                           { id: "harian", label: "Harian" },
                           { id: "mingguan", label: "Mingguan" },
@@ -1094,12 +1094,13 @@ export function CampusCalendarClient({
 
                   {/* VIEW 1: BULANAN */}
                   {calendarMode === "bulanan" && (
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-7 gap-1.5 text-center">
+                    <>
+                    <div className="hidden sm:block space-y-2">
+                      <div className="grid grid-cols-7 gap-0.5 text-center sm:gap-1.5">
                         {DAY_HEADERS.map((dayName) => (
                           <div
                             key={dayName}
-                            className="py-1 text-[11px] font-bold uppercase tracking-wider text-muted"
+                            className="truncate py-1 text-[9px] font-bold uppercase tracking-wider text-muted sm:text-[11px]"
                           >
                             {dayName}
                           </div>
@@ -1117,7 +1118,7 @@ export function CampusCalendarClient({
                               key={cell.iso}
                               type="button"
                               onClick={() => handleSelectDateFromCalendar(cell.iso)}
-                              className={`calendar-cell h-[82px] overflow-hidden p-1.5 rounded-[4px] border flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group sm:h-auto sm:min-h-[92px] ${
+                              className={`calendar-cell h-[76px] overflow-hidden p-1 rounded-lg border flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group sm:h-auto sm:min-h-[92px] sm:rounded-[4px] sm:p-1.5 ${
                                 isSelected
                                   ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85 dark:shadow-[0_10px_24px_rgba(255,255,255,0.18)]"
                                   : cell.inMonth
@@ -1157,14 +1158,42 @@ export function CampusCalendarClient({
                         })}
                       </div>
                     </div>
+                    <div className="space-y-4 rounded-2xl border border-[#FFBA00]/20 bg-gradient-to-b from-[#FFBA00]/[0.04] to-transparent p-3 sm:hidden">
+                                          <div className="grid grid-cols-7 rounded-xl border border-line/70 bg-surface-muted/60 py-2 text-center">
+                                            {DAY_HEADERS.map((dayName) => <div key={dayName} className="text-[10px] font-bold uppercase tracking-wide text-[#A87800] dark:text-[#FFCA3A]">{dayName.slice(0, 2)}</div>)}
+                        {monthGrid.map((cell) => {
+                          const cellItems = filteredBookings.filter((booking) => booking.date === cell.iso);
+                          const isSelected = cell.iso === selectedDate;
+                          return (
+                            <button key={cell.iso} type="button" onClick={() => handleSelectDateFromCalendar(cell.iso)} aria-label={`${cell.dayNumber}, ${cellItems.length} jadwal`} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border transition-all ${isSelected ? "border-[#FFBA00] bg-[#FFBA00]/15 shadow-[0_4px_12px_rgba(255,186,0,0.18)]" : cellItems.length ? "border-[#4C9AC4]/60 bg-surface shadow-[0_2px_8px_rgba(76,154,196,0.08)] hover:border-[#4C9AC4]" : "border-[#D4D4D4] bg-surface/50 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-[#FFBA00]/65 hover:bg-surface-muted dark:border-[#525252]"}`}>
+                              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${isSelected ? "bg-[#FFBA00] text-[#1C1C1C] shadow-[0_3px_8px_rgba(255,186,0,0.35)]" : cell.inMonth ? "text-foreground" : "text-muted/45"}`}>{cell.dayNumber}</span>
+                              <span className="flex h-1.5 items-center gap-0.5">{cellItems.slice(0, 3).map((booking) => <i key={booking.id} className={`h-1 w-1 rounded-full ${booking.organizationShortName?.toLowerCase().includes("sinergi") ? "bg-[#D86A98]" : "bg-[#4C9AC4]"}`} />)}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="rounded-2xl border border-line/70 bg-surface/70 p-3 shadow-[0_4px_14px_rgba(0,0,0,0.04)]">
+                                              <div className="mb-3 flex items-center gap-2 border-b border-[#FFBA00]/35 pb-2">
+                                                <span className="h-2 w-2 rounded-full bg-[#FFBA00] shadow-[0_0_0_4px_rgba(255,186,0,0.15)]" />
+                                                <p className="text-xs font-bold text-foreground">{formatReadableDate(selectedDate)}</p>
+                                              </div>
+                        {filteredBookings.filter((booking) => booking.date === selectedDate).length ? (
+                          <div className="space-y-2">{filteredBookings.filter((booking) => booking.date === selectedDate).map((booking, index) => <div key={booking.id} className="calendar-agenda-card rounded-2xl px-4 py-3.5 text-left"><button type="button" onClick={() => setInspectBooking(booking)} className="group flex w-full items-start gap-2.5 text-left text-xs text-white transition-colors"><span className="shrink-0 pt-0.5 font-mono text-xs font-bold text-white underline decoration-[#FFBA00] decoration-2 underline-offset-4">{index + 1}</span><span className="min-w-0 flex-1 space-y-0.5"><span className="block font-bold">{booking.title}</span><span className="block text-[11px] text-white/75">Mitra: {booking.organizationShortName || booking.organizationName}</span><span className="block text-[11px] text-white/75">Ruangan: {booking.roomName}</span><span className="block text-[11px] text-white/75">Jam: <span className="font-mono font-semibold text-[#FFBA00]">{booking.startTime} - {booking.endTime}</span></span></span><span className="detail-link shrink-0 pt-0.5 text-[11px] font-semibold text-[#FFBA00]">Cek detail</span></button></div>)}</div>
+                          ) : <p className="rounded-xl bg-surface-muted px-3 py-3 text-center text-xs text-muted">Tidak ada jadwal pada tanggal ini.</p>}
+                      </div>
+                    </div>
+                    </>
                   )}
 
-                  {/* VIEW 2: MINGGUAN — grid kalender seperti tampilan bulanan */}
+                  {/* VIEW 2: MINGGUAN */}
                   {calendarMode === "mingguan" && (
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-7 gap-1.5 text-center">
+                    <>
+                    <div className="hidden sm:block space-y-2">
+                      <div className="grid grid-cols-7 gap-0.5 text-center sm:gap-1.5">
                         {DAY_HEADERS.map((dayName) => (
-                          <div key={dayName} className="py-1 text-[11px] font-bold uppercase tracking-wider text-muted">{dayName}</div>
+                          <div key={dayName} className="truncate py-1 text-[9px] font-bold uppercase tracking-wider text-muted sm:text-[11px]">
+                            {dayName}
+                          </div>
                         ))}
                       </div>
                       <div className="grid w-full grid-cols-7 gap-0.5">
@@ -1174,7 +1203,7 @@ export function CampusCalendarClient({
                           const [, , dayNumber] = iso.split("-").map(Number);
                           return (
                             <button key={iso} type="button" onClick={() => handleSelectDateFromCalendar(iso)}
-                              className={`calendar-cell h-[82px] overflow-hidden p-1.5 rounded-[4px] border flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer sm:h-auto sm:min-h-[120px] ${isSelected ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85" : "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
+                              className={`calendar-cell h-[76px] overflow-hidden p-1 rounded-lg border flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer sm:h-auto sm:min-h-[120px] sm:rounded-[4px] sm:p-1.5 ${isSelected ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85" : "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
                               <div className="flex w-full items-center justify-start">
                                 <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isSelected ? "bg-[#FFBA00] text-[#1C1C1C]" : "text-[#1C1C1C] dark:text-[#FFBA00]"}`}>{dayNumber}</span>
                               </div>
@@ -1188,6 +1217,24 @@ export function CampusCalendarClient({
                         })}
                       </div>
                     </div>
+                    <div className="space-y-3 sm:hidden">
+                      {weekDates.map((iso) => {
+                        const [, , dayNumber] = iso.split("-").map(Number);
+                        const items = filteredBookings.filter((booking) => booking.date === iso);
+                        const date = new Date(`${iso}T12:00:00`);
+                        const label = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long" }).format(date);
+                        return (
+                          <div key={iso} className={`rounded-2xl border p-3 shadow-[0_4px_14px_rgba(0,0,0,0.04)] transition-colors ${iso === selectedDate ? "border-[#FFBA00] bg-gradient-to-br from-[#FFBA00]/15 to-[#FFBA00]/5 shadow-[0_6px_18px_rgba(255,186,0,0.14)]" : "border-line/80 bg-surface hover:border-[#FFBA00]/45"}`}>
+                            <button type="button" onClick={() => handleSelectDateFromCalendar(iso)} className="mb-2 flex w-full items-center justify-between text-left">
+                              <span className="text-sm font-semibold capitalize text-foreground">{label}</span>
+                              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#FFBA00]/45 bg-[#FFBA00]/10 text-sm font-bold text-foreground shadow-[0_3px_8px_rgba(255,186,0,0.12)]">{dayNumber}</span>
+                            </button>
+                            {items.length ? <div className="space-y-2">{items.map((booking, index) => <div key={booking.id} className="calendar-agenda-card rounded-2xl px-4 py-3.5 text-left"><button type="button" onClick={() => setInspectBooking(booking)} className="group flex w-full items-start gap-2.5 text-left text-xs text-white transition-colors"><span className="shrink-0 pt-0.5 font-mono text-xs font-bold text-white underline decoration-[#FFBA00] decoration-2 underline-offset-4">{index + 1}</span><span className="min-w-0 flex-1 space-y-0.5"><span className="block font-bold">{booking.title}</span><span className="block text-[11px] text-white/75">Mitra: {booking.organizationShortName || booking.organizationName}</span><span className="block text-[11px] text-white/75">Ruangan: {booking.roomName}</span><span className="block text-[11px] text-white/75">Jam: <span className="font-mono font-semibold text-[#FFBA00]">{booking.startTime} - {booking.endTime}</span></span></span><span className="detail-link shrink-0 pt-0.5 text-[11px] font-semibold text-[#FFBA00]">Cek detail</span></button></div>)}</div> : <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-xs text-muted">Belum ada jadwal</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    </>
                   )}
 
                   {/* VIEW 3: HARIAN (Disusun ke bawah agar tulisan tidak keluar shape & tanpa panah pada "Pilih jam ini") */}

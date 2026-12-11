@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { AuthTriggerButton } from "@/components/auth/AuthTriggerButton";
@@ -26,6 +26,23 @@ const NAV_ITEMS: { href: string; label: string; match: PublicNavbarProps["active
 
 export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuRendered, setMenuRendered] = useState(false);
+  const menuCloseTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (menuOpen) {
+      if (menuCloseTimer.current !== null) window.clearTimeout(menuCloseTimer.current);
+      setMenuRendered(true);
+      return;
+    }
+
+    menuCloseTimer.current = window.setTimeout(() => setMenuRendered(false), 280);
+    return () => {
+      if (menuCloseTimer.current !== null) window.clearTimeout(menuCloseTimer.current);
+    };
+  }, [menuOpen]);
+
+  const closeMenu = () => setMenuOpen(false);
 
   const accountAction = user ? (
     <Link
@@ -85,21 +102,23 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
             </div>
             <button
               type="button"
-              className="inline-flex size-10 items-center justify-center rounded-xl border border-line bg-surface text-foreground shadow-sm transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+              className="group inline-flex size-10 items-center justify-center rounded-xl border border-line bg-surface text-foreground shadow-sm transition-all duration-200 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95 md:hidden"
               aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
               aria-expanded={menuOpen}
               aria-controls="mobile-primary-navigation"
               onClick={() => setMenuOpen((open) => !open)}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                {menuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+                <path className={`hamburger-line hamburger-line-top ${menuOpen ? "is-open" : ""}`} d="M4 7h16" />
+                <path className={`hamburger-line hamburger-line-middle ${menuOpen ? "is-open" : ""}`} d="M4 12h16" />
+                <path className={`hamburger-line hamburger-line-bottom ${menuOpen ? "is-open" : ""}`} d="M4 17h16" />
               </svg>
             </button>
           </div>
         </div>
 
-        {menuOpen && (
-          <div id="mobile-primary-navigation" className="mt-3 border-t border-line pt-3 md:hidden">
+        {menuRendered && (
+          <div id="mobile-primary-navigation" className={`mobile-menu-panel mt-3 border-t border-line pt-3 md:hidden ${menuOpen ? "is-opening" : "is-closing"}`}>
             <nav aria-label="Navigasi mobile" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
                 const isActive = activePath === item.match;
@@ -108,8 +127,8 @@ export function PublicNavbar({ activePath = "/", user }: PublicNavbarProps) {
                     key={item.href}
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
-                    onClick={() => setMenuOpen(false)}
-                    className={`flex min-h-11 items-center rounded-xl px-3 text-sm transition-colors ${isActive ? "bg-accent/10 font-semibold text-foreground" : "text-foreground/80 hover:bg-surface-muted hover:text-foreground"}`}
+                    onClick={() => { setMenuOpen(false); }}
+                    className={`flex min-h-11 items-center rounded-xl px-3 py-2 text-sm transition-colors ${isActive ? "bg-accent/10 font-semibold text-foreground" : "text-foreground/80 hover:bg-surface-muted hover:text-foreground"}`}
                   >
                     {item.label}
                   </Link>

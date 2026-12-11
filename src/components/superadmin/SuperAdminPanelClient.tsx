@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -173,6 +173,36 @@ export function SuperAdminPanelClient({
   auditLogs,
 }: SuperAdminPanelClientProps) {
   const [activeView, setActiveView] = useState<SuperAdminViewKey>("ringkasan");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuRendered, setMobileMenuRendered] = useState(false);
+  const closeMenuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (closeMenuTimer.current) clearTimeout(closeMenuTimer.current);
+  }, []);
+
+  function toggleMobileMenu() {
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+      closeMenuTimer.current = setTimeout(() => setMobileMenuRendered(false), 300);
+      return;
+    }
+    if (closeMenuTimer.current) clearTimeout(closeMenuTimer.current);
+    setMobileMenuRendered(true);
+    setMobileMenuOpen(true);
+  }
+
+  function closeMobileMenu() {
+    setMobileMenuOpen(false);
+    closeMenuTimer.current = setTimeout(() => setMobileMenuRendered(false), 300);
+  }
+
+  function selectMobileView(key: SuperAdminViewKey) {
+    setActiveView(key);
+    closeMobileMenu();
+  }
+
+  const mobileMenuState = mobileMenuOpen ? "is-opening" : "is-closing";
 
   const pendingPartnersCount = useMemo(
     () =>
@@ -208,32 +238,51 @@ export function SuperAdminPanelClient({
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <div className="w-[110px]">
-                <SignOutButton />
-              </div>
-            </div>
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="super-admin-mobile-nav"
+              onClick={toggleMobileMenu}
+              className="group inline-flex size-10 items-center justify-center rounded-xl border border-line bg-surface text-foreground shadow-sm transition-all duration-200 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path className={`hamburger-line hamburger-line-top ${mobileMenuOpen ? "is-open" : ""}`} d="M4 7h16" />
+                <path className={`hamburger-line hamburger-line-middle ${mobileMenuOpen ? "is-open" : ""}`} d="M4 12h16" />
+                <path className={`hamburger-line hamburger-line-bottom ${mobileMenuOpen ? "is-open" : ""}`} d="M4 17h16" />
+              </svg>
+            </button>
           </div>
 
-          {/* Navigasi view (mobile) */}
-          <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {(Object.keys(VIEW_META) as SuperAdminViewKey[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveView(key)}
-                aria-current={activeView === key ? "page" : undefined}
-                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
-                  activeView === key
-                    ? "bg-[#FFBA00] text-[#1C1C1C]"
-                    : "border border-line bg-surface text-muted"
-                }`}
-              >
-                {VIEW_META[key].title}
-              </button>
-            ))}
-          </div>
+          {mobileMenuRendered && (
+            <nav id="super-admin-mobile-nav" className={`mobile-menu-panel mt-3 grid grid-cols-1 gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-lg ${mobileMenuState}`}>
+              <Link href="/" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-surface-muted hover:text-foreground">
+                Beranda
+              </Link>
+              <Link href="/admin" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-surface-muted hover:text-foreground">
+                Portal Mitra
+              </Link>
+              <Link href="/kalender" onClick={closeMobileMenu} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-surface-muted hover:text-foreground">
+                Kalender
+              </Link>
+              <div className="my-1 border-t border-line" />
+              {(Object.keys(VIEW_META) as SuperAdminViewKey[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => selectMobileView(key)}
+                    aria-current={activeView === key ? "page" : undefined}
+                    className={`flex items-center rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-all ${activeView === key ? "bg-[#FFBA00] text-[#1C1C1C]" : "text-muted hover:bg-surface-muted hover:text-foreground"}`}
+                  >
+                    {VIEW_META[key].title}
+                  </button>
+                ))}
+                <div className="mt-1 flex items-center justify-between gap-1.5 border-t border-line pt-1.5">
+                  <ThemeToggle />
+                  <SignOutButton compact />
+                </div>
+            </nav>
+          )}
         </div>
 
         {/* Pil aksi melayang (desktop) */}

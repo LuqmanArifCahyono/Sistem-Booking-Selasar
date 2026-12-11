@@ -326,7 +326,7 @@ export function AdminSidebar({
         </button>
 
         {/* Profile Card & Logout */}
-        <div className="pt-2 border-t border-line flex items-center justify-between">
+        <div className="pt-2 border-t border-line flex flex-col gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-accent text-accent-foreground flex items-center justify-center text-xs font-bold shrink-0">
               {user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}
@@ -348,7 +348,7 @@ export function AdminSidebar({
           <button
             type="button"
             onClick={onOpenLogout}
-            className="text-xs font-semibold text-status-cancelled hover:opacity-80 px-2.5 py-1 rounded-lg hover:bg-status-cancelled/10 transition-colors cursor-pointer"
+            className="inline-flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
             title="Keluar dari Panel Admin"
           >
             Keluar
