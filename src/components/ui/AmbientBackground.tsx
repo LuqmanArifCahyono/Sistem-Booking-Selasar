@@ -11,7 +11,7 @@ export function AmbientBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden sm:block"
     >
       {/* Gradient atas lembut menyatu ke latar putih / charcoal gelap */}
       <div className="absolute inset-x-0 top-0 h-[560px] bg-gradient-to-b from-[#8A8A8A]/[0.09] via-[#FFBA00]/[0.035] to-transparent dark:from-[#8A8A8A]/[0.12] dark:via-[#1C1C1C]/25 dark:to-transparent" />

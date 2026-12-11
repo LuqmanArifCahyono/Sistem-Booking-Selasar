@@ -28,7 +28,8 @@ export function ParallaxLayer({
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+    const isSmallScreen = window.matchMedia("(max-width: 639px)").matches;
+    if (prefersReduced || isSmallScreen) return;
 
     let rafId = 0;
 
@@ -61,7 +62,7 @@ export function ParallaxLayer({
   }, [speed, maxOffset]);
 
   return (
-    <div ref={ref} className={`will-change-transform ${className}`}>
+    <div ref={ref} className={`sm:will-change-transform ${className}`}>
       {children}
     </div>
   );

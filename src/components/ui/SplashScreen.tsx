@@ -11,8 +11,9 @@ export function SplashScreen() {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const exitDelay = prefersReduced ? 300 : 1650;
-    const unmountDelay = prefersReduced ? 450 : 2100;
+    // Splash hanya memberi umpan balik singkat tanpa menahan first paint.
+    const exitDelay = prefersReduced ? 100 : 300;
+    const unmountDelay = prefersReduced ? 200 : 500;
 
     const exitTimer = window.setTimeout(() => setPhase("exiting"), exitDelay);
     const doneTimer = window.setTimeout(() => setPhase("done"), unmountDelay);

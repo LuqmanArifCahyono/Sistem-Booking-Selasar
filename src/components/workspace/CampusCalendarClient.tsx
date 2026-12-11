@@ -1117,7 +1117,7 @@ export function CampusCalendarClient({
                               key={cell.iso}
                               type="button"
                               onClick={() => handleSelectDateFromCalendar(cell.iso)}
-                              className={`calendar-cell min-h-[82px] sm:min-h-[92px] p-1.5 rounded-[4px] border flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group ${
+                              className={`calendar-cell h-[82px] overflow-hidden p-1.5 rounded-[4px] border flex flex-col items-start justify-between text-left transition-all duration-300 ease-out cursor-pointer group sm:h-auto sm:min-h-[92px] ${
                                 isSelected
                                   ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85 dark:shadow-[0_10px_24px_rgba(255,255,255,0.18)]"
                                   : cell.inMonth
@@ -1174,7 +1174,7 @@ export function CampusCalendarClient({
                           const [, , dayNumber] = iso.split("-").map(Number);
                           return (
                             <button key={iso} type="button" onClick={() => handleSelectDateFromCalendar(iso)}
-                              className={`calendar-cell min-h-[120px] p-1.5 rounded-[4px] border flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer ${isSelected ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85" : "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
+                              className={`calendar-cell h-[82px] overflow-hidden p-1.5 rounded-[4px] border flex flex-col items-start text-left transition-all duration-300 ease-out cursor-pointer sm:h-auto sm:min-h-[120px] ${isSelected ? "border-[#1C1C1C] bg-gradient-to-br from-[#1C1C1C] via-[#333333] to-[#4A4A4A] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] dark:border-white dark:from-white dark:via-[#F3F4F6] dark:to-[#E5E7EB] dark:text-[#1C1C1C] dark:ring-2 dark:ring-white/85" : "border-[#E5E5E5] dark:border-[#3A3A3A]/40 bg-white dark:bg-[#2A2A2A] text-foreground dark:text-white shadow-[0_3px_10px_rgba(0,0,0,0.10)] dark:shadow-[0_3px_12px_rgba(0,0,0,0.22)] hover:bg-[#F0F0F0] dark:hover:bg-[#3A3A3A]"}`}>
                               <div className="flex w-full items-center justify-start">
                                 <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isSelected ? "bg-[#FFBA00] text-[#1C1C1C]" : "text-[#1C1C1C] dark:text-[#FFBA00]"}`}>{dayNumber}</span>
                               </div>

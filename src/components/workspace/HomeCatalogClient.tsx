@@ -280,6 +280,8 @@ export function HomeCatalogClient({
             <img
               src={ws.imageUrl}
               alt={ws.name}
+              loading={featured ? "eager" : "lazy"}
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.04]"
             />
           ) : (
@@ -329,6 +331,8 @@ export function HomeCatalogClient({
                 <img
                   src={ws.logoUrl}
                   alt={`Logo ${ws.shortName}`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 w-10 rounded-xl object-cover shrink-0 border border-line bg-surface-muted shadow-xs"
                 />
               ) : (
