@@ -57,7 +57,6 @@ export function MiniCalendar({
   }
 
   // Next month leading days to complete 35 or 42 cells
-  const remaining = (7 - (days.length % 7)) % 7;
   const targetTotal = 35;
   const additional = targetTotal - days.length;
   for (let d = 1; d <= additional; d++) {

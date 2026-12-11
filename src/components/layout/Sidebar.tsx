@@ -64,7 +64,7 @@ export function Sidebar({
             <div className="flex items-center gap-2.5">
               <div className="relative w-9 h-9 rounded-xl overflow-hidden border border-line shadow-xs shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                 <Image
-                  src="/images/veteranspace-logo.svg"
+                  src="/images/veteranSpace.webp"
                   alt="Logo VeteranSpace"
                   fill
                   sizes="36px"

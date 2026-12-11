@@ -11,7 +11,7 @@ export function PublicFooter() {
           <div className="lg:col-span-5 space-y-3.5">
             <Link href="/" className="inline-flex items-center gap-3 group">
               <Image
-                src="/images/veteranspace-logo.svg"
+                src="/images/veteranSpace.webp"
                 alt="Logo VeteranSpace"
                 width={40}
                 height={40}
@@ -27,22 +27,8 @@ export function PublicFooter() {
               </div>
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-muted">
-              Temukan ruang kerja tenang, studio kreatif, dan ruang meeting berfasilitas lengkap lintas Surabaya, Sidoarjo, Mojokerto, hingga Malang dalam satu kalender real-time tanpa chat admin manual.
+              Temukan ruang kerja tenang, studio kreatif, dan ruang meeting berfasilitas lengkap dalam satu kalender real-time tanpa chat admin manual.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold">
-              <span className="rounded-full bg-surface-muted px-3 py-1 text-foreground">
-                Surabaya
-              </span>
-              <span className="rounded-full bg-surface-muted px-3 py-1 text-foreground">
-                Sidoarjo
-              </span>
-              <span className="rounded-full bg-surface-muted px-3 py-1 text-foreground">
-                Mojokerto
-              </span>
-              <span className="rounded-full bg-surface-muted px-3 py-1 text-foreground">
-                Malang &amp; Gresik
-              </span>
-            </div>
           </div>
 
           {/* Menu Eksplorasi */}
@@ -117,10 +103,10 @@ export function PublicFooter() {
                   Email Layanan
                 </span>
                 <a
-                  href="mailto:halo@veteranspace.id"
+                  href="mailto:logiacreative.id@gmail.com"
                   className="font-mono font-semibold text-foreground hover:text-[#FFBA00]"
                 >
-                  halo@veteranspace.id
+                  logiacreative.id@gmail.com
                 </a>
               </li>
               <li>
@@ -128,14 +114,8 @@ export function PublicFooter() {
                   WhatsApp Kemitraan
                 </span>
                 <span className="font-mono font-semibold text-foreground">
-                  +62 812-3400-8899
+                  +62 895-2137-5477
                 </span>
-              </li>
-              <li>
-                <span className="block text-[11px] uppercase tracking-wider text-muted/80">
-                  Jam Operasional Sistem
-                </span>
-                <span className="text-foreground">Setiap hari, 08.00 – 21.00 WIB</span>
               </li>
             </ul>
           </div>

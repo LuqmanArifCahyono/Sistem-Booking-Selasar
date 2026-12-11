@@ -148,7 +148,6 @@ const END_TIME_OPTIONS = [
   "20:00",
 ];
 
-const TIMELINE_HOURS = Array.from({ length: 13 }, (_, i) => i + 8); // 08:00 - 20:00
 const FALLBACK_ROOM_IMAGE = "/images/workspaces/hero-atrium.webp";
 
 function toMinutes(time: string): number {
@@ -229,7 +228,6 @@ export function CampusCalendarClient({
   const router = useRouter();
   const { openAuthModal } = useAuthModal();
   const quickDateInputRef = useRef<HTMLInputElement>(null);
-  const bounceTimerRef = useRef<number | null>(null);
 
   const [bookingsList, setBookingsList] = useState<CalendarBooking[]>(initialBookings);
 
@@ -248,7 +246,6 @@ export function CampusCalendarClient({
     const [y, m] = todayIso.split("-").map(Number);
     return { year: y, month: (m || 1) - 1 };
   });
-  const [bouncingArrow, setBouncingArrow] = useState<"prev" | "next" | null>(null);
   const [inspectBooking, setInspectBooking] = useState<CalendarBooking | null>(null);
   const [showQuickBooking, setShowQuickBooking] = useState<boolean>(
     Boolean(initialBookingFocus),
@@ -295,13 +292,6 @@ export function CampusCalendarClient({
     };
   }, [openQuickDropdown]);
 
-  useEffect(() => {
-    return () => {
-      if (bounceTimerRef.current !== null) {
-        window.clearTimeout(bounceTimerRef.current);
-      }
-    };
-  }, []);
 
   // Kanan: Booking Cepat
   const defaultWorkspace = workspaces[0] ?? null;
@@ -444,14 +434,6 @@ export function CampusCalendarClient({
   const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
 
   const shiftMonthOrPeriod = (delta: number) => {
-    const dir = delta < 0 ? "prev" : "next";
-    if (bounceTimerRef.current !== null) {
-      window.clearTimeout(bounceTimerRef.current);
-    }
-    setBouncingArrow(null);
-    window.requestAnimationFrame(() => setBouncingArrow(dir));
-    bounceTimerRef.current = window.setTimeout(() => setBouncingArrow(null), 220);
-
     if (calendarMode === "bulanan") {
       const dt = new Date(monthCursor.year, monthCursor.month + delta, 1);
       setMonthCursor({ year: dt.getFullYear(), month: dt.getMonth() });

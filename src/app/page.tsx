@@ -6,6 +6,7 @@ import { PublicNavbar } from "@/components/layout/PublicNavbar";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { ParallaxLayer } from "@/components/ui/ParallaxLayer";
+
 import { HomeHeroSearch } from "@/components/workspace/HomeHeroSearch";
 import {
   HomeCatalogClient,

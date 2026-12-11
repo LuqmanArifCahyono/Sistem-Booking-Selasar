@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   description:
     "Booking ruang kerja, focus pod, meeting room, dan studio kreatif di Surabaya dengan ketersediaan real-time.",
   icons: {
-    icon: "/images/veteranspace-logo.svg",
-    apple: "/images/veteranspace-logo.svg",
+    icon: "/images/veteranSpace.webp",
+    apple: "/images/veteranSpace.webp",
   },
 };
 

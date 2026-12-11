@@ -143,6 +143,7 @@ export function WorkspaceDetailClient({
   const [activeTab, setActiveTab] = useState<"rooms" | "menu" | "calendar" | "facilities" | "about">(
     initialTab,
   );
+
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [bookingsList, setBookingsList] = useState<BookingItem[]>(bookings);
   const [prevBookingsProp, setPrevBookingsProp] = useState(bookings);
@@ -265,6 +266,7 @@ export function WorkspaceDetailClient({
           <img
             src={workspace.imageUrl}
             alt={workspace.name}
+
             className="w-full h-full object-cover"
           />
         ) : null}
