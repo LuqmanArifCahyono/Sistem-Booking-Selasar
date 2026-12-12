@@ -37,21 +37,23 @@ export function SplashScreen() {
       }`}
     >
       <div className="flex flex-col items-center gap-5">
-        {/* Pop-out Logo dengan Efek Kilap Diagonal (tanpa stroke border) */}
+        {/* Pop-out Logo dengan Efek Kilap Diagonal & Outline Kontras di Dark Mode */}
         <div className="relative h-24 w-24 sm:h-28 sm:w-28 animate-splash-logo">
           <Image
             src="/images/veteranSpace.webp"
             alt="Logo VeteranSpace"
             fill
             sizes="(max-width: 640px) 96px, 112px"
-            className="object-contain drop-shadow-[0_14px_20px_rgba(0,0,0,0.18)]"
+            className="object-contain splash-logo-img"
             priority
           />
-          {/* Kilau mengikuti bentuk logo transparan, bukan kotak gambar */}
+          {/* Mask tetap menempel pada bentuk logo; hanya pita kilau di dalamnya yang menyapu */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/75 to-transparent opacity-80 animate-splash-sheen [mask-image:url('/images/veteranSpace.webp')] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
-          />
+            className="pointer-events-none absolute inset-0 overflow-hidden opacity-80 splash-logo-mask"
+          >
+            <div className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 dark:via-white/60 to-transparent animate-splash-sheen" />
+          </div>
         </div>
 
         {/* Animasi Tipografi VeteranSpace */}
