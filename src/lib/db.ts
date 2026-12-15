@@ -60,7 +60,6 @@ function buildClient(): PrismaClient {
 
 export const prisma = globalForPrisma.prisma ?? buildClient();
 
-// Cegah kebocoran koneksi saat hot reload di mode development.
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+// Simpan instance Prisma di globalThis (termasuk warm container serverless) agar pool
+// koneksi TiDB tidak terduplikasi dan memicu pool exhaustion.
+globalForPrisma.prisma = prisma;

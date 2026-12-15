@@ -15,6 +15,7 @@ import { prisma } from "./db";
 import { recordAudit } from "./audit";
 import { resolveBookingStatus, timeToMinutes } from "./booking-status";
 import {
+  ForbiddenError,
   assertCanCreateBooking,
   assertCanMutateBooking,
   canMutateBooking,
@@ -213,7 +214,9 @@ export async function listBookings(
 ): Promise<BookingDTO[]> {
   const where: Record<string, unknown> = {};
 
-  if (filters.includeDeleted !== true) where.deletedAt = null;
+  if (!(filters.includeDeleted === true && actor?.role === "SUPER_ADMIN")) {
+    where.deletedAt = null;
+  }
   if (filters.date) where.date = filters.date;
   if (filters.organizationId) where.organizationId = filters.organizationId;
   if (filters.roomId) where.roomId = filters.roomId;
@@ -228,6 +231,7 @@ export async function listBookings(
   const rows = await prisma.booking.findMany({
     where,
     include: includeRelations,
+    take: 500,
     orderBy: [{ date: "asc" }, { startTime: "asc" }],
   });
 
@@ -538,7 +542,10 @@ export async function updateBooking(
   assertCanMutateBooking(actor, existing);
 
   if (input.organizationId && input.organizationId !== existing.organizationId) {
-    // Memindahkan jadwal ke himpunan lain hanya boleh dilakukan Super Admin.
+    // Memindahkan jadwal ke workspace lain hanya boleh dilakukan Super Admin.
+    if (actor.role !== "SUPER_ADMIN") {
+      throw new ForbiddenError("Hanya Super Admin yang dapat memindahkan jadwal ke workspace lain.");
+    }
     assertCanCreateBooking(actor, input.organizationId);
   }
 

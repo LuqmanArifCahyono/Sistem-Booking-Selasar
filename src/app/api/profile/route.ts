@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse  } from "@/lib/http";
+import { safeImageUrlSchema } from "@/lib/validators";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100),
@@ -11,7 +12,7 @@ const updateProfileSchema = z.object({
     .regex(/^[0-9+\-\s]*$/, "Nomor kontak hanya boleh berisi angka, spasi, +, atau -.")
     .optional()
     .or(z.literal("")),
-  imageUrl: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  imageUrl: safeImageUrlSchema.nullable().optional().or(z.literal("")),
 });
 
 export async function PATCH(request: Request) {

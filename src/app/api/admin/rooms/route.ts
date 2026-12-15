@@ -8,7 +8,7 @@ import {
   requireActor,
   toErrorResponse,
 } from "@/lib/http";
-import { timeSchema, validateOperatingHours } from "@/lib/validators";
+import { safeImageUrlSchema, timeSchema, validateOperatingHours } from "@/lib/validators";
 
 const createRoomSchema = z.object({
   organizationId: z.string().trim().min(1).optional(),
@@ -19,7 +19,7 @@ const createRoomSchema = z.object({
   openTime: timeSchema.default("08:00"),
   closeTime: timeSchema.default("22:00"),
   description: z.string().trim().max(500).nullable().optional().or(z.literal("")),
-  imageUrl: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  imageUrl: safeImageUrlSchema.nullable().optional().or(z.literal("")),
 });
 
 function slugify(text: string): string {

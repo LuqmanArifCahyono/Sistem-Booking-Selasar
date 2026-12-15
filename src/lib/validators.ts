@@ -28,6 +28,24 @@ export const passwordSchema = z
   .min(8, "Sandi minimal 8 karakter.")
   .max(72, "Sandi maksimal 72 karakter.");
 
+export const safeImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "URL gambar terlalu panjang.")
+  .refine(
+    (value) => {
+      if (value === "") return true;
+      if (value.startsWith("/") && !value.startsWith("//")) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    "URL gambar harus berupa path lokal (/...) atau tautan http(s) yang valid.",
+  );
+
 export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD.")

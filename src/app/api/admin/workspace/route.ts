@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { firstIssueMessage, fail, ok, readJson, requireActor, toErrorResponse } from "@/lib/http";
 import { mitraProfileInfoSchema } from "@/lib/mitra-profile";
+import { safeImageUrlSchema } from "@/lib/validators";
 
 const updateWorkspaceSchema = z.object({
   organizationId: z.string().trim().min(1).optional(),
@@ -11,8 +12,8 @@ const updateWorkspaceSchema = z.object({
   description: z.string().trim().max(1000).optional().or(z.literal("")),
   address: z.string().trim().max(250).optional().or(z.literal("")),
   city: z.string().trim().min(2).max(60).optional(),
-  imageUrl: z.string().trim().max(500).optional().or(z.literal("")),
-  logoUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  imageUrl: safeImageUrlSchema.optional().or(z.literal("")),
+  logoUrl: safeImageUrlSchema.optional().or(z.literal("")),
   profileInfo: mitraProfileInfoSchema.optional(),
 });
 

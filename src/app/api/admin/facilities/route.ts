@@ -8,6 +8,7 @@ import {
   requireActor,
   toErrorResponse,
 } from "@/lib/http";
+import { safeImageUrlSchema } from "@/lib/validators";
 
 const FACILITY_CATEGORIES = [
   "EQUIPMENT",
@@ -24,7 +25,7 @@ const createFacilitySchema = z.object({
   price: z.coerce.number().min(0, "Harga tidak boleh negatif."),
   description: z.string().trim().max(500).nullable().optional().or(z.literal("")),
   servings: z.coerce.number().int().min(1).max(200).nullable().optional(),
-  imageUrl: z.string().trim().max(500).nullable().optional().or(z.literal("")),
+  imageUrl: safeImageUrlSchema.nullable().optional().or(z.literal("")),
   icon: z.string().trim().max(40).optional(),
 });
 

@@ -1,7 +1,8 @@
 import { createBooking, listBookings, BookingError } from "@/lib/bookings";
 import { getActor } from "@/lib/session";
 import { bookingCreateSchema } from "@/lib/validators";
-import { firstIssueMessage, ok, toErrorResponse, readJson, requireActor  } from "@/lib/http";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { fail, firstIssueMessage, ok, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
 /** Kalender bisa dibaca siapa saja, termasuk yang belum masuk. */
 export async function GET(request: Request) {
@@ -30,6 +31,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const actor = await requireActor();
+    const rl = checkRateLimit(`booking:create:${actor.id}`, 30, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return fail("Terlalu banyak pemesanan dibuat dalam waktu singkat. Coba lagi nanti.", 429);
+    }
+
     const body = await readJson(request);
 
     const parsed = bookingCreateSchema.safeParse(body);

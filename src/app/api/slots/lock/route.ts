@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { canLockSlot, ForbiddenError } from "@/lib/rbac";
+import { PUBLIC_ACTIVE_ORG_WHERE } from "@/lib/subscription";
 import { slotLockSchema, rangesOverlap, validateTimeRange } from "@/lib/validators";
 import { firstIssueMessage, ok, fail, toErrorResponse, readJson, requireActor  } from "@/lib/http";
 
@@ -22,7 +23,15 @@ export async function GET(request: Request) {
     const locks = await prisma.slotLock.findMany({
       where: {
         ...(date ? { date } : {}),
-        ...(roomId ? { OR: [{ roomId }, { roomId: null }] } : {}),
+        AND: [
+          ...(roomId ? [{ OR: [{ roomId }, { roomId: null }] }] : []),
+          {
+            OR: [
+              { roomId: null },
+              { room: { isActive: true, organization: PUBLIC_ACTIVE_ORG_WHERE } },
+            ],
+          },
+        ],
       },
       select: {
         id: true,
@@ -32,8 +41,9 @@ export async function GET(request: Request) {
         reason: true,
         roomId: true,
         createdAt: true,
-        lockedBy: { select: { id: true, name: true } },
+        lockedBy: { select: { name: true } },
       },
+      take: 200,
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
     });
 

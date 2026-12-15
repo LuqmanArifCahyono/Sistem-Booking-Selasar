@@ -3,7 +3,9 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { firstIssueMessage, fail, ok, readJson, toErrorResponse  } from "@/lib/http";
 import { normalizeMitraProfileInfo } from "@/lib/mitra-profile";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getRateCardPlan } from "@/lib/subscription";
+import { safeImageUrlSchema } from "@/lib/validators";
 
 const partnerRegisterSchema = z.object({
   workspaceName: z.string().trim().min(3, "Nama tempat / workspace minimal 3 karakter.").max(120),
@@ -12,7 +14,7 @@ const partnerRegisterSchema = z.object({
   address: z.string().trim().min(5, "Alamat lengkap tempat wajib diisi.").max(200),
   city: z.string().trim().min(2).max(60).default("Surabaya"),
   description: z.string().trim().min(15, "Deskripsi keunggulan tempat minimal 15 karakter.").max(1200),
-  imageUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  imageUrl: safeImageUrlSchema.optional().or(z.literal("")),
   vibeTags: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
   buildingAmenities: z.array(z.string().trim().min(1).max(80)).max(16).optional(),
   roomName: z.string().trim().min(2, "Nama ruangan pertama minimal 2 karakter.").max(100),
@@ -40,6 +42,12 @@ function toSlug(raw: string): string {
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`partner:register:${ip}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return fail("Terlalu banyak pengajuan kemitraan dari perangkat Anda. Coba lagi nanti.", 429);
+    }
+
     const body = await readJson(request);
     const parsed = partnerRegisterSchema.safeParse(body);
     if (!parsed.success) {

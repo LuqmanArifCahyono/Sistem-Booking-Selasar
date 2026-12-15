@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/db";
 import { ok, toErrorResponse } from "@/lib/http";
+import { PUBLIC_ACTIVE_ORG_WHERE, syncWorkspaceSubscriptions } from "@/lib/subscription";
 
-/** Daftar himpunan aktif untuk dropdown dan filter kalender. */
+/** Daftar mitra aktif publik untuk dropdown dan filter kalender. */
 export async function GET() {
   try {
+    await syncWorkspaceSubscriptions();
     const organizations = await prisma.organization.findMany({
-      where: { isActive: true },
+      where: PUBLIC_ACTIVE_ORG_WHERE,
       select: {
         id: true,
         name: true,

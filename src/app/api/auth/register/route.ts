@@ -3,6 +3,7 @@ import { hashPassword } from "@/lib/password";
 import { registerSchema } from "@/lib/validators";
 import { firstIssueMessage, ok, fail, toErrorResponse, readJson  } from "@/lib/http";
 import { recordAudit } from "@/lib/audit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 /**
  * Registrasi mandiri untuk mahasiswa.
@@ -13,6 +14,12 @@ import { recordAudit } from "@/lib/audit";
  */
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`auth:register:${ip}`, 10, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return fail("Terlalu banyak percobaan pendaftaran. Silakan tunggu beberapa menit.", 429);
+    }
+
     const body = await readJson(request);
     const parsed = registerSchema.safeParse(body);
 

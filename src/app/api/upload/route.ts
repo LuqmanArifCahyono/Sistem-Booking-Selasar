@@ -3,8 +3,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { put } from "@vercel/blob";
 import { fail, ok, requireActor, toErrorResponse } from "@/lib/http";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_AUTH_FILE_BYTES = 10 * 1024 * 1024; // 10 MB (pengguna terautentikasi)
+const MAX_PUBLIC_FILE_BYTES = 3 * 1024 * 1024; // 3 MB (pendaftaran mitra publik)
 
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -37,9 +39,17 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const uploadContext = formData.get("context");
+    const isPartnerRegistration = uploadContext === "partner_registration";
 
-    // Pengajuan mitra publik boleh mengunggah banner/logo sebelum punya akun aktif
-    if (uploadContext !== "partner_registration") {
+    // Pengajuan mitra publik boleh mengunggah banner/logo sebelum punya akun aktif,
+    // tetapi dibatasi laju per IP dan ukuran file lebih kecil agar storage tidak disalahgunakan.
+    if (isPartnerRegistration) {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`upload:partner:${ip}`, 10, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return fail("Terlalu banyak unggahan dari perangkat Anda. Coba lagi beberapa menit lagi.", 429);
+      }
+    } else {
       await requireActor();
     }
 
@@ -58,8 +68,14 @@ export async function POST(request: Request) {
       return fail("Berkas foto kosong.", 422);
     }
 
-    if (file.size > MAX_FILE_BYTES) {
-      return fail("Ukuran foto maksimal 10 MB.", 422);
+    const maxBytes = isPartnerRegistration ? MAX_PUBLIC_FILE_BYTES : MAX_AUTH_FILE_BYTES;
+    if (file.size > maxBytes) {
+      return fail(
+        isPartnerRegistration
+          ? "Ukuran foto pendaftaran mitra maksimal 3 MB."
+          : "Ukuran foto maksimal 10 MB.",
+        422,
+      );
     }
 
     const bytes = await file.arrayBuffer();
