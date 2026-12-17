@@ -212,6 +212,31 @@ export function SuperAdminPanelClient({
     [partners],
   );
 
+  const superAdminReportExtras = useMemo(
+    () => ({
+      stats,
+      totalPlatformCommission: financials.totalPlatformCommission,
+      totalMonthlySubscription: financials.totalMonthlySubscription,
+      totalGrossTurnover: financials.totalGrossTurnover,
+      totalProductiveHours: financials.totalProductiveHours,
+      mostPopularWorkspace: financials.mostPopularWorkspace,
+      mostPopularRoom: financials.mostPopularRoom,
+      regionsBreakdown: financials.regionsBreakdown,
+      workspacesBreakdown: financials.workspacesBreakdown,
+      partners,
+      accounts,
+      auditLogs: auditLogs.map((lg) => ({
+        action: ACTION_TEXT[lg.action] ?? lg.action,
+        entity: ENTITY_LABEL[lg.entity] ?? lg.entity,
+        summary: lg.summary,
+        createdAt: formatDateTime(lg.createdAt),
+        actorName: lg.actor.name,
+        actorRole: lg.actor.role ? ROLE_BADGE[lg.actor.role] ?? lg.actor.role : undefined,
+      })),
+    }),
+    [stats, financials, partners, accounts, auditLogs],
+  );
+
   const meta = VIEW_META[activeView];
 
   return (
@@ -432,6 +457,7 @@ export function SuperAdminPanelClient({
               mode="superadmin"
               entityName="Platform VeteranSpace"
               bookings={revenueBookings}
+              superAdminExtras={superAdminReportExtras}
             />
           </div>
         )}
@@ -449,6 +475,7 @@ export function SuperAdminPanelClient({
               mode="superadmin"
               entityName="Platform VeteranSpace"
               bookings={revenueBookings}
+              superAdminExtras={superAdminReportExtras}
             />
           </div>
         )}

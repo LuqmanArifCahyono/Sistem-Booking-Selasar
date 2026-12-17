@@ -27,11 +27,129 @@ export interface RevenueTransactionRow {
   status: string;
 }
 
+export interface AdminPanelReportExtras {
+  city: string;
+  address: string | null;
+  rating: number;
+  subscriptionPlan: string;
+  subscriptionFee: number;
+  subscriptionStatus: string;
+  daysRemaining: number | null;
+  allTimeGross: number;
+  allTimeCommission: number;
+  allTimeNet: number;
+  rooms: Array<{
+    name: string;
+    type: string;
+    capacity: number;
+    pricePerHour: number;
+    openTime: string;
+    closeTime: string;
+    isActive?: boolean;
+  }>;
+  facilities: Array<{
+    name: string;
+    category: string;
+    price: number;
+    servings?: number | null;
+  }>;
+  roomBreakdown: Array<{
+    roomId: string;
+    roomName: string;
+    sessions: number;
+    hours: number;
+    grossRevenue: number;
+    vendorNet: number;
+  }>;
+  detailedBookings: Array<{
+    id: string;
+    invoiceNumber?: string | null;
+    title: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    durationHours: number;
+    roomName: string;
+    customerName: string;
+    customerEmail: string;
+    facilityNames: string[];
+    totalPrice: number;
+    platformFee: number;
+    vendorNet: number;
+    paymentStatus: string;
+    status: string;
+    cancelReason?: string | null;
+  }>;
+}
+
+export interface SuperAdminPanelReportExtras {
+  stats: Array<{ label: string; value: number; hint: string }>;
+  totalPlatformCommission: number;
+  totalMonthlySubscription: number;
+  totalGrossTurnover: number;
+  totalProductiveHours: number;
+  mostPopularWorkspace: string;
+  mostPopularRoom: string;
+  regionsBreakdown: Array<{
+    city: string;
+    partnerCount: number;
+    roomCount: number;
+    bookingCount: number;
+    productiveHours: number;
+    grossRevenue: number;
+    platformCommission: number;
+    topWorkspaceName: string;
+    bookingSharePercent: number;
+  }>;
+  workspacesBreakdown: Array<{
+    name: string;
+    shortName: string;
+    city: string;
+    bookingCount: number;
+    totalGrossRevenue: number;
+    platformCommission: number;
+    vendorNetRevenue: number;
+    subscriptionFee: number;
+    subscriptionStatus: string;
+  }>;
+  partners: Array<{
+    name: string;
+    shortName: string;
+    city: string;
+    approvalStatus: string;
+    subscriptionPlan: string;
+    subscriptionFee: number;
+    subscriptionStatus: string;
+    daysRemaining: number | null;
+    daysExpired: number;
+    roomsCount: number;
+    adminName: string | null;
+    adminEmail: string | null;
+  }>;
+  accounts: Array<{
+    name: string;
+    email: string;
+    role: string;
+    organizationName: string | null;
+    isActive: boolean;
+  }>;
+  auditLogs: Array<{
+    action: string;
+    entity: string;
+    summary?: string | null;
+    createdAt: string;
+    actorName: string;
+    actorRole?: string;
+  }>;
+}
+
 interface RevenueReportSectionProps {
   mode: "admin" | "superadmin";
   entityName: string;
   organizationId?: string;
   bookings: RevenueTransactionRow[];
+  adminExtras?: AdminPanelReportExtras;
+  superAdminExtras?: SuperAdminPanelReportExtras;
 }
 
 interface BucketRoomDetail {
@@ -150,6 +268,8 @@ export function RevenueReportSection({
   entityName,
   organizationId,
   bookings,
+  adminExtras,
+  superAdminExtras,
 }: RevenueReportSectionProps) {
   const revenueSvgRef = useRef<SVGSVGElement | null>(null);
   const roomSvgRef = useRef<SVGSVGElement | null>(null);
@@ -521,6 +641,99 @@ export function RevenueReportSection({
     return padLeft + (i / (roomSlotCount - 1)) * roomPlotW;
   }
 
+  function buildPrintableRegionSvg(
+    regions: NonNullable<SuperAdminPanelReportExtras["regionsBreakdown"]>,
+  ): string {
+    if (regions.length === 0) return "";
+    const maxHours = Math.max(1, ...regions.map((r) => r.productiveHours));
+    const maxSess = Math.max(1, ...regions.map((r) => r.bookingCount));
+    const w = Math.max(560, regions.length * 150);
+    const h = 220;
+    const pL = 70;
+    const pR = 36;
+    const pT = 28;
+    const pB = 46;
+    const pw = w - pL - pR;
+    const ph = h - pT - pB;
+    const ptH = regions.map((r, i) => ({
+      x: regions.length <= 1 ? pL + pw / 2 : pL + (i / (regions.length - 1)) * pw,
+      y: pT + ph - (r.productiveHours / maxHours) * ph,
+    }));
+    const ptS = regions.map((r, i) => ({
+      x: regions.length <= 1 ? pL + pw / 2 : pL + (i / (regions.length - 1)) * pw,
+      y: pT + ph - (r.bookingCount / maxSess) * ph,
+    }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+      <text x="16" y="${pT + ph / 2}" transform="rotate(-90 16 ${pT + ph / 2})" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#475569">JAM &amp; SESI</text>
+      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${pT + ph}" stroke="#334155" stroke-width="1.5" />
+      <line x1="${pL}" y1="${pT + ph}" x2="${w - pR}" y2="${pT + ph}" stroke="#334155" stroke-width="1.5" />
+      ${[0, 0.5, 1]
+        .map((t) => {
+          const y = pT + ph - t * ph;
+          return `<line x1="${pL}" y1="${y}" x2="${w - pR}" y2="${y}" stroke="#94a3b8" stroke-opacity="0.3" stroke-dasharray="3 4" />
+            <line x1="${pL - 4}" y1="${y}" x2="${pL + 4}" y2="${y}" stroke="#334155" stroke-width="1.3" />
+            <text x="${pL - 10}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569">${Math.round(maxHours * t)} j</text>`;
+        })
+        .join("")}
+      <path d="${buildStraightLinePath(ptH)}" fill="none" stroke="#FFBA00" stroke-width="2.4" />
+      <path d="${buildStraightLinePath(ptS)}" fill="none" stroke="#10B981" stroke-width="2" />
+      ${regions
+        .map(
+          (r, i) => `
+          <line x1="${ptH[i].x}" y1="${pT + ph - 3}" x2="${ptH[i].x}" y2="${pT + ph + 4}" stroke="#334155" stroke-width="1.2" />
+          <circle cx="${ptS[i].x}" cy="${ptS[i].y}" r="4.2" fill="#FFFFFF" stroke="#10B981" stroke-width="2" />
+          <circle cx="${ptH[i].x}" cy="${ptH[i].y}" r="5" fill="#FFFFFF" stroke="#FFBA00" stroke-width="2.4" />
+          <text x="${ptH[i].x}" y="${Math.max(14, ptH[i].y - 10)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">${r.productiveHours}j · ${r.bookingCount} sesi</text>
+          <text x="${ptH[i].x}" y="${pT + ph + 17}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">${escapeHtml(r.city)}</text>
+        `,
+        )
+        .join("")}
+    </svg>`;
+  }
+
+  function buildPrintableAdminRoomPerfSvg(
+    rmRows: NonNullable<AdminPanelReportExtras["roomBreakdown"]>,
+  ): string {
+    if (rmRows.length === 0) return "";
+    const maxRev = Math.max(10000, ...rmRows.map((r) => r.grossRevenue));
+    const w = Math.max(560, rmRows.length * 145);
+    const h = 225;
+    const pL = 80;
+    const pR = 32;
+    const pT = 30;
+    const pB = 48;
+    const pw = w - pL - pR;
+    const ph = h - pT - pB;
+    const pts = rmRows.map((r, i) => ({
+      x: rmRows.length <= 1 ? pL + pw / 2 : pL + (i / (rmRows.length - 1)) * pw,
+      y: pT + ph - (r.grossRevenue / maxRev) * ph,
+    }));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+      <text x="16" y="${pT + ph / 2}" transform="rotate(-90 16 ${pT + ph / 2})" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="1.5" fill="#475569">OMZET</text>
+      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${pT + ph}" stroke="#334155" stroke-width="1.5" />
+      <line x1="${pL}" y1="${pT + ph}" x2="${w - pR}" y2="${pT + ph}" stroke="#334155" stroke-width="1.5" />
+      ${[0, 0.5, 1]
+        .map((t) => {
+          const y = pT + ph - t * ph;
+          return `<line x1="${pL}" y1="${y}" x2="${w - pR}" y2="${y}" stroke="#94a3b8" stroke-opacity="0.3" stroke-dasharray="3 4" />
+            <line x1="${pL - 4}" y1="${y}" x2="${pL + 4}" y2="${y}" stroke="#334155" stroke-width="1.3" />
+            <text x="${pL - 10}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569">${t === 0 ? "0" : `Rp ${Math.round((maxRev * t) / 1000).toLocaleString("id-ID")}rb`}</text>`;
+        })
+        .join("")}
+      <path d="${buildStraightLinePath(pts)}" fill="none" stroke="#FFBA00" stroke-width="2.4" />
+      ${rmRows
+        .map(
+          (rm, i) => `
+          <line x1="${pts[i].x}" y1="${pT + ph - 3}" x2="${pts[i].x}" y2="${pT + ph + 4}" stroke="#334155" stroke-width="1.2" />
+          <circle cx="${pts[i].x}" cy="${pts[i].y}" r="5" fill="#FFFFFF" stroke="#FFBA00" stroke-width="2.4" />
+          <text x="${pts[i].x}" y="${Math.max(14, pts[i].y - 10)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">${rm.sessions}x · Rp ${Math.round(rm.grossRevenue / 1000)}rb</text>
+          <text x="${pts[i].x}" y="${pT + ph + 17}" text-anchor="middle" font-size="10" fill="#334155">${escapeHtml(rm.roomName.length > 22 ? `${rm.roomName.slice(0, 21)}...` : rm.roomName)}</text>
+        `,
+        )
+        .join("")}
+    </svg>`;
+  }
+
   function buildPrintableHtmlDocument(forAutoPrint: boolean): string {
     const cleanSvg = (el: SVGSVGElement | null) =>
       (el?.outerHTML ?? "<p>Grafik tidak tersedia.</p>")
@@ -530,6 +743,38 @@ export function RevenueReportSection({
 
     const printableRevSvg = cleanSvg(revenueSvgRef.current);
     const printableRoomSvg = cleanSvg(roomSvgRef.current);
+    const primaryLabel = mode === "admin" ? "Hak Bersih Mitra (90%)" : "Komisi Platform (10%)";
+
+    const revTableRowsHtml = buckets
+      .map(
+        (b) => `
+        <tr>
+          <td>${escapeHtml(b.fullRangeLabel)}</td>
+          <td class="num">${b.sessions} sesi</td>
+          <td class="num">Rp ${b.gross.toLocaleString("id-ID")}</td>
+          <td class="num">Rp ${b.primaryMetric.toLocaleString("id-ID")}</td>
+          <td>${escapeHtml(
+            b.roomDetails.length > 0
+              ? b.roomDetails.map((rd) => `${rd.roomName} (${rd.sessions}x)`).join(", ")
+              : "-",
+          )}</td>
+        </tr>`,
+      )
+      .join("");
+
+    const roomSeriesMatrixHtml = roomSeriesLines
+      .map(
+        (l) => `
+        <tr>
+          <td><strong>${escapeHtml(l.roomName)}</strong><br/><span class="sub">${escapeHtml(l.workspaceShortName)}</span></td>
+          <td>${l.demandCategory === "PALING_SERING" ? "Banyak Dipilih" : l.demandCategory === "JARANG_DIPILIH" ? "Jarang Dipilih" : "Moderat"}</td>
+          <td class="num">${l.totalValue} ${roomMetric === "hours" ? "jam" : "sesi"}</td>
+          <td class="num">${l.trendDirection}</td>
+          <td class="num">~${l.predictedNext} sesi</td>
+          <td class="num">${l.reviewCount > 0 ? `★ ${l.avgRating.toFixed(1)} (${l.reviewCount})` : "-"}</td>
+        </tr>`,
+      )
+      .join("");
 
     const rowsHtml = filteredRows
       .map(
@@ -539,6 +784,7 @@ export function RevenueReportSection({
           <td>${escapeHtml(r.workspaceName)}</td>
           <td>${escapeHtml(r.roomName)}</td>
           <td>${escapeHtml(r.title)}</td>
+          <td>${escapeHtml(r.status)}</td>
           <td class="num">Rp ${r.totalPrice.toLocaleString("id-ID")}</td>
           <td class="num">Rp ${(mode === "admin" ? r.vendorNet : r.platformFee).toLocaleString("id-ID")}</td>
         </tr>`,
@@ -546,104 +792,327 @@ export function RevenueReportSection({
       .join("");
 
     const roomRowsHtml = (roomReport?.rooms ?? [])
-      .map(
-        (r) => `
+      .map((r) => {
+        const clientsText =
+          r.topClients && r.topClients.length > 0
+            ? r.topClients.map((c) => `${c.name} (${c.sessions}x)`).join(", ")
+            : r.topClientName
+              ? `${r.topClientName} (${r.topClientSessions}x)`
+              : "-";
+        return `
         <tr>
           <td>#${r.rank}</td>
-          <td><strong>${escapeHtml(r.roomName)}</strong><br/><span style="color:#64748b;font-size:10px;">${escapeHtml(r.workspaceShortName)} · Rp ${r.pricePerHour.toLocaleString("id-ID")}/jam</span></td>
-          <td class="num">${r.totalSessions} sesi (${r.totalHours} j)</td>
-          <td>${r.uniqueClients} klien${r.topClientName ? `<br/><span style="color:#64748b;font-size:10px;">Tersering: ${escapeHtml(r.topClientName)} (${r.topClientSessions}x)</span>` : ""}</td>
-          <td>${r.reviewCount > 0 ? `★ ${r.avgRating.toFixed(1)} (${r.reviewCount})` : "-"}<br/><span style="color:#475569;font-size:10px;">${escapeHtml(r.selectionFactorReason)}</span></td>
+          <td><strong>${escapeHtml(r.roomName)}</strong><br/><span class="sub">${escapeHtml(r.workspaceShortName)} · ${escapeHtml(r.city)} · Kap ${r.capacity} org · Rp ${r.pricePerHour.toLocaleString("id-ID")}/jam</span></td>
+          <td>${r.demandCategory === "PALING_SERING" ? "Banyak Dipilih" : r.demandCategory === "JARANG_DIPILIH" ? "Jarang Dipilih" : "Moderat"}</td>
+          <td class="num">${r.totalSessions} sesi (${r.totalHours} j · ${r.sharePercent}%)</td>
+          <td>${r.uniqueClients} klien<br/><span class="sub">Tersering: ${escapeHtml(clientsText)}</span></td>
+          <td>${r.reviewCount > 0 ? `★ ${r.avgRating.toFixed(1)} (${r.reviewCount})` : "-"}<br/><span class="sub">${escapeHtml(r.selectionFactorReason)}</span></td>
           <td class="num">${r.trendDirection} (~${r.predictedNextSessions} sesi)</td>
+        </tr>`;
+      })
+      .join("");
+
+    const reviewsHtml = (roomReport?.featuredReviews ?? [])
+      .map(
+        (rv) => `
+        <tr>
+          <td><strong>${escapeHtml(rv.userName)}</strong></td>
+          <td>${escapeHtml(rv.roomName)}<br/><span class="sub">${escapeHtml(rv.workspaceShortName)}</span></td>
+          <td class="num">★ ${rv.rating}.0</td>
+          <td>${escapeHtml(rv.reasonTag)} (${escapeHtml(rv.sentiment)})</td>
+          <td>"${escapeHtml(rv.comment)}"</td>
         </tr>`,
       )
       .join("");
+
+    const adminSectionHtml = adminExtras
+      ? `
+  <h2>Ringkasan Bisnis &amp; Langganan Mitra</h2>
+  <div class="kpis kpis-4">
+    <div class="kpi"><div class="kpi-label">Omzet Kotor Total</div><div class="kpi-val">Rp ${adminExtras.allTimeGross.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Komisi Platform (10%)</div><div class="kpi-val">Rp ${adminExtras.allTimeCommission.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Hak Bersih Mitra (90%)</div><div class="kpi-val">Rp ${adminExtras.allTimeNet.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Langganan SaaS (${escapeHtml(adminExtras.subscriptionStatus)})</div><div class="kpi-val">Rp ${adminExtras.subscriptionFee.toLocaleString("id-ID")}/bln</div><div class="sub">${escapeHtml(adminExtras.subscriptionPlan)}${adminExtras.daysRemaining !== null ? ` · Sisa ${adminExtras.daysRemaining} hari` : ""}</div></div>
+  </div>
+  ${
+    adminExtras.roomBreakdown.length > 0
+      ? `<div class="chart-box">
+    <div class="chart-title">Grafik Garis Performa Ruangan - ${escapeHtml(entityName)}</div>
+    ${buildPrintableAdminRoomPerfSvg(adminExtras.roomBreakdown)}
+  </div>
+  <table>
+    <thead><tr><th>Ruangan</th><th class="num">Sesi</th><th class="num">Total Jam</th><th class="num">Omzet Kotor</th><th class="num">Hak Bersih (90%)</th></tr></thead>
+    <tbody>${adminExtras.roomBreakdown
+      .map(
+        (rm) =>
+          `<tr><td><strong>${escapeHtml(rm.roomName)}</strong></td><td class="num">${rm.sessions} sesi</td><td class="num">${(Math.round(rm.hours * 100) / 100).toLocaleString("id-ID")} jam</td><td class="num">Rp ${rm.grossRevenue.toLocaleString("id-ID")}</td><td class="num">Rp ${rm.vendorNet.toLocaleString("id-ID")}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>`
+      : ""
+  }
+  <h2>Katalog Ruangan &amp; Menu/Fasilitas Mitra</h2>
+  <table>
+    <thead><tr><th>Ruangan</th><th>Tipe</th><th class="num">Kapasitas</th><th>Jam Operasional</th><th class="num">Tarif / Jam</th><th>Status</th></tr></thead>
+    <tbody>${adminExtras.rooms
+      .map(
+        (rm) =>
+          `<tr><td><strong>${escapeHtml(rm.name)}</strong></td><td>${escapeHtml(rm.type)}</td><td class="num">${rm.capacity} org</td><td>${escapeHtml(rm.openTime)} - ${escapeHtml(rm.closeTime)}</td><td class="num">Rp ${rm.pricePerHour.toLocaleString("id-ID")}</td><td>${rm.isActive === false ? "Nonaktif" : "Aktif"}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+  ${
+    adminExtras.facilities.length > 0
+      ? `<table>
+    <thead><tr><th>Menu / Fasilitas Tambahan</th><th>Kategori</th><th class="num">Porsi / Kapasitas</th><th class="num">Harga</th></tr></thead>
+    <tbody>${adminExtras.facilities
+      .map(
+        (fc) =>
+          `<tr><td><strong>${escapeHtml(fc.name)}</strong></td><td>${escapeHtml(fc.category)}</td><td class="num">${fc.servings ? `${fc.servings} org` : "-"}</td><td class="num">Rp ${fc.price.toLocaleString("id-ID")}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>`
+      : ""
+  }
+  <h2>Rekap &amp; Riwayat Peminjaman Lengkap</h2>
+  <table>
+    <thead><tr><th>Invoice</th><th>Waktu Sewa</th><th>Ruangan</th><th>Kegiatan &amp; Penyewa</th><th>Add-on</th><th class="num">Omzet Kotor</th><th class="num">Hak Bersih (90%)</th><th>Status</th></tr></thead>
+    <tbody>${adminExtras.detailedBookings
+      .map(
+        (b) =>
+          `<tr><td>${escapeHtml(b.invoiceNumber || "INV-CAMPUS")}</td><td>${escapeHtml(b.date)}<br/><span class="sub">${escapeHtml(b.startTime)} - ${escapeHtml(b.endTime)}</span></td><td>${escapeHtml(b.roomName)}</td><td><strong>${escapeHtml(b.title)}</strong><br/><span class="sub">${escapeHtml(b.customerName)} (${escapeHtml(b.customerEmail)})</span></td><td>${escapeHtml(b.facilityNames.length > 0 ? b.facilityNames.join(", ") : "Tanpa Add-on")}</td><td class="num">Rp ${b.totalPrice.toLocaleString("id-ID")}</td><td class="num">Rp ${b.vendorNet.toLocaleString("id-ID")}</td><td>${escapeHtml(b.status)} (${escapeHtml(b.paymentStatus)})${b.cancelReason ? `<br/><span class="sub">${escapeHtml(b.cancelReason)}</span>` : ""}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>`
+      : "";
+
+    const superAdminSectionHtml = superAdminExtras
+      ? `
+  <h2>Statistik Platform, Finansial Ekosistem &amp; VeteranSpace Wrapped</h2>
+  <div class="kpis kpis-4">
+    <div class="kpi"><div class="kpi-label">Total Pemasukan Platform</div><div class="kpi-val">Rp ${(superAdminExtras.totalPlatformCommission + superAdminExtras.totalMonthlySubscription).toLocaleString("id-ID")}</div><div class="sub">Komisi 10% + SaaS</div></div>
+    <div class="kpi"><div class="kpi-label">Komisi Transaksi (10%)</div><div class="kpi-val">Rp ${superAdminExtras.totalPlatformCommission.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Langganan Mitra (SaaS)</div><div class="kpi-val">Rp ${superAdminExtras.totalMonthlySubscription.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Omzet Ekosistem</div><div class="kpi-val">Rp ${superAdminExtras.totalGrossTurnover.toLocaleString("id-ID")}</div></div>
+  </div>
+  <div class="kpis kpis-4">
+    <div class="kpi"><div class="kpi-label">#1 Top Workspace</div><div class="kpi-val" style="font-size:14px;">${escapeHtml(superAdminExtras.mostPopularWorkspace)}</div></div>
+    <div class="kpi"><div class="kpi-label">Ruangan Terfavorit</div><div class="kpi-val" style="font-size:14px;">${escapeHtml(superAdminExtras.mostPopularRoom)}</div></div>
+    <div class="kpi"><div class="kpi-label">Jam Produktif</div><div class="kpi-val">${superAdminExtras.totalProductiveHours.toLocaleString("id-ID")} Jam</div></div>
+    <div class="kpi"><div class="kpi-label">Waktu Tersibuk</div><div class="kpi-val">13:00 - 17:00</div></div>
+  </div>
+  <table>
+    <thead><tr><th>Metrik Ringkasan Platform</th><th class="num">Nilai</th><th>Keterangan</th></tr></thead>
+    <tbody>${superAdminExtras.stats
+      .map(
+        (st) =>
+          `<tr><td><strong>${escapeHtml(st.label)}</strong></td><td class="num">${st.value}</td><td>${escapeHtml(st.hint)}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+  <h2>Analitik Penggunaan Workspace Berdasarkan Wilayah (${superAdminExtras.regionsBreakdown.length} Kota Aktif)</h2>
+  <div class="chart-box">
+    <div class="chart-title">Grafik Garis Tren Wilayah Aktif</div>
+    ${buildPrintableRegionSvg(superAdminExtras.regionsBreakdown)}
+  </div>
+  <table>
+    <thead><tr><th>Kota / Wilayah</th><th class="num">Mitra &amp; Ruang</th><th class="num">Total Sesi</th><th class="num">Jam Produktif</th><th class="num">Pangsa</th><th>Workspace Unggulan</th><th class="num">Omzet Kotor</th></tr></thead>
+    <tbody>${superAdminExtras.regionsBreakdown
+      .map(
+        (rg) =>
+          `<tr><td><strong>${escapeHtml(rg.city)}</strong></td><td class="num">${rg.partnerCount} mitra · ${rg.roomCount} ruang</td><td class="num">${rg.bookingCount} sesi</td><td class="num">${rg.productiveHours} jam</td><td class="num">${rg.bookingSharePercent}%</td><td>${escapeHtml(rg.topWorkspaceName)}</td><td class="num">Rp ${rg.grossRevenue.toLocaleString("id-ID")}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+  <h2>Rekapitulasi Finansial ${superAdminExtras.workspacesBreakdown.length} Mitra Workspace</h2>
+  <table>
+    <thead><tr><th>Nama Workspace</th><th>Kota</th><th class="num">Jumlah Sewa</th><th class="num">Omzet Kotor</th><th class="num">Komisi Platform (10%)</th><th class="num">Hak Mitra (90%)</th><th>Langganan SaaS</th></tr></thead>
+    <tbody>${superAdminExtras.workspacesBreakdown
+      .map(
+        (ws) =>
+          `<tr><td><strong>${escapeHtml(ws.name)}</strong><br/><span class="sub">@${escapeHtml(ws.shortName)}</span></td><td>${escapeHtml(ws.city)}</td><td class="num">${ws.bookingCount} sesi</td><td class="num">Rp ${ws.totalGrossRevenue.toLocaleString("id-ID")}</td><td class="num">Rp ${ws.platformCommission.toLocaleString("id-ID")}</td><td class="num">Rp ${ws.vendorNetRevenue.toLocaleString("id-ID")}</td><td>Rp ${ws.subscriptionFee.toLocaleString("id-ID")}/bln (${escapeHtml(ws.subscriptionStatus)})</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+  <h2>Daftar Mitra, Kontrak &amp; Pengelola</h2>
+  <table>
+    <thead><tr><th>Mitra Workspace</th><th>Kota</th><th>Approval</th><th>Paket &amp; Status SaaS</th><th class="num">Ruang</th><th>Admin Pengelola</th></tr></thead>
+    <tbody>${superAdminExtras.partners
+      .map(
+        (pt) =>
+          `<tr><td><strong>${escapeHtml(pt.name)}</strong></td><td>${escapeHtml(pt.city)}</td><td>${escapeHtml(pt.approvalStatus)}</td><td>${escapeHtml(pt.subscriptionPlan)} · Rp ${pt.subscriptionFee.toLocaleString("id-ID")}/bln (${escapeHtml(pt.subscriptionStatus)})</td><td class="num">${pt.roomsCount}</td><td>${escapeHtml(pt.adminName || "-")}<br/><span class="sub">${escapeHtml(pt.adminEmail || "-")}</span></td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+  <h2>Akun Terdaftar (${superAdminExtras.accounts.length} Akun)</h2>
+  <table>
+    <thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Mitra / Organisasi</th><th>Status</th></tr></thead>
+    <tbody>${superAdminExtras.accounts
+      .map(
+        (ac) =>
+          `<tr><td><strong>${escapeHtml(ac.name)}</strong></td><td>${escapeHtml(ac.email)}</td><td>${escapeHtml(ac.role)}</td><td>${escapeHtml(ac.organizationName || "-")}</td><td>${ac.isActive ? "Aktif" : "Nonaktif"}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+  <h2>Jejak Audit Aktivitas Platform (${superAdminExtras.auditLogs.length} Catatan)</h2>
+  <table>
+    <thead><tr><th>Waktu</th><th>Aksi</th><th>Entitas</th><th>Pelaku</th><th>Ringkasan</th></tr></thead>
+    <tbody>${superAdminExtras.auditLogs
+      .map(
+        (lg) =>
+          `<tr><td>${escapeHtml(lg.createdAt)}</td><td><strong>${escapeHtml(lg.action)}</strong></td><td>${escapeHtml(lg.entity)}</td><td>${escapeHtml(lg.actorName)}${lg.actorRole ? ` (${escapeHtml(lg.actorRole)})` : ""}</td><td>${escapeHtml(lg.summary || "-")}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>`
+      : "";
+
+    const mostUsed = roomReport?.mostUsedRoom;
+    const leastUsed = roomReport?.leastUsedRoom;
 
     return `<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <title>Laporan Penghasilan & Ruangan - ${escapeHtml(entityName)}</title>
+  <title>Laporan Lengkap Panel &amp; Analitik - ${escapeHtml(entityName)}</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff; margin: 28px; line-height: 1.5; }
-    .header { border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-    .brand { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #b45309; }
-    h1 { font-size: 22px; margin: 4px 0 2px; }
-    h2 { font-size: 15px; margin: 22px 0 8px; }
-    .meta { font-size: 12px; color: #475569; }
-    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; }
-    .kpi-label { font-size: 11px; text-transform: uppercase; color: #475569; font-weight: 700; }
-    .kpi-val { font-size: 17px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .chart-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; margin-bottom: 20px; background: #ffffff; }
+    @page { size: A4; margin: 14mm; }
+    body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff; margin: 24px; line-height: 1.45; }
+    .header { border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .brand { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #b45309; }
+    h1 { font-size: 21px; margin: 4px 0 2px; }
+    h2 { font-size: 14.5px; margin: 22px 0 8px; padding-top: 4px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    .meta { font-size: 11.5px; color: #475569; }
+    .sub { font-size: 10px; color: #64748b; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpis-4 { grid-template-columns: repeat(4, 1fr); }
+    .kpis-2 { grid-template-columns: repeat(2, 1fr); }
+    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; page-break-inside: avoid; }
+    .kpi-label { font-size: 10px; text-transform: uppercase; color: #475569; font-weight: 700; }
+    .kpi-val { font-size: 16px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .chart-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 16px; background: #ffffff; page-break-inside: avoid; }
+    .chart-title { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; color: #0f172a; }
     .chart-box svg { width: 100%; height: auto; display: block; }
-    .narrative { border: 1px solid #fde68a; background: #fffbeb; border-radius: 8px; padding: 12px 14px; font-size: 12px; margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 18px; }
-    th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 9px; text-align: left; vertical-align: top; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 16px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
     th { background: #f1f5f9; font-weight: 700; color: #334155; }
     .num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; }
-    pre { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 9.5px; overflow-x: auto; white-space: pre-wrap; }
-    @media print { body { margin: 14px; } }
+    @media print { body { margin: 8px; } }
   </style>
 </head>
 <body>
   <div class="header">
     <div>
-      <div class="brand">VeteranSpace · Laporan Finansial & Analitik Ruangan</div>
+      <div class="brand">VeteranSpace · Laporan Resmi ${mode === "admin" ? "Panel Admin Mitra" : "Panel Super Admin"}</div>
       <h1>${escapeHtml(entityName)}</h1>
-      <div class="meta">Periode Laporan: ${escapeHtml(periodRangeLabel)} (${daySpan} hari)</div>
+      <div class="meta">Periode Analitik: ${escapeHtml(periodRangeLabel)} (${daySpan} hari)</div>
     </div>
     <div class="meta">Dicetak: ${escapeHtml(new Date().toLocaleString("id-ID"))}</div>
   </div>
 
-  <div class="kpis">
-    <div class="kpi">
-      <div class="kpi-label">Total Omzet Kotor</div>
-      <div class="kpi-val">Rp ${summary.gross.toLocaleString("id-ID")}</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">${mode === "admin" ? "Hak Bersih Mitra (90%)" : "Komisi Platform (10%)"}</div>
-      <div class="kpi-val">Rp ${(mode === "admin" ? summary.net : summary.fee).toLocaleString("id-ID")}</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Transaksi Terkonfirmasi</div>
-      <div class="kpi-val">${summary.count} Sesi</div>
-    </div>
+  <h2>Ringkasan Periode Terpilih (${escapeHtml(periodRangeLabel)})</h2>
+  <div class="kpis kpis-4">
+    <div class="kpi"><div class="kpi-label">Omzet Kotor (${daySpan} hari)</div><div class="kpi-val">Rp ${summary.gross.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">${primaryLabel}</div><div class="kpi-val">Rp ${(mode === "admin" ? summary.net : summary.fee).toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Sesi Terkonfirmasi</div><div class="kpi-val">${summary.count} Sesi</div></div>
+    <div class="kpi"><div class="kpi-label">Puncak Periode</div><div class="kpi-val" style="font-size:13px;">${escapeHtml(summary.peakBucket && summary.peakBucket.gross > 0 ? `${summary.peakBucket.fullRangeLabel} · Rp ${summary.peakBucket.gross.toLocaleString("id-ID")}` : "Belum ada")}</div></div>
   </div>
 
   <div class="chart-box">
-    <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Grafik Garis Pendapatan - ${escapeHtml(periodRangeLabel)}</div>
+    <div class="chart-title">Grafik Garis Pendapatan - ${escapeHtml(periodRangeLabel)}</div>
     ${printableRevSvg}
   </div>
 
+  <table>
+    <thead>
+      <tr>
+        <th>Tanggal / Periode</th>
+        <th class="num">Sesi</th>
+        <th class="num">Omzet Kotor</th>
+        <th class="num">${primaryLabel}</th>
+        <th>Ruangan Dipesan</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${revTableRowsHtml || '<tr><td colspan="5" style="text-align:center;color:#64748b;">Tidak ada titik data pada rentang tanggal ini.</td></tr>'}
+    </tbody>
+  </table>
+
   <div class="chart-box">
-    <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Grafik Garis Penggunaan Ruangan & Prediksi - ${escapeHtml(periodRangeLabel)}</div>
+    <div class="chart-title">Grafik Garis Penggunaan Ruangan &amp; Prediksi Kebutuhan - ${escapeHtml(periodRangeLabel)}</div>
     ${printableRoomSvg}
   </div>
 
   ${
+    mostUsed
+      ? `<div class="kpis kpis-2">
+    <div class="kpi"><div class="kpi-label" style="color:#047857;">Paling Sering Dipilih</div><div class="kpi-val">${escapeHtml(mostUsed.roomName)} (${escapeHtml(mostUsed.workspaceShortName)})</div><div class="sub">${mostUsed.totalSessions} sesi · ${mostUsed.totalHours} jam · Proyeksi ~${mostUsed.predictedNextSessions} sesi</div></div>
+    ${
+      leastUsed && leastUsed.roomId !== mostUsed.roomId
+        ? `<div class="kpi"><div class="kpi-label" style="color:#b45309;">Paling Jarang Dipilih</div><div class="kpi-val">${escapeHtml(leastUsed.roomName)} (${escapeHtml(leastUsed.workspaceShortName)})</div><div class="sub">${leastUsed.totalSessions} sesi · ${leastUsed.totalHours} jam · Proyeksi ~${leastUsed.predictedNextSessions} sesi</div></div>`
+        : ""
+    }
+  </div>`
+      : ""
+  }
+
+  <table>
+    <thead>
+      <tr>
+        <th>Ruangan (Seri Grafik)</th>
+        <th>Status Pilihan</th>
+        <th class="num">Total (${roomMetric === "hours" ? "Jam" : "Sesi"})</th>
+        <th class="num">Tren</th>
+        <th class="num">Proyeksi</th>
+        <th class="num">Rating</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${roomSeriesMatrixHtml || '<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada seri ruangan.</td></tr>'}
+    </tbody>
+  </table>
+
+  ${
     roomReport
-      ? `<h2>Keterangan Laporan Ruangan Paling Sering Dipakai Client & Analisis Review</h2>
-  <div class="narrative">${escapeHtml(roomReport.narrativeSummary)}</div>
+      ? `<h2>Analisis Peringkat Ruangan, Klien Tersering &amp; Ulasan Client</h2>
   <table>
     <thead>
       <tr>
         <th>Rank</th>
-        <th>Ruangan & Tarif</th>
+        <th>Ruangan &amp; Spesifikasi</th>
+        <th>Kategori</th>
         <th class="num">Pemakaian</th>
-        <th>Client & Tersering</th>
-        <th>Review & Alasan Banyak/Jarang Dipilih</th>
+        <th>Klien Tersering</th>
+        <th>Ulasan &amp; Alasan</th>
         <th class="num">Prediksi</th>
       </tr>
     </thead>
     <tbody>
       ${roomRowsHtml}
     </tbody>
+  </table>
+  ${
+    reviewsHtml
+      ? `<h2>Sorotan Komentar &amp; Profil Client</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Nama Client</th>
+        <th>Ruangan &amp; Mitra</th>
+        <th class="num">Rating</th>
+        <th>Kategori</th>
+        <th>Komentar</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${reviewsHtml}
+    </tbody>
   </table>`
+      : ""
+  }`
       : ""
   }
 
-  <h2>Rincian Transaksi</h2>
+  <h2>Rincian Transaksi Periode Terpilih (${filteredRows.length} Transaksi)</h2>
   <table>
     <thead>
       <tr>
@@ -651,21 +1120,18 @@ export function RevenueReportSection({
         <th>Mitra Workspace</th>
         <th>Ruangan</th>
         <th>Kegiatan / Pesanan</th>
+        <th>Status</th>
         <th class="num">Omzet Kotor</th>
-        <th class="num">${mode === "admin" ? "Hak Bersih (90%)" : "Komisi (10%)"}</th>
+        <th class="num">${primaryLabel}</th>
       </tr>
     </thead>
     <tbody>
-      ${rowsHtml || '<tr><td colspan="6" style="text-align:center;color:#64748b;">Tidak ada transaksi pada rentang tanggal ini.</td></tr>'}
+      ${rowsHtml || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Tidak ada transaksi pada rentang tanggal ini.</td></tr>'}
     </tbody>
   </table>
 
-  ${
-    roomReport?.executedSql
-      ? `<h2>Lampiran Query SQL Analitik (Basis Data Lanjut)</h2>
-  <pre>${escapeHtml(roomReport.executedSql)}</pre>`
-      : ""
-  }
+  ${adminSectionHtml}
+  ${superAdminSectionHtml}
   ${forAutoPrint ? "<script>window.onload = function(){ window.print(); }</script>" : ""}
 </body>
 </html>`;
@@ -687,7 +1153,10 @@ export function RevenueReportSection({
   function handleDownloadCsv() {
     const csvCell = (val: string | number): string => {
       if (typeof val === "number") return String(val);
-      const cleaned = String(val).replace(/\r?\n+/g, " ").replace(/"/g, '""');
+      const cleaned = String(val)
+        .replace(/\u2014/g, "-")
+        .replace(/\r?\n+/g, " ")
+        .replace(/"/g, '""');
       return `"${cleaned}"`;
     };
     const csvRow = (cells: Array<string | number>): string =>
@@ -696,9 +1165,234 @@ export function RevenueReportSection({
     const primaryLabel =
       mode === "admin" ? "Hak Bersih Mitra 90% (Rp)" : "Komisi Platform 10% (Rp)";
     const primarySummary = mode === "admin" ? summary.net : summary.fee;
+    const metricUnit = roomMetric === "hours" ? "Jam" : "Sesi";
 
-    const rowsSection =
-      filteredRows.length > 0
+    const mostUsed = roomReport?.mostUsedRoom;
+    const leastUsed = roomReport?.leastUsedRoom;
+
+    const lines: string[] = [
+      csvRow(["VETERANSPACE - LAPORAN LENGKAP PANEL & ANALITIK RUANGAN"]),
+      csvRow(["Entitas / Cakupan", entityName]),
+      csvRow(["Peran Panel", mode === "admin" ? "Panel Admin Mitra" : "Panel Super Admin"]),
+      csvRow(["Periode Tanggal", periodRangeLabel]),
+      csvRow(["Rentang Hari", daySpan]),
+      csvRow(["Dicetak Pada", new Date().toLocaleString("id-ID")]),
+      "",
+
+      csvRow(["[BAGIAN 1] RINGKASAN EKSEKUTIF PERIODE TERPILIH"]),
+      csvRow(["No", "Indikator", "Nilai", "Satuan", "Keterangan"]),
+      csvRow([1, "Total Omzet Kotor Periode", summary.gross, "Rp", "Akumulasi transaksi terkonfirmasi"]),
+      csvRow([2, "Komisi Platform 10% Periode", summary.fee, "Rp", "Hak pengelola platform VeteranSpace"]),
+      csvRow([3, "Hak Bersih Mitra 90% Periode", summary.net, "Rp", "Pendapatan bersih untuk mitra"]),
+      csvRow([4, "Total Sesi Terkonfirmasi", summary.count, "Sesi", "Tidak termasuk pesanan dibatalkan"]),
+      csvRow([
+        5,
+        "Rata-rata Omzet per Titik Grafik",
+        summary.avgPerBucket,
+        "Rp",
+        `${buckets.length} titik waktu pada grafik garis`,
+      ]),
+      csvRow([
+        6,
+        "Puncak Periode",
+        summary.peakBucket && summary.peakBucket.gross > 0 ? summary.peakBucket.gross : 0,
+        "Rp",
+        summary.peakBucket && summary.peakBucket.gross > 0
+          ? summary.peakBucket.fullRangeLabel
+          : "Belum ada transaksi",
+      ]),
+      "",
+
+      csvRow(["[BAGIAN 2] DATA GRAFIK GARIS PENDAPATAN (DERET TANGGAL)"]),
+      csvRow([
+        "No",
+        "Tanggal / Periode",
+        "Jumlah Sesi",
+        "Omzet Kotor (Rp)",
+        primaryLabel,
+        "Daftar Ruangan pada Titik Ini",
+      ]),
+      ...buckets.map((b, idx) =>
+        csvRow([
+          idx + 1,
+          b.fullRangeLabel,
+          b.sessions,
+          b.gross,
+          b.primaryMetric,
+          b.roomDetails.length > 0
+            ? b.roomDetails.map((rd) => `${rd.roomName} (${rd.sessions}x · Rp ${rd.gross.toLocaleString("id-ID")})`).join(" | ")
+            : "-",
+        ]),
+      ),
+      csvRow(["", "TOTAL PERIODE", summary.count, summary.gross, primarySummary, "-"]),
+      "",
+
+      csvRow([`[BAGIAN 3A] DATA GRAFIK GARIS PENGGUNAAN RUANGAN - MATRIKS PER TANGGAL (${metricUnit.toUpperCase()})`]),
+      csvRow([
+        "No",
+        "Tanggal / Periode",
+        ...roomSeriesLines.map((l) => `${l.roomName} (${l.workspaceShortName}) [${metricUnit}]`),
+        `Total Semua Ruangan [${metricUnit}]`,
+      ]),
+      ...buckets.map((b, bIdx) => {
+        const vals = roomSeriesLines.map((l) => l.values[bIdx] ?? 0);
+        const rowSum = Math.round(vals.reduce((s, v) => s + v, 0) * 100) / 100;
+        return csvRow([bIdx + 1, b.fullRangeLabel, ...vals, rowSum]);
+      }),
+      csvRow([
+        "",
+        `TOTAL PERIODE (${metricUnit})`,
+        ...roomSeriesLines.map((l) => l.totalValue),
+        Math.round(roomSeriesLines.reduce((s, l) => s + l.totalValue, 0) * 100) / 100,
+      ]),
+      csvRow([
+        "",
+        "PROYEKSI PERIODE BERIKUTNYA (Sesi)",
+        ...roomSeriesLines.map((l) => l.predictedNext),
+        roomSeriesLines.reduce((s, l) => s + l.predictedNext, 0),
+      ]),
+      "",
+
+      csvRow(["[BAGIAN 3B] RINGKASAN SERI GRAFIK, PALING SERING VS JARANG DIPILIH & PREDIKSI"]),
+      csvRow([
+        "No",
+        "Ruangan",
+        "Mitra Workspace",
+        "Status Permintaan",
+        `Total (${metricUnit})`,
+        "Tren",
+        "Proyeksi Sesi Berikutnya",
+        "Rating Rata-rata",
+        "Jumlah Ulasan",
+      ]),
+      ...roomSeriesLines.map((l, idx) => {
+        const isMost =
+          mostUsed && l.roomName === mostUsed.roomName && l.workspaceShortName === mostUsed.workspaceShortName;
+        const isLeast =
+          leastUsed &&
+          leastUsed.roomId !== mostUsed?.roomId &&
+          l.roomName === leastUsed.roomName &&
+          l.workspaceShortName === leastUsed.workspaceShortName;
+        const statusLabel = isMost
+          ? "Paling Sering Dipilih"
+          : isLeast
+            ? "Paling Jarang Dipilih"
+            : l.demandCategory === "PALING_SERING"
+              ? "Banyak Dipilih"
+              : l.demandCategory === "JARANG_DIPILIH"
+                ? "Jarang Dipilih"
+                : "Moderat";
+        return csvRow([
+          idx + 1,
+          l.roomName,
+          l.workspaceShortName,
+          statusLabel,
+          l.totalValue,
+          l.trendDirection,
+          l.predictedNext,
+          l.reviewCount > 0 ? Number(l.avgRating.toFixed(1)) : 0,
+          l.reviewCount,
+        ]);
+      }),
+      "",
+    ];
+
+    if (roomReport) {
+      lines.push(
+        csvRow(["[BAGIAN 4] ANALISIS PERINGKAT RUANGAN, KLIEN TERSERING & FAKTOR PENENTU"]),
+        csvRow([
+          "Rank",
+          "Ruangan",
+          "Mitra Workspace",
+          "Kota",
+          "Tipe",
+          "Kapasitas (Org)",
+          "Jam Operasional",
+          "Tarif/Jam (Rp)",
+          "Status Permintaan",
+          "Total Sesi",
+          "Total Jam",
+          "Pangsa (%)",
+          "Klien Unik",
+          "Daftar Klien Tersering",
+          "Jam Puncak",
+          "Add-on Terlaris",
+          "Rating",
+          "Jumlah Ulasan",
+          "Tren",
+          "Proyeksi Sesi",
+          "Faktor Penentu Pilihan",
+        ]),
+        ...roomReport.rooms.map((rm) =>
+          csvRow([
+            rm.rank,
+            rm.roomName,
+            rm.workspaceShortName,
+            rm.city,
+            rm.roomType,
+            rm.capacity,
+            `${rm.openTime} - ${rm.closeTime}`,
+            rm.pricePerHour,
+            rm.demandCategory === "PALING_SERING"
+              ? "Banyak Dipilih"
+              : rm.demandCategory === "JARANG_DIPILIH"
+                ? "Jarang Dipilih"
+                : "Moderat",
+            rm.totalSessions,
+            rm.totalHours,
+            rm.sharePercent,
+            rm.uniqueClients,
+            rm.topClients && rm.topClients.length > 0
+              ? rm.topClients.map((c) => `${c.name} (${c.sessions}x)`).join(" | ")
+              : rm.topClientName
+                ? `${rm.topClientName} (${rm.topClientSessions}x)`
+                : "-",
+            rm.peakSlotLabel,
+            rm.topAddonName ?? "-",
+            rm.reviewCount > 0 ? Number(rm.avgRating.toFixed(1)) : 0,
+            rm.reviewCount,
+            rm.trendDirection,
+            rm.predictedNextSessions,
+            rm.selectionFactorReason,
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 5] SOROTAN KOMENTAR & ULASAN CLIENT"]),
+        csvRow(["No", "Nama Client", "Ruangan", "Mitra", "Rating", "Kategori Alasan", "Sentimen", "Komentar", "Tanggal"]),
+        ...(roomReport.featuredReviews.length > 0
+          ? roomReport.featuredReviews.map((rv, idx) =>
+              csvRow([
+                idx + 1,
+                rv.userName,
+                rv.roomName,
+                rv.workspaceShortName,
+                rv.rating,
+                rv.reasonTag,
+                rv.sentiment,
+                rv.comment,
+                rv.createdAt.slice(0, 10),
+              ]),
+            )
+          : [csvRow(["-", "-", "-", "-", 0, "-", "-", "Belum ada ulasan ruangan.", "-"])]),
+        "",
+      );
+    }
+
+    lines.push(
+      csvRow(["[BAGIAN 6] RINCIAN TRANSAKSI PERIODE TERPILIH"]),
+      csvRow([
+        "No",
+        "Tanggal (dd/mm/yyyy)",
+        "Mitra Workspace",
+        "Ruangan",
+        "Kegiatan / Pesanan",
+        "Status",
+        "Durasi (Jam)",
+        "Omzet Kotor (Rp)",
+        "Komisi Platform 10% (Rp)",
+        "Hak Bersih Mitra 90% (Rp)",
+      ]),
+      ...(filteredRows.length > 0
         ? filteredRows.map((r, idx) =>
             csvRow([
               idx + 1,
@@ -707,99 +1401,262 @@ export function RevenueReportSection({
               r.roomName,
               r.title,
               r.status,
+              r.durationHours ?? 1,
               r.totalPrice,
               r.platformFee,
               r.vendorNet,
             ]),
           )
-        : [
-            csvRow([
-              "-",
-              "-",
-              "-",
-              "-",
-              "Tidak ada transaksi pada rentang tanggal ini.",
-              "-",
-              0,
-              0,
-              0,
-            ]),
-          ];
-
-    const roomSectionRows = (roomReport?.rooms ?? []).map((rm) =>
+        : [csvRow(["-", "-", "-", "-", "Tidak ada transaksi pada rentang tanggal ini.", "-", 0, 0, 0, 0])]),
       csvRow([
-        rm.rank,
-        rm.roomName,
-        rm.workspaceShortName,
-        rm.pricePerHour,
-        rm.totalSessions,
-        rm.totalHours,
-        rm.sharePercent,
-        rm.uniqueClients,
-        rm.topClientName ? `${rm.topClientName} (${rm.topClientSessions}x)` : "-",
-        rm.reviewCount > 0 ? `${rm.avgRating.toFixed(1)} (${rm.reviewCount} ulasan)` : "-",
-        rm.trendDirection,
-        rm.predictedNextSessions,
-        rm.selectionFactorReason,
+        "",
+        "",
+        "",
+        "",
+        "TOTAL PERIODE",
+        `${summary.count} Sesi`,
+        Math.round(filteredRows.reduce((s, r) => s + (r.durationHours ?? 1), 0) * 100) / 100,
+        summary.gross,
+        summary.fee,
+        summary.net,
       ]),
+      "",
     );
 
-    const lines: string[] = [
-      csvRow(["VETERANSPACE - LAPORAN FINANSIAL & ANALITIK RUANGAN"]),
-      csvRow(["Entitas / Cakupan", entityName]),
-      csvRow(["Peran Laporan", mode === "admin" ? "Panel Admin Mitra" : "Panel Super Admin"]),
-      csvRow(["Periode Tanggal", periodRangeLabel]),
-      csvRow(["Dicetak Pada", new Date().toLocaleString("id-ID")]),
-      "",
-      csvRow(["RINGKASAN EKSEKUTIF", "Nilai", "Keterangan"]),
-      csvRow(["Total Omzet Kotor (Rp)", summary.gross, "Akumulasi transaksi terkonfirmasi"]),
-      csvRow(["Komisi Platform 10% (Rp)", summary.fee, "Hak pengelola platform VeteranSpace"]),
-      csvRow(["Hak Bersih Mitra 90% (Rp)", summary.net, "Pendapatan bersih untuk mitra"]),
-      csvRow(["Transaksi Terkonfirmasi (Sesi)", summary.count, "Tidak termasuk pesanan dibatalkan"]),
-      "",
-      csvRow(["REKAP TREN PENDAPATAN (DERET TANGGAL)"]),
-      csvRow(["Periode", "Jumlah Sesi", "Omzet Kotor (Rp)", primaryLabel]),
-      ...buckets.map((b) => csvRow([b.fullRangeLabel, b.sessions, b.gross, b.primaryMetric])),
-      csvRow(["TOTAL PERIODE", summary.count, summary.gross, primarySummary]),
-      "",
-      ...(roomReport
-        ? [
-            csvRow(["KETERANGAN LAPORAN RUANGAN PALING SERING DIPAKAI CLIENT"]),
-            csvRow(["Ringkasan", roomReport.narrativeSummary]),
-            csvRow([
-              "Rank",
-              "Ruangan",
-              "Mitra",
-              "Tarif/Jam (Rp)",
-              "Total Sesi",
-              "Total Jam",
-              "Pangsa (%)",
-              "Klien Unik",
-              "Klien Tersering",
-              "Rating & Ulasan",
-              "Tren",
-              "Prediksi Sesi Berikutnya",
-              "Alasan Banyak/Jarang Dipilih & Review",
-            ]),
-            ...roomSectionRows,
-            "",
-          ]
-        : []),
-      csvRow(["RINCIAN TRANSAKSI"]),
-      csvRow([
-        "No",
-        "Tanggal (dd/mm/yyyy)",
-        "Mitra Workspace",
-        "Ruangan",
-        "Kegiatan / Pesanan",
-        "Status",
-        "Omzet Kotor (Rp)",
-        "Komisi Platform 10% (Rp)",
-        "Hak Bersih Mitra 90% (Rp)",
-      ]),
-      ...rowsSection,
-      csvRow(["", "", "", "", "TOTAL", `${summary.count} Sesi`, summary.gross, summary.fee, summary.net]),
-    ];
+    if (adminExtras) {
+      lines.push(
+        csvRow(["[BAGIAN 7] DATA PANEL ADMIN MITRA - RINGKASAN BISNIS & LANGGANAN SAAS"]),
+        csvRow(["Item", "Nilai", "Keterangan"]),
+        csvRow(["Nama Workspace", entityName, `Kota ${adminExtras.city}`]),
+        csvRow(["Alamat", adminExtras.address || "-", `Rating ${adminExtras.rating.toFixed(1)}`]),
+        csvRow(["Paket Langganan SaaS", adminExtras.subscriptionPlan, `Status ${adminExtras.subscriptionStatus}`]),
+        csvRow([
+          "Biaya Langganan Bulanan (Rp)",
+          adminExtras.subscriptionFee,
+          adminExtras.daysRemaining !== null ? `Sisa masa aktif ${adminExtras.daysRemaining} hari` : "-",
+        ]),
+        csvRow(["Omzet Kotor Keseluruhan (Rp)", adminExtras.allTimeGross, "Seluruh transaksi aktif & selesai"]),
+        csvRow(["Komisi Platform 10% Keseluruhan (Rp)", adminExtras.allTimeCommission, "Potongan platform"]),
+        csvRow(["Hak Bersih Mitra 90% Keseluruhan (Rp)", adminExtras.allTimeNet, "Pendapatan bersih pengelola"]),
+        "",
+        csvRow(["[BAGIAN 8] REKAP PERFORMA KEUANGAN PER RUANGAN (PANEL ADMIN MITRA)"]),
+        csvRow(["No", "Ruangan", "Total Sesi", "Total Jam", "Omzet Kotor (Rp)", "Hak Bersih Mitra 90% (Rp)"]),
+        ...adminExtras.roomBreakdown.map((rm, idx) =>
+          csvRow([
+            idx + 1,
+            rm.roomName,
+            rm.sessions,
+            Math.round(rm.hours * 100) / 100,
+            rm.grossRevenue,
+            rm.vendorNet,
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 9] KATALOG RUANGAN & MENU / FASILITAS MITRA"]),
+        csvRow(["Jenis", "Nama Item", "Kategori / Tipe", "Kapasitas / Porsi", "Jam Operasional", "Harga / Tarif (Rp)", "Status"]),
+        ...adminExtras.rooms.map((rm) =>
+          csvRow([
+            "Ruangan",
+            rm.name,
+            rm.type,
+            rm.capacity,
+            `${rm.openTime} - ${rm.closeTime}`,
+            rm.pricePerHour,
+            rm.isActive === false ? "Nonaktif" : "Aktif",
+          ]),
+        ),
+        ...adminExtras.facilities.map((fc) =>
+          csvRow([
+            "Menu / Add-on",
+            fc.name,
+            fc.category,
+            fc.servings ?? 0,
+            "-",
+            fc.price,
+            "Tersedia",
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 10] REKAP & RIWAYAT PEMINJAMAN LENGKAP (PANEL ADMIN MITRA)"]),
+        csvRow([
+          "No",
+          "No. Invoice",
+          "Tanggal",
+          "Waktu Sewa",
+          "Ruangan",
+          "Kegiatan",
+          "Penyewa",
+          "Email Penyewa",
+          "Fasilitas Tambahan",
+          "Durasi (Jam)",
+          "Omzet Kotor (Rp)",
+          "Komisi 10% (Rp)",
+          "Hak Bersih 90% (Rp)",
+          "Status Pembayaran",
+          "Status Jadwal",
+          "Alasan Batal",
+        ]),
+        ...adminExtras.detailedBookings.map((b, idx) =>
+          csvRow([
+            idx + 1,
+            b.invoiceNumber || "INV-CAMPUS",
+            b.date,
+            `${b.startTime} - ${b.endTime}`,
+            b.roomName,
+            b.title,
+            b.customerName,
+            b.customerEmail,
+            b.facilityNames.length > 0 ? b.facilityNames.join(" | ") : "Tanpa Add-on",
+            b.durationHours,
+            b.totalPrice,
+            b.platformFee,
+            b.vendorNet,
+            b.paymentStatus,
+            b.status,
+            b.cancelReason || "-",
+          ]),
+        ),
+        "",
+      );
+    }
+
+    if (superAdminExtras) {
+      lines.push(
+        csvRow(["[BAGIAN 7] STATISTIK PLATFORM & REKAP EKOSISTEM WRAPPED (SUPER ADMIN)"]),
+        csvRow(["Indikator", "Nilai", "Keterangan"]),
+        ...superAdminExtras.stats.map((st) => csvRow([st.label, st.value, st.hint])),
+        csvRow([
+          "Total Pemasukan Platform (Rp)",
+          superAdminExtras.totalPlatformCommission + superAdminExtras.totalMonthlySubscription,
+          "Komisi 10% + Langganan SaaS",
+        ]),
+        csvRow(["Komisi Transaksi 10% (Rp)", superAdminExtras.totalPlatformCommission, "Dari seluruh sewa"]),
+        csvRow(["Langganan SaaS Mitra (Rp)", superAdminExtras.totalMonthlySubscription, "Akumulasi lisensi"]),
+        csvRow(["Total Omzet Ekosistem (Rp)", superAdminExtras.totalGrossTurnover, "90% disalurkan ke mitra"]),
+        csvRow(["Total Jam Produktif", superAdminExtras.totalProductiveHours, "Jam sewa ruang, diskusi, studio"]),
+        csvRow(["#1 Top Workspace", superAdminExtras.mostPopularWorkspace, "Total sesi tertinggi"]),
+        csvRow(["Ruangan Terfavorit", superAdminExtras.mostPopularRoom, "Okupansi tertinggi"]),
+        csvRow(["Waktu Tersibuk", "13:00 - 17:00", "Slot puncak penyewa"]),
+        "",
+        csvRow(["[BAGIAN 8] DATA GRAFIK & ANALITIK WILAYAH (REGIONAL BREAKDOWN)"]),
+        csvRow([
+          "No",
+          "Kota / Wilayah",
+          "Jumlah Mitra",
+          "Jumlah Ruang",
+          "Total Sesi",
+          "Jam Produktif",
+          "Pangsa Sesi (%)",
+          "Omzet Kotor (Rp)",
+          "Komisi Platform 10% (Rp)",
+          "Workspace Unggulan",
+        ]),
+        ...superAdminExtras.regionsBreakdown.map((rg, idx) =>
+          csvRow([
+            idx + 1,
+            rg.city,
+            rg.partnerCount,
+            rg.roomCount,
+            rg.bookingCount,
+            rg.productiveHours,
+            rg.bookingSharePercent,
+            rg.grossRevenue,
+            rg.platformCommission,
+            rg.topWorkspaceName,
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 9] REKAPITULASI FINANSIAL PER MITRA WORKSPACE"]),
+        csvRow([
+          "No",
+          "Nama Workspace",
+          "ShortName",
+          "Kota",
+          "Jumlah Sewa",
+          "Omzet Kotor (Rp)",
+          "Komisi Platform 10% (Rp)",
+          "Hak Mitra 90% (Rp)",
+          "Langganan SaaS (Rp)",
+          "Status SaaS",
+        ]),
+        ...superAdminExtras.workspacesBreakdown.map((ws, idx) =>
+          csvRow([
+            idx + 1,
+            ws.name,
+            ws.shortName,
+            ws.city,
+            ws.bookingCount,
+            ws.totalGrossRevenue,
+            ws.platformCommission,
+            ws.vendorNetRevenue,
+            ws.subscriptionFee,
+            ws.subscriptionStatus,
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 10] DAFTAR MITRA, KONTRAK & STATUS LANGGANAN"]),
+        csvRow([
+          "No",
+          "Nama Mitra",
+          "ShortName",
+          "Kota",
+          "Status Persetujuan",
+          "Paket Langganan",
+          "Tarif SaaS (Rp)",
+          "Status Langganan",
+          "Sisa Hari",
+          "Lewat Masa Aktif (Hari)",
+          "Jumlah Ruang",
+          "Admin Pengelola",
+          "Email Admin",
+        ]),
+        ...superAdminExtras.partners.map((pt, idx) =>
+          csvRow([
+            idx + 1,
+            pt.name,
+            pt.shortName,
+            pt.city,
+            pt.approvalStatus,
+            pt.subscriptionPlan,
+            pt.subscriptionFee,
+            pt.subscriptionStatus,
+            pt.daysRemaining ?? 0,
+            pt.daysExpired,
+            pt.roomsCount,
+            pt.adminName ?? "-",
+            pt.adminEmail ?? "-",
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 11] DAFTAR AKUN PENGELOLA & PENGGUNA"]),
+        csvRow(["No", "Nama", "Email", "Peran", "Mitra / Organisasi", "Status"]),
+        ...superAdminExtras.accounts.map((ac, idx) =>
+          csvRow([
+            idx + 1,
+            ac.name,
+            ac.email,
+            ac.role,
+            ac.organizationName ?? "-",
+            ac.isActive ? "Aktif" : "Nonaktif",
+          ]),
+        ),
+        "",
+        csvRow(["[BAGIAN 12] JEJAK AUDIT AKTIVITAS PLATFORM"]),
+        csvRow(["No", "Waktu", "Aksi", "Entitas", "Pelaku", "Peran Pelaku", "Ringkasan"]),
+        ...superAdminExtras.auditLogs.map((lg, idx) =>
+          csvRow([
+            idx + 1,
+            lg.createdAt,
+            lg.action,
+            lg.entity,
+            lg.actorName,
+            lg.actorRole ?? "-",
+            lg.summary ?? "-",
+          ]),
+        ),
+        "",
+      );
+    }
 
     const safeSlug =
       entityName
@@ -812,7 +1669,7 @@ export function RevenueReportSection({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Laporan-Penghasilan-${safeSlug}-${normalizedRange.start}_sd_${normalizedRange.end}.csv`;
+    a.download = `Laporan-Lengkap-${safeSlug}-${normalizedRange.start}_sd_${normalizedRange.end}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     setExportNotice(

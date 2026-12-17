@@ -1352,6 +1352,35 @@ export function MitraPanelClient({
                 vendorNet: b.vendorNet,
                 status: b.status,
               }))}
+              adminExtras={{
+                city: workspace.city,
+                address: workspace.address,
+                rating: workspace.rating,
+                subscriptionPlan: workspace.subscriptionPlan,
+                subscriptionFee: workspace.subscriptionFee,
+                subscriptionStatus: workspace.subscriptionStatus,
+                daysRemaining: workspace.daysRemaining,
+                allTimeGross: grossRevenue,
+                allTimeCommission: platformFeeCut,
+                allTimeNet: netRevenue,
+                rooms: rooms.map((rm) => ({
+                  name: rm.name,
+                  type: rm.type,
+                  capacity: rm.capacity,
+                  pricePerHour: rm.pricePerHour,
+                  openTime: rm.openTime,
+                  closeTime: rm.closeTime,
+                  isActive: rm.isActive,
+                })),
+                facilities: facilities.map((fc) => ({
+                  name: fc.name,
+                  category: fc.category,
+                  price: fc.price,
+                  servings: fc.servings,
+                })),
+                roomBreakdown,
+                detailedBookings: bookingRecap,
+              }}
             />
 
             <MitraFinancialRecap
