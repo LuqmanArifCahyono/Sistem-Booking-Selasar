@@ -1364,6 +1364,7 @@ export function MitraPanelClient({
                 allTimeCommission: platformFeeCut,
                 allTimeNet: netRevenue,
                 rooms: rooms.map((rm) => ({
+                  id: rm.id,
                   name: rm.name,
                   type: rm.type,
                   capacity: rm.capacity,

@@ -72,6 +72,11 @@ export default async function SuperAdminPage() {
         },
         include: {
           rooms: { where: { isActive: true }, select: { id: true } },
+          facilities: {
+            where: { isAvailable: true },
+            select: { id: true, name: true, category: true, price: true, servings: true },
+            orderBy: { price: "asc" },
+          },
           users: {
             where: { role: "ADMIN" },
             select: { name: true, email: true },
@@ -141,6 +146,12 @@ export default async function SuperAdminPage() {
       vendorNetRevenue: wsNet,
       subscriptionFee: Number(ws.subscriptionFee) || 250000,
       subscriptionStatus: ws.subscriptionStatus || "ACTIVE",
+      catalogMenus: ws.facilities.map((fc) => ({
+        name: fc.name,
+        category: fc.category,
+        price: Number(fc.price),
+        servings: fc.servings,
+      })),
     };
   });
 
@@ -318,6 +329,7 @@ export default async function SuperAdminPage() {
         id: b.id,
         title: b.title,
         date: b.date,
+        organizationId: b.organizationId,
         roomId: b.roomId,
         roomName: b.room.name,
         workspaceName: b.organization.name,

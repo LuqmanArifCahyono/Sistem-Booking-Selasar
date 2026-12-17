@@ -9,6 +9,7 @@ const querySchema = z
     startDate: dateSchema,
     endDate: dateSchema,
     organizationId: z.string().trim().min(1).optional(),
+    roomId: z.string().trim().min(1).optional(),
   })
   .refine((d) => d.endDate >= d.startDate, {
     message: "Tanggal selesai harus sama atau lebih besar dari tanggal mulai.",
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
       startDate: searchParams.get("startDate") ?? "",
       endDate: searchParams.get("endDate") ?? "",
       organizationId: searchParams.get("organizationId") || undefined,
+      roomId: searchParams.get("roomId") || undefined,
     });
 
     if (!parsed.success) {
@@ -53,6 +55,7 @@ export async function GET(request: Request) {
       startDate: parsed.data.startDate,
       endDate: parsed.data.endDate,
       organizationId: scopedOrgId,
+      roomId: parsed.data.roomId,
     });
 
     return ok(report);

@@ -23,6 +23,17 @@ export interface RoomFeaturedReviewItem {
   createdAt: string;
 }
 
+export interface RoomOrderedMenuItem {
+  facilityId: string;
+  facilityName: string;
+  category: string;
+  unitPrice: number;
+  servings: number | null;
+  totalQty: number;
+  orderCount: number;
+  totalSubtotal: number;
+}
+
 export interface RoomUsageAnalyticsRow {
   rank: number;
   roomId: string;
@@ -77,6 +88,7 @@ export interface RoomAnalyticsReportPayload {
   totalHoursAllRooms: number;
   rooms: RoomUsageAnalyticsRow[];
   featuredReviews: RoomFeaturedReviewItem[];
+  orderedMenus: RoomOrderedMenuItem[];
   mostUsedRoom: RoomUsageAnalyticsRow | null;
   leastUsedRoom: RoomUsageAnalyticsRow | null;
   narrativeSummary: string;
@@ -338,15 +350,22 @@ export async function getRoomUsageAnalytics(params: {
   startDate: string;
   endDate: string;
   organizationId?: string;
+  roomId?: string;
 }): Promise<RoomAnalyticsReportPayload> {
-  const { startDate, endDate, organizationId } = params;
+  const { startDate, endDate, organizationId, roomId } = params;
   const midDate = computeMidDate(startDate, endDate);
 
   const orgScopeWhere = organizationId
     ? Prisma.sql`AND o.id = ${organizationId}`
     : Prisma.empty;
+  const roomScopeWhere = roomId
+    ? Prisma.sql`AND r.id = ${roomId}`
+    : Prisma.empty;
 
-  const [rawRows, rawTopClients, rawFeaturedReviews] = await Promise.all([
+  const periodStartDate = new Date(`${startDate}T00:00:00.000Z`);
+  const periodEndDate = new Date(`${endDate}T23:59:59.999Z`);
+
+  const [rawRows, rawTopClients, rawFeaturedReviews, rawOrderedMenus] = await Promise.all([
     prisma.$queryRaw<Array<Record<string, unknown>>>(Prisma.sql`
       WITH booking_scoped AS (
         SELECT
@@ -384,6 +403,7 @@ export async function getRoomUsageAnalytics(params: {
           AND r.isActive = 1
           AND b.date BETWEEN ${startDate} AND ${endDate}
           ${orgScopeWhere}
+          ${roomScopeWhere}
       ),
       room_usage_agg AS (
         SELECT
@@ -406,6 +426,7 @@ export async function getRoomUsageAnalytics(params: {
         WHERE r.isActive = 1
           AND o.isActive = 1
           ${orgScopeWhere}
+          ${roomScopeWhere}
         GROUP BY r.id
       ),
       client_room_freq AS (
@@ -539,6 +560,7 @@ export async function getRoomUsageAnalytics(params: {
           AND r.isActive = 1
           AND b.date BETWEEN ${startDate} AND ${endDate}
           ${orgScopeWhere}
+          ${roomScopeWhere}
         GROUP BY b.roomId, u.id, u.name, u.email, u.imageUrl
       )
       SELECT roomId, userId, clientName, clientEmail, clientImageUrl, sessions
@@ -548,6 +570,8 @@ export async function getRoomUsageAnalytics(params: {
     `),
     prisma.roomReview.findMany({
       where: {
+        ...(roomId ? { roomId } : {}),
+        createdAt: { gte: periodStartDate, lte: periodEndDate },
         room: { isActive: true },
         organization: { isActive: true, ...(organizationId ? { id: organizationId } : {}) },
       },
@@ -557,8 +581,33 @@ export async function getRoomUsageAnalytics(params: {
         user: { select: { name: true, imageUrl: true } },
       },
       orderBy: [{ createdAt: "desc" }],
-      take: 12,
+      take: 60,
     }),
+    prisma.$queryRaw<Array<Record<string, unknown>>>(Prisma.sql`
+      SELECT
+        f.id AS facilityId,
+        f.name AS facilityName,
+        f.category,
+        CAST(f.price AS DECIMAL(14, 0)) AS unitPrice,
+        f.servings,
+        COALESCE(SUM(bf.quantity), 0) AS totalQty,
+        COUNT(DISTINCT bf.bookingId) AS orderCount,
+        CAST(COALESCE(SUM(bf.totalPrice), 0) AS DECIMAL(14, 0)) AS totalSubtotal
+      FROM booking_facility bf
+      INNER JOIN booking b ON b.id = bf.bookingId
+      INNER JOIN room r ON r.id = b.roomId
+      INNER JOIN organization o ON o.id = b.organizationId
+      INNER JOIN facility f ON f.id = bf.facilityId
+      WHERE b.deletedAt IS NULL
+        AND b.status <> 'DIBATALKAN'
+        AND o.isActive = 1
+        AND r.isActive = 1
+        AND b.date BETWEEN ${startDate} AND ${endDate}
+        ${orgScopeWhere}
+        ${roomScopeWhere}
+      GROUP BY f.id, f.name, f.category, f.price, f.servings
+      ORDER BY totalQty DESC, totalSubtotal DESC
+    `),
   ]);
 
   const clientsByRoomId = new Map<string, RoomTopClientItem[]>();
@@ -736,6 +785,17 @@ export async function getRoomUsageAnalytics(params: {
     createdAt: rv.createdAt.toISOString(),
   }));
 
+  const orderedMenus: RoomOrderedMenuItem[] = rawOrderedMenus.map((m) => ({
+    facilityId: String(m.facilityId),
+    facilityName: String(m.facilityName),
+    category: String(m.category),
+    unitPrice: Number(m.unitPrice ?? 0),
+    servings: m.servings !== null && m.servings !== undefined ? Number(m.servings) : null,
+    totalQty: Number(m.totalQty ?? 0),
+    orderCount: Number(m.orderCount ?? 0),
+    totalSubtotal: Number(m.totalSubtotal ?? 0),
+  }));
+
   return {
     startDate,
     endDate,
@@ -744,6 +804,7 @@ export async function getRoomUsageAnalytics(params: {
     totalHoursAllRooms,
     rooms,
     featuredReviews,
+    orderedMenus,
     mostUsedRoom,
     leastUsedRoom,
     narrativeSummary,

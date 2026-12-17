@@ -141,6 +141,12 @@ export interface SuperAdminFinancials {
     vendorNetRevenue: number;
     subscriptionFee: number;
     subscriptionStatus: string;
+    catalogMenus?: {
+      name: string;
+      category: string;
+      price: number;
+      servings: number | null;
+    }[];
   }[];
   regionsBreakdown: SuperAdminRegionRow[];
 }

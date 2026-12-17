@@ -17,6 +17,7 @@ export interface RevenueTransactionRow {
   id: string;
   title: string;
   date: string; // YYYY-MM-DD
+  organizationId?: string;
   roomId?: string;
   roomName: string;
   workspaceName: string;
@@ -39,6 +40,7 @@ export interface AdminPanelReportExtras {
   allTimeCommission: number;
   allTimeNet: number;
   rooms: Array<{
+    id?: string;
     name: string;
     type: string;
     capacity: number;
@@ -102,6 +104,7 @@ export interface SuperAdminPanelReportExtras {
     bookingSharePercent: number;
   }>;
   workspacesBreakdown: Array<{
+    id?: string;
     name: string;
     shortName: string;
     city: string;
@@ -111,6 +114,12 @@ export interface SuperAdminPanelReportExtras {
     vendorNetRevenue: number;
     subscriptionFee: number;
     subscriptionStatus: string;
+    catalogMenus?: Array<{
+      name: string;
+      category: string;
+      price: number;
+      servings: number | null;
+    }>;
   }>;
   partners: Array<{
     name: string;
@@ -278,6 +287,7 @@ export function RevenueReportSection({
 
   const [startDate, setStartDate] = useState<string>(initialBounds.minDate);
   const [endDate, setEndDate] = useState<string>(initialBounds.maxDate);
+  const [selectedScopeId, setSelectedScopeId] = useState<string>("ALL");
   const [roomMetric, setRoomMetric] = useState<"sessions" | "hours">("sessions");
   const [hoveredRevIdx, setHoveredRevIdx] = useState<number | null>(null);
   const [selectedRevIdx, setSelectedRevIdx] = useState<number | null>(null);
@@ -295,12 +305,83 @@ export function RevenueReportSection({
     return s <= e ? { start: s, end: e } : { start: e, end: s };
   }, [startDate, endDate, initialBounds]);
 
-  const validBookings = useMemo(
-    () => bookings.filter((b) => b.status !== "DIBATALKAN"),
-    [bookings],
+  const scopeOptions = useMemo(() => {
+    const opts: Array<{ id: string; label: string; sublabel?: string }> = [];
+    if (mode === "admin") {
+      if (adminExtras?.rooms && adminExtras.rooms.length > 0) {
+        for (const rm of adminExtras.rooms) {
+          if (rm.isActive === false) continue;
+          const id = rm.id || rm.name;
+          opts.push({
+            id,
+            label: rm.name,
+            sublabel: `${rm.capacity} org · Rp ${rm.pricePerHour.toLocaleString("id-ID")}/jam`,
+          });
+        }
+      } else {
+        const seen = new Set<string>();
+        for (const b of bookings) {
+          const id = b.roomId || b.roomName;
+          if (!id || seen.has(id)) continue;
+          seen.add(id);
+          opts.push({ id, label: b.roomName });
+        }
+      }
+    } else if (superAdminExtras?.workspacesBreakdown && superAdminExtras.workspacesBreakdown.length > 0) {
+      for (const ws of superAdminExtras.workspacesBreakdown) {
+        const id = ws.id || ws.name;
+        opts.push({
+          id,
+          label: ws.name,
+          sublabel: `${ws.city} · ${ws.bookingCount} sesi`,
+        });
+      }
+    } else {
+      const seen = new Set<string>();
+      for (const b of bookings) {
+        const id = b.organizationId || b.workspaceName;
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        opts.push({ id, label: b.workspaceName });
+      }
+    }
+    return opts;
+  }, [mode, adminExtras, superAdminExtras, bookings]);
+
+  const activeScopeOption = useMemo(
+    () => scopeOptions.find((opt) => opt.id === selectedScopeId) ?? null,
+    [scopeOptions, selectedScopeId],
   );
 
-  // Ambil laporan ruangan, klien tersering, review, dan SQL mentah langsung dari API database
+  const effectiveOrgId =
+    mode === "admin"
+      ? organizationId
+      : activeScopeOption
+        ? activeScopeOption.id
+        : undefined;
+  const effectiveRoomId =
+    mode === "admin" && activeScopeOption ? activeScopeOption.id : undefined;
+
+  const displayEntityName = activeScopeOption
+    ? `${entityName} - ${activeScopeOption.label}`
+    : entityName;
+
+  const validBookings = useMemo(() => {
+    const nonCancelled = bookings.filter((b) => b.status !== "DIBATALKAN");
+    if (!activeScopeOption) return nonCancelled;
+    if (mode === "admin") {
+      return nonCancelled.filter((b) =>
+        b.roomId ? b.roomId === activeScopeOption.id : b.roomName === activeScopeOption.label,
+      );
+    }
+    return nonCancelled.filter((b) =>
+      b.organizationId
+        ? b.organizationId === activeScopeOption.id
+        : b.workspaceName === activeScopeOption.label,
+    );
+  }, [bookings, activeScopeOption, mode]);
+
+  // Ambil laporan ruangan, klien tersering, menu dipesan, dan ulasan periode dari API database
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -313,7 +394,8 @@ export function RevenueReportSection({
           startDate: normalizedRange.start,
           endDate: normalizedRange.end,
         });
-        if (organizationId) qs.set("organizationId", organizationId);
+        if (effectiveOrgId) qs.set("organizationId", effectiveOrgId);
+        if (effectiveRoomId) qs.set("roomId", effectiveRoomId);
         const res = await fetch(`/api/analytics/rooms?${qs.toString()}`, {
           signal: controller.signal,
           cache: "no-store",
@@ -344,7 +426,7 @@ export function RevenueReportSection({
       active = false;
       controller.abort();
     };
-  }, [normalizedRange.start, normalizedRange.end, organizationId]);
+  }, [normalizedRange.start, normalizedRange.end, effectiveOrgId, effectiveRoomId]);
 
   const { buckets, filteredRows, daySpan } = useMemo(() => {
     const startObj = parseIsoLocal(normalizedRange.start);
@@ -641,6 +723,148 @@ export function RevenueReportSection({
     return padLeft + (i / (roomSlotCount - 1)) * roomPlotW;
   }
 
+  const scopedPanelData = useMemo(() => {
+    const scopeTitle = activeScopeOption
+      ? activeScopeOption.label
+      : mode === "admin"
+        ? "Semua Ruangan"
+        : "Semua Mitra Workspace";
+    const filterLabelText = mode === "admin" ? "Filter Ruangan" : "Filter Mitra";
+    const filterValueText = activeScopeOption
+      ? activeScopeOption.label
+      : mode === "admin"
+        ? "Tampilkan Semua Ruangan"
+        : "Tampilkan Semua Mitra";
+
+    const orderedMenus = roomReport?.orderedMenus ?? [];
+    const periodReviews = roomReport?.featuredReviews ?? [];
+    const totalMenuQty = orderedMenus.reduce((s, m) => s + m.totalQty, 0);
+    const totalMenuSubtotal = orderedMenus.reduce((s, m) => s + m.totalSubtotal, 0);
+
+    const activeMitraMeta =
+      mode === "superadmin" && activeScopeOption
+        ? superAdminExtras?.workspacesBreakdown.find(
+            (ws) => (ws.id || ws.name) === activeScopeOption.id,
+          ) ?? null
+        : null;
+    const activeRoomMeta =
+      mode === "admin" && activeScopeOption
+        ? adminExtras?.rooms.find((rm) => (rm.id || rm.name) === activeScopeOption.id) ?? null
+        : null;
+
+    const catalogMenus =
+      mode === "admin"
+        ? adminExtras?.facilities ?? []
+        : activeMitraMeta?.catalogMenus
+          ? activeMitraMeta.catalogMenus
+          : (superAdminExtras?.workspacesBreakdown ?? []).flatMap((w) => w.catalogMenus ?? []);
+
+    const scopedAdminRoomBreakdown = adminExtras
+      ? activeScopeOption
+        ? adminExtras.roomBreakdown.filter(
+            (rm) => rm.roomId === activeScopeOption.id || rm.roomName === activeScopeOption.label,
+          )
+        : adminExtras.roomBreakdown
+      : [];
+    const scopedAdminRooms = adminExtras
+      ? activeScopeOption
+        ? adminExtras.rooms.filter(
+            (rm) => (rm.id || rm.name) === activeScopeOption.id || rm.name === activeScopeOption.label,
+          )
+        : adminExtras.rooms
+      : [];
+    const scopedAdminBookings = adminExtras
+      ? adminExtras.detailedBookings.filter((b) => {
+          const inDate = b.date >= normalizedRange.start && b.date <= normalizedRange.end;
+          if (!inDate) return false;
+          if (!activeScopeOption) return true;
+          return b.roomName === activeScopeOption.label;
+        })
+      : [];
+
+    const scopedWorkspacesBreakdown = superAdminExtras
+      ? activeScopeOption
+        ? superAdminExtras.workspacesBreakdown.filter(
+            (ws) => (ws.id || ws.name) === activeScopeOption.id,
+          )
+        : superAdminExtras.workspacesBreakdown
+      : [];
+    const scopedPartners = superAdminExtras
+      ? activeScopeOption
+        ? superAdminExtras.partners.filter((pt) => pt.name === activeScopeOption.label)
+        : superAdminExtras.partners
+      : [];
+    const scopedRegionsBreakdown = superAdminExtras
+      ? activeMitraMeta
+        ? superAdminExtras.regionsBreakdown.filter((rg) => rg.city === activeMitraMeta.city)
+        : superAdminExtras.regionsBreakdown
+      : [];
+    const scopedAccounts = superAdminExtras
+      ? activeScopeOption
+        ? superAdminExtras.accounts.filter(
+            (ac) => ac.organizationName === activeScopeOption.label,
+          )
+        : superAdminExtras.accounts
+      : [];
+    const scopedAuditLogs = superAdminExtras
+      ? activeScopeOption
+        ? superAdminExtras.auditLogs.filter((lg) => {
+            const hay = `${lg.summary ?? ""} ${lg.actorName} ${lg.action}`.toLowerCase();
+            return (
+              hay.includes(activeScopeOption.label.toLowerCase()) ||
+              (activeMitraMeta?.shortName
+                ? hay.includes(activeMitraMeta.shortName.toLowerCase())
+                : false)
+            );
+          })
+        : superAdminExtras.auditLogs
+      : [];
+
+    const scheduledCount = scopedAdminBookings.length > 0
+      ? scopedAdminBookings.filter((b) => b.status === "DIJADWALKAN").length
+      : filteredRows.filter((b) => b.status === "DIJADWALKAN").length;
+    const completedCount = scopedAdminBookings.length > 0
+      ? scopedAdminBookings.filter((b) => b.status === "SELESAI").length
+      : filteredRows.filter((b) => b.status === "SELESAI").length;
+    const cancelledCount = scopedAdminBookings.filter((b) => b.status === "DIBATALKAN").length;
+    const totalTxInScope =
+      adminExtras
+        ? scopedAdminBookings.length
+        : filteredRows.length;
+    const productiveHoursInScope =
+      Math.round(filteredRows.reduce((s, r) => s + (r.durationHours ?? 1), 0) * 100) / 100;
+    const activeRoomsCountInScope = activeScopeOption
+      ? 1
+      : scopedAdminRooms.filter((r) => r.isActive !== false).length || roomReport?.rooms.length || 0;
+
+    return {
+      scopeTitle,
+      filterLabelText,
+      filterValueText,
+      orderedMenus,
+      periodReviews,
+      totalMenuQty,
+      totalMenuSubtotal,
+      scheduledCount,
+      completedCount,
+      cancelledCount,
+      totalTxInScope,
+      productiveHoursInScope,
+      activeRoomsCountInScope,
+      activeMitraMeta,
+      activeRoomMeta,
+      catalogMenus,
+      scopedAdminRoomBreakdown,
+      scopedAdminRooms,
+      scopedAdminBookings,
+      scopedWorkspacesBreakdown,
+      scopedPartners,
+      scopedRegionsBreakdown,
+      scopedAccounts,
+      scopedAuditLogs,
+    };
+  }, [activeScopeOption, mode, roomReport, superAdminExtras, adminExtras, normalizedRange, filteredRows]);
+
   function buildPrintableRegionSvg(
     regions: NonNullable<SuperAdminPanelReportExtras["regionsBreakdown"]>,
   ): string {
@@ -827,22 +1051,29 @@ export function RevenueReportSection({
 
     const adminSectionHtml = adminExtras
       ? `
-  <h2>Ringkasan Bisnis &amp; Langganan Mitra</h2>
+  <h2>Ringkasan Platform Mitra (${escapeHtml(scopedPanelData.scopeTitle)} · ${escapeHtml(periodRangeLabel)})</h2>
   <div class="kpis kpis-4">
-    <div class="kpi"><div class="kpi-label">Omzet Kotor Total</div><div class="kpi-val">Rp ${adminExtras.allTimeGross.toLocaleString("id-ID")}</div></div>
-    <div class="kpi"><div class="kpi-label">Komisi Platform (10%)</div><div class="kpi-val">Rp ${adminExtras.allTimeCommission.toLocaleString("id-ID")}</div></div>
-    <div class="kpi"><div class="kpi-label">Hak Bersih Mitra (90%)</div><div class="kpi-val">Rp ${adminExtras.allTimeNet.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Jadwal Aktif</div><div class="kpi-val">${scopedPanelData.scheduledCount}</div><div class="sub">Status DIJADWALKAN · ${escapeHtml(scopedPanelData.scopeTitle)}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Transaksi</div><div class="kpi-val">${scopedPanelData.totalTxInScope}</div><div class="sub">${scopedPanelData.completedCount} selesai${scopedPanelData.cancelledCount > 0 ? ` · ${scopedPanelData.cancelledCount} dibatalkan` : ""}</div></div>
+    <div class="kpi"><div class="kpi-label">Jam Produktif</div><div class="kpi-val">${scopedPanelData.productiveHoursInScope.toLocaleString("id-ID")} Jam</div><div class="sub">${scopedPanelData.activeRoomsCountInScope} ruang · ${escapeHtml(scopedPanelData.scopeTitle)}</div></div>
+    <div class="kpi"><div class="kpi-label">Pesanan Menu &amp; Ulasan</div><div class="kpi-val">${scopedPanelData.totalMenuQty} Item</div><div class="sub">${scopedPanelData.orderedMenus.length} varian menu · ${scopedPanelData.periodReviews.length} ulasan</div></div>
+  </div>
+  <h2>Ringkasan Bisnis &amp; Langganan Mitra (${escapeHtml(scopedPanelData.scopeTitle)})</h2>
+  <div class="kpis kpis-4">
+    <div class="kpi"><div class="kpi-label">Omzet Kotor Periode (${daySpan} hari)</div><div class="kpi-val">Rp ${summary.gross.toLocaleString("id-ID")}</div><div class="sub">Total seluruh waktu: Rp ${adminExtras.allTimeGross.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Komisi Platform (10%)</div><div class="kpi-val">Rp ${summary.fee.toLocaleString("id-ID")}</div><div class="sub">Total seluruh waktu: Rp ${adminExtras.allTimeCommission.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Hak Bersih Mitra (90%)</div><div class="kpi-val">Rp ${summary.net.toLocaleString("id-ID")}</div><div class="sub">Total seluruh waktu: Rp ${adminExtras.allTimeNet.toLocaleString("id-ID")}</div></div>
     <div class="kpi"><div class="kpi-label">Langganan SaaS (${escapeHtml(adminExtras.subscriptionStatus)})</div><div class="kpi-val">Rp ${adminExtras.subscriptionFee.toLocaleString("id-ID")}/bln</div><div class="sub">${escapeHtml(adminExtras.subscriptionPlan)}${adminExtras.daysRemaining !== null ? ` · Sisa ${adminExtras.daysRemaining} hari` : ""}</div></div>
   </div>
   ${
-    adminExtras.roomBreakdown.length > 0
+    scopedPanelData.scopedAdminRoomBreakdown.length > 0
       ? `<div class="chart-box">
-    <div class="chart-title">Grafik Garis Performa Ruangan - ${escapeHtml(entityName)}</div>
-    ${buildPrintableAdminRoomPerfSvg(adminExtras.roomBreakdown)}
+    <div class="chart-title">Grafik Garis Performa Ruangan - ${escapeHtml(displayEntityName)}</div>
+    ${buildPrintableAdminRoomPerfSvg(scopedPanelData.scopedAdminRoomBreakdown)}
   </div>
   <table>
-    <thead><tr><th>Ruangan</th><th class="num">Sesi</th><th class="num">Total Jam</th><th class="num">Omzet Kotor</th><th class="num">Hak Bersih (90%)</th></tr></thead>
-    <tbody>${adminExtras.roomBreakdown
+    <thead><tr><th>Ruangan</th><th class="num">Sesi (Semua)</th><th class="num">Total Jam</th><th class="num">Omzet Kotor</th><th class="num">Hak Bersih (90%)</th></tr></thead>
+    <tbody>${scopedPanelData.scopedAdminRoomBreakdown
       .map(
         (rm) =>
           `<tr><td><strong>${escapeHtml(rm.roomName)}</strong></td><td class="num">${rm.sessions} sesi</td><td class="num">${(Math.round(rm.hours * 100) / 100).toLocaleString("id-ID")} jam</td><td class="num">Rp ${rm.grossRevenue.toLocaleString("id-ID")}</td><td class="num">Rp ${rm.vendorNet.toLocaleString("id-ID")}</td></tr>`,
@@ -851,10 +1082,10 @@ export function RevenueReportSection({
   </table>`
       : ""
   }
-  <h2>Katalog Ruangan &amp; Menu/Fasilitas Mitra</h2>
+  <h2>Katalog Ruangan &amp; Menu/Fasilitas (${escapeHtml(scopedPanelData.scopeTitle)})</h2>
   <table>
     <thead><tr><th>Ruangan</th><th>Tipe</th><th class="num">Kapasitas</th><th>Jam Operasional</th><th class="num">Tarif / Jam</th><th>Status</th></tr></thead>
-    <tbody>${adminExtras.rooms
+    <tbody>${scopedPanelData.scopedAdminRooms
       .map(
         (rm) =>
           `<tr><td><strong>${escapeHtml(rm.name)}</strong></td><td>${escapeHtml(rm.type)}</td><td class="num">${rm.capacity} org</td><td>${escapeHtml(rm.openTime)} - ${escapeHtml(rm.closeTime)}</td><td class="num">Rp ${rm.pricePerHour.toLocaleString("id-ID")}</td><td>${rm.isActive === false ? "Nonaktif" : "Aktif"}</td></tr>`,
@@ -862,10 +1093,10 @@ export function RevenueReportSection({
       .join("")}</tbody>
   </table>
   ${
-    adminExtras.facilities.length > 0
+    scopedPanelData.catalogMenus.length > 0
       ? `<table>
-    <thead><tr><th>Menu / Fasilitas Tambahan</th><th>Kategori</th><th class="num">Porsi / Kapasitas</th><th class="num">Harga</th></tr></thead>
-    <tbody>${adminExtras.facilities
+    <thead><tr><th>Katalog Menu / Fasilitas Mitra</th><th>Kategori</th><th class="num">Porsi / Kapasitas</th><th class="num">Harga</th></tr></thead>
+    <tbody>${scopedPanelData.catalogMenus
       .map(
         (fc) =>
           `<tr><td><strong>${escapeHtml(fc.name)}</strong></td><td>${escapeHtml(fc.category)}</td><td class="num">${fc.servings ? `${fc.servings} org` : "-"}</td><td class="num">Rp ${fc.price.toLocaleString("id-ID")}</td></tr>`,
@@ -874,34 +1105,60 @@ export function RevenueReportSection({
   </table>`
       : ""
   }
-  <h2>Rekap &amp; Riwayat Peminjaman Lengkap</h2>
+  <h2>Rekap &amp; Riwayat Peminjaman (${escapeHtml(scopedPanelData.scopeTitle)} · ${escapeHtml(periodRangeLabel)})</h2>
   <table>
     <thead><tr><th>Invoice</th><th>Waktu Sewa</th><th>Ruangan</th><th>Kegiatan &amp; Penyewa</th><th>Add-on</th><th class="num">Omzet Kotor</th><th class="num">Hak Bersih (90%)</th><th>Status</th></tr></thead>
-    <tbody>${adminExtras.detailedBookings
-      .map(
-        (b) =>
-          `<tr><td>${escapeHtml(b.invoiceNumber || "INV-CAMPUS")}</td><td>${escapeHtml(b.date)}<br/><span class="sub">${escapeHtml(b.startTime)} - ${escapeHtml(b.endTime)}</span></td><td>${escapeHtml(b.roomName)}</td><td><strong>${escapeHtml(b.title)}</strong><br/><span class="sub">${escapeHtml(b.customerName)} (${escapeHtml(b.customerEmail)})</span></td><td>${escapeHtml(b.facilityNames.length > 0 ? b.facilityNames.join(", ") : "Tanpa Add-on")}</td><td class="num">Rp ${b.totalPrice.toLocaleString("id-ID")}</td><td class="num">Rp ${b.vendorNet.toLocaleString("id-ID")}</td><td>${escapeHtml(b.status)} (${escapeHtml(b.paymentStatus)})${b.cancelReason ? `<br/><span class="sub">${escapeHtml(b.cancelReason)}</span>` : ""}</td></tr>`,
-      )
-      .join("")}</tbody>
+    <tbody>${scopedPanelData.scopedAdminBookings.length > 0
+      ? scopedPanelData.scopedAdminBookings
+          .map(
+            (b) =>
+              `<tr><td>${escapeHtml(b.invoiceNumber || "INV-CAMPUS")}</td><td>${escapeHtml(b.date)}<br/><span class="sub">${escapeHtml(b.startTime)} - ${escapeHtml(b.endTime)}</span></td><td>${escapeHtml(b.roomName)}</td><td><strong>${escapeHtml(b.title)}</strong><br/><span class="sub">${escapeHtml(b.customerName)} (${escapeHtml(b.customerEmail)})</span></td><td>${escapeHtml(b.facilityNames.length > 0 ? b.facilityNames.join(", ") : "Tanpa Add-on")}</td><td class="num">Rp ${b.totalPrice.toLocaleString("id-ID")}</td><td class="num">Rp ${b.vendorNet.toLocaleString("id-ID")}</td><td>${escapeHtml(b.status)} (${escapeHtml(b.paymentStatus)})${b.cancelReason ? `<br/><span class="sub">${escapeHtml(b.cancelReason)}</span>` : ""}</td></tr>`,
+          )
+          .join("")
+      : '<tr><td colspan="8" style="text-align:center;color:#64748b;">Tidak ada riwayat peminjaman untuk filter dan rentang tanggal ini.</td></tr>'}</tbody>
   </table>`
       : "";
 
+    const mostUsed = roomReport?.mostUsedRoom;
+    const leastUsed = roomReport?.leastUsedRoom;
+
+    const saGrossShow = scopedPanelData.activeMitraMeta
+      ? summary.gross
+      : superAdminExtras?.totalGrossTurnover ?? 0;
+    const saCommShow = scopedPanelData.activeMitraMeta
+      ? summary.fee
+      : superAdminExtras?.totalPlatformCommission ?? 0;
+    const saSubShow = scopedPanelData.activeMitraMeta
+      ? scopedPanelData.activeMitraMeta.subscriptionFee
+      : superAdminExtras?.totalMonthlySubscription ?? 0;
+    const saHoursShow = scopedPanelData.activeMitraMeta
+      ? Math.round(filteredRows.reduce((s, r) => s + (r.durationHours ?? 1), 0) * 100) / 100
+      : superAdminExtras?.totalProductiveHours ?? 0;
+    const saTopWsShow = scopedPanelData.activeMitraMeta
+      ? scopedPanelData.activeMitraMeta.name
+      : superAdminExtras?.mostPopularWorkspace ?? "-";
+    const saTopRoomShow = scopedPanelData.activeMitraMeta
+      ? mostUsed?.roomName ?? "-"
+      : superAdminExtras?.mostPopularRoom ?? "-";
+
     const superAdminSectionHtml = superAdminExtras
       ? `
-  <h2>Statistik Platform, Finansial Ekosistem &amp; VeteranSpace Wrapped</h2>
+  <h2>Statistik &amp; Rekap Finansial (${escapeHtml(scopedPanelData.scopeTitle)})</h2>
   <div class="kpis kpis-4">
-    <div class="kpi"><div class="kpi-label">Total Pemasukan Platform</div><div class="kpi-val">Rp ${(superAdminExtras.totalPlatformCommission + superAdminExtras.totalMonthlySubscription).toLocaleString("id-ID")}</div><div class="sub">Komisi 10% + SaaS</div></div>
-    <div class="kpi"><div class="kpi-label">Komisi Transaksi (10%)</div><div class="kpi-val">Rp ${superAdminExtras.totalPlatformCommission.toLocaleString("id-ID")}</div></div>
-    <div class="kpi"><div class="kpi-label">Langganan Mitra (SaaS)</div><div class="kpi-val">Rp ${superAdminExtras.totalMonthlySubscription.toLocaleString("id-ID")}</div></div>
-    <div class="kpi"><div class="kpi-label">Total Omzet Ekosistem</div><div class="kpi-val">Rp ${superAdminExtras.totalGrossTurnover.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Pemasukan Platform</div><div class="kpi-val">Rp ${(saCommShow + saSubShow).toLocaleString("id-ID")}</div><div class="sub">Komisi 10% + SaaS</div></div>
+    <div class="kpi"><div class="kpi-label">Komisi Transaksi (10%)</div><div class="kpi-val">Rp ${saCommShow.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Langganan Mitra (SaaS)</div><div class="kpi-val">Rp ${saSubShow.toLocaleString("id-ID")}</div></div>
+    <div class="kpi"><div class="kpi-label">Omzet Ekosistem / Mitra</div><div class="kpi-val">Rp ${saGrossShow.toLocaleString("id-ID")}</div></div>
   </div>
   <div class="kpis kpis-4">
-    <div class="kpi"><div class="kpi-label">#1 Top Workspace</div><div class="kpi-val" style="font-size:14px;">${escapeHtml(superAdminExtras.mostPopularWorkspace)}</div></div>
-    <div class="kpi"><div class="kpi-label">Ruangan Terfavorit</div><div class="kpi-val" style="font-size:14px;">${escapeHtml(superAdminExtras.mostPopularRoom)}</div></div>
-    <div class="kpi"><div class="kpi-label">Jam Produktif</div><div class="kpi-val">${superAdminExtras.totalProductiveHours.toLocaleString("id-ID")} Jam</div></div>
+    <div class="kpi"><div class="kpi-label">${scopedPanelData.activeMitraMeta ? "Mitra Terpilih" : "#1 Top Workspace"}</div><div class="kpi-val" style="font-size:14px;">${escapeHtml(saTopWsShow)}</div></div>
+    <div class="kpi"><div class="kpi-label">Ruangan Terfavorit</div><div class="kpi-val" style="font-size:14px;">${escapeHtml(saTopRoomShow)}</div></div>
+    <div class="kpi"><div class="kpi-label">Jam Produktif</div><div class="kpi-val">${saHoursShow.toLocaleString("id-ID")} Jam</div></div>
     <div class="kpi"><div class="kpi-label">Waktu Tersibuk</div><div class="kpi-val">13:00 - 17:00</div></div>
   </div>
-  <table>
+  ${
+    !scopedPanelData.activeMitraMeta
+      ? `<table>
     <thead><tr><th>Metrik Ringkasan Platform</th><th class="num">Nilai</th><th>Keterangan</th></tr></thead>
     <tbody>${superAdminExtras.stats
       .map(
@@ -909,71 +1166,86 @@ export function RevenueReportSection({
           `<tr><td><strong>${escapeHtml(st.label)}</strong></td><td class="num">${st.value}</td><td>${escapeHtml(st.hint)}</td></tr>`,
       )
       .join("")}</tbody>
-  </table>
-  <h2>Analitik Penggunaan Workspace Berdasarkan Wilayah (${superAdminExtras.regionsBreakdown.length} Kota Aktif)</h2>
+  </table>`
+      : ""
+  }
+  <h2>Analitik Wilayah (${scopedPanelData.scopedRegionsBreakdown.length} Kota Terkait)</h2>
   <div class="chart-box">
-    <div class="chart-title">Grafik Garis Tren Wilayah Aktif</div>
-    ${buildPrintableRegionSvg(superAdminExtras.regionsBreakdown)}
+    <div class="chart-title">Grafik Garis Tren Wilayah - ${escapeHtml(scopedPanelData.scopeTitle)}</div>
+    ${buildPrintableRegionSvg(scopedPanelData.scopedRegionsBreakdown)}
   </div>
   <table>
     <thead><tr><th>Kota / Wilayah</th><th class="num">Mitra &amp; Ruang</th><th class="num">Total Sesi</th><th class="num">Jam Produktif</th><th class="num">Pangsa</th><th>Workspace Unggulan</th><th class="num">Omzet Kotor</th></tr></thead>
-    <tbody>${superAdminExtras.regionsBreakdown
+    <tbody>${scopedPanelData.scopedRegionsBreakdown
       .map(
         (rg) =>
           `<tr><td><strong>${escapeHtml(rg.city)}</strong></td><td class="num">${rg.partnerCount} mitra · ${rg.roomCount} ruang</td><td class="num">${rg.bookingCount} sesi</td><td class="num">${rg.productiveHours} jam</td><td class="num">${rg.bookingSharePercent}%</td><td>${escapeHtml(rg.topWorkspaceName)}</td><td class="num">Rp ${rg.grossRevenue.toLocaleString("id-ID")}</td></tr>`,
       )
       .join("")}</tbody>
   </table>
-  <h2>Rekapitulasi Finansial ${superAdminExtras.workspacesBreakdown.length} Mitra Workspace</h2>
+  <h2>Rekapitulasi Finansial Mitra (${scopedPanelData.scopedWorkspacesBreakdown.length} Mitra)</h2>
   <table>
     <thead><tr><th>Nama Workspace</th><th>Kota</th><th class="num">Jumlah Sewa</th><th class="num">Omzet Kotor</th><th class="num">Komisi Platform (10%)</th><th class="num">Hak Mitra (90%)</th><th>Langganan SaaS</th></tr></thead>
-    <tbody>${superAdminExtras.workspacesBreakdown
+    <tbody>${scopedPanelData.scopedWorkspacesBreakdown
       .map(
         (ws) =>
           `<tr><td><strong>${escapeHtml(ws.name)}</strong><br/><span class="sub">@${escapeHtml(ws.shortName)}</span></td><td>${escapeHtml(ws.city)}</td><td class="num">${ws.bookingCount} sesi</td><td class="num">Rp ${ws.totalGrossRevenue.toLocaleString("id-ID")}</td><td class="num">Rp ${ws.platformCommission.toLocaleString("id-ID")}</td><td class="num">Rp ${ws.vendorNetRevenue.toLocaleString("id-ID")}</td><td>Rp ${ws.subscriptionFee.toLocaleString("id-ID")}/bln (${escapeHtml(ws.subscriptionStatus)})</td></tr>`,
       )
       .join("")}</tbody>
   </table>
-  <h2>Daftar Mitra, Kontrak &amp; Pengelola</h2>
+  ${
+    scopedPanelData.activeMitraMeta && scopedPanelData.catalogMenus.length > 0
+      ? `<h2>Katalog Menu &amp; Paket Tersedia - ${escapeHtml(scopedPanelData.activeMitraMeta.name)}</h2>
+  <table>
+    <thead><tr><th>Nama Menu / Paket</th><th>Kategori</th><th class="num">Porsi</th><th class="num">Harga</th></tr></thead>
+    <tbody>${scopedPanelData.catalogMenus
+      .map(
+        (cm) =>
+          `<tr><td><strong>${escapeHtml(cm.name)}</strong></td><td>${escapeHtml(cm.category)}</td><td class="num">${cm.servings ? `${cm.servings} org` : "-"}</td><td class="num">Rp ${cm.price.toLocaleString("id-ID")}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>`
+      : ""
+  }
+  <h2>Daftar Mitra, Kontrak &amp; Pengelola (${scopedPanelData.scopedPartners.length} Mitra)</h2>
   <table>
     <thead><tr><th>Mitra Workspace</th><th>Kota</th><th>Approval</th><th>Paket &amp; Status SaaS</th><th class="num">Ruang</th><th>Admin Pengelola</th></tr></thead>
-    <tbody>${superAdminExtras.partners
+    <tbody>${scopedPanelData.scopedPartners
       .map(
         (pt) =>
           `<tr><td><strong>${escapeHtml(pt.name)}</strong></td><td>${escapeHtml(pt.city)}</td><td>${escapeHtml(pt.approvalStatus)}</td><td>${escapeHtml(pt.subscriptionPlan)} · Rp ${pt.subscriptionFee.toLocaleString("id-ID")}/bln (${escapeHtml(pt.subscriptionStatus)})</td><td class="num">${pt.roomsCount}</td><td>${escapeHtml(pt.adminName || "-")}<br/><span class="sub">${escapeHtml(pt.adminEmail || "-")}</span></td></tr>`,
       )
       .join("")}</tbody>
   </table>
-  <h2>Akun Terdaftar (${superAdminExtras.accounts.length} Akun)</h2>
+  <h2>Akun Terdaftar (${scopedPanelData.scopedAccounts.length} Akun)</h2>
   <table>
     <thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Mitra / Organisasi</th><th>Status</th></tr></thead>
-    <tbody>${superAdminExtras.accounts
+    <tbody>${scopedPanelData.scopedAccounts
       .map(
         (ac) =>
           `<tr><td><strong>${escapeHtml(ac.name)}</strong></td><td>${escapeHtml(ac.email)}</td><td>${escapeHtml(ac.role)}</td><td>${escapeHtml(ac.organizationName || "-")}</td><td>${ac.isActive ? "Aktif" : "Nonaktif"}</td></tr>`,
       )
       .join("")}</tbody>
   </table>
-  <h2>Jejak Audit Aktivitas Platform (${superAdminExtras.auditLogs.length} Catatan)</h2>
+  <h2>Jejak Audit Aktivitas (${scopedPanelData.scopedAuditLogs.length} Catatan)</h2>
   <table>
     <thead><tr><th>Waktu</th><th>Aksi</th><th>Entitas</th><th>Pelaku</th><th>Ringkasan</th></tr></thead>
-    <tbody>${superAdminExtras.auditLogs
-      .map(
-        (lg) =>
-          `<tr><td>${escapeHtml(lg.createdAt)}</td><td><strong>${escapeHtml(lg.action)}</strong></td><td>${escapeHtml(lg.entity)}</td><td>${escapeHtml(lg.actorName)}${lg.actorRole ? ` (${escapeHtml(lg.actorRole)})` : ""}</td><td>${escapeHtml(lg.summary || "-")}</td></tr>`,
-      )
-      .join("")}</tbody>
+    <tbody>${scopedPanelData.scopedAuditLogs.length > 0
+      ? scopedPanelData.scopedAuditLogs
+          .map(
+            (lg) =>
+              `<tr><td>${escapeHtml(lg.createdAt)}</td><td><strong>${escapeHtml(lg.action)}</strong></td><td>${escapeHtml(lg.entity)}</td><td>${escapeHtml(lg.actorName)}${lg.actorRole ? ` (${escapeHtml(lg.actorRole)})` : ""}</td><td>${escapeHtml(lg.summary || "-")}</td></tr>`,
+          )
+          .join("")
+      : '<tr><td colspan="5" style="text-align:center;color:#64748b;">Tidak ada jejak audit khusus untuk filter ini.</td></tr>'}</tbody>
   </table>`
       : "";
-
-    const mostUsed = roomReport?.mostUsedRoom;
-    const leastUsed = roomReport?.leastUsedRoom;
 
     return `<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <title>Laporan Lengkap Panel &amp; Analitik - ${escapeHtml(entityName)}</title>
+  <title>Laporan Lengkap Panel &amp; Analitik - ${escapeHtml(displayEntityName)}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff; margin: 24px; line-height: 1.45; }
@@ -1003,8 +1275,8 @@ export function RevenueReportSection({
   <div class="header">
     <div>
       <div class="brand">VeteranSpace · Laporan Resmi ${mode === "admin" ? "Panel Admin Mitra" : "Panel Super Admin"}</div>
-      <h1>${escapeHtml(entityName)}</h1>
-      <div class="meta">Periode Analitik: ${escapeHtml(periodRangeLabel)} (${daySpan} hari)</div>
+      <h1>${escapeHtml(displayEntityName)}</h1>
+      <div class="meta">${escapeHtml(scopedPanelData.filterLabelText)}: <strong>${escapeHtml(scopedPanelData.filterValueText)}</strong> · Periode: ${escapeHtml(periodRangeLabel)} (${daySpan} hari)</div>
     </div>
     <div class="meta">Dicetak: ${escapeHtml(new Date().toLocaleString("id-ID"))}</div>
   </div>
@@ -1090,9 +1362,30 @@ export function RevenueReportSection({
       ${roomRowsHtml}
     </tbody>
   </table>
-  ${
-    reviewsHtml
-      ? `<h2>Sorotan Komentar &amp; Profil Client</h2>
+  <h2>Menu Paket &amp; Makanan Dipesan - ${escapeHtml(scopedPanelData.scopeTitle)} (${scopedPanelData.orderedMenus.length} Item · Total ${scopedPanelData.totalMenuQty}x)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Menu / Paket</th>
+        <th>Kategori</th>
+        <th class="num">Harga Satuan</th>
+        <th class="num">Pesanan</th>
+        <th class="num">Qty Dipesan</th>
+        <th class="num">Total Omzet Menu</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${scopedPanelData.orderedMenus.length > 0
+        ? scopedPanelData.orderedMenus
+            .map(
+              (m) =>
+                `<tr><td><strong>${escapeHtml(m.facilityName)}</strong></td><td>${escapeHtml(m.category)}</td><td class="num">Rp ${m.unitPrice.toLocaleString("id-ID")}</td><td class="num">${m.orderCount} sesi</td><td class="num">${m.totalQty}x</td><td class="num">Rp ${m.totalSubtotal.toLocaleString("id-ID")}</td></tr>`,
+            )
+            .join("")
+        : `<tr><td colspan="6" style="text-align:center;color:#64748b;">Belum ada pesanan menu paket atau makanan untuk ${escapeHtml(scopedPanelData.scopeTitle)} pada periode ${escapeHtml(periodRangeLabel)}.</td></tr>`}
+    </tbody>
+  </table>
+  <h2>Semua Ulasan Client pada Periode Terpilih (${scopedPanelData.periodReviews.length} Ulasan)</h2>
   <table>
     <thead>
       <tr>
@@ -1104,11 +1397,9 @@ export function RevenueReportSection({
       </tr>
     </thead>
     <tbody>
-      ${reviewsHtml}
+      ${reviewsHtml || `<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada ulasan client untuk ${escapeHtml(scopedPanelData.scopeTitle)} pada periode ${escapeHtml(periodRangeLabel)}.</td></tr>`}
     </tbody>
   </table>`
-      : ""
-  }`
       : ""
   }
 
@@ -1172,8 +1463,12 @@ export function RevenueReportSection({
 
     const lines: string[] = [
       csvRow(["VETERANSPACE - LAPORAN LENGKAP PANEL & ANALITIK RUANGAN"]),
-      csvRow(["Entitas / Cakupan", entityName]),
+      csvRow(["Entitas / Cakupan", displayEntityName]),
       csvRow(["Peran Panel", mode === "admin" ? "Panel Admin Mitra" : "Panel Super Admin"]),
+      csvRow([
+        mode === "admin" ? "Filter Ruangan" : "Filter Mitra",
+        activeScopeOption ? activeScopeOption.label : mode === "admin" ? "Tampilkan Semua Ruangan" : "Tampilkan Semua Mitra",
+      ]),
       csvRow(["Periode Tanggal", periodRangeLabel]),
       csvRow(["Rentang Hari", daySpan]),
       csvRow(["Dicetak Pada", new Date().toLocaleString("id-ID")]),
@@ -1357,7 +1652,7 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 5] SOROTAN KOMENTAR & ULASAN CLIENT"]),
+        csvRow(["[BAGIAN 5] SEMUA ULASAN CLIENT PADA PERIODE TERPILIH"]),
         csvRow(["No", "Nama Client", "Ruangan", "Mitra", "Rating", "Kategori Alasan", "Sentimen", "Komentar", "Tanggal"]),
         ...(roomReport.featuredReviews.length > 0
           ? roomReport.featuredReviews.map((rv, idx) =>
@@ -1373,7 +1668,24 @@ export function RevenueReportSection({
                 rv.createdAt.slice(0, 10),
               ]),
             )
-          : [csvRow(["-", "-", "-", "-", 0, "-", "-", "Belum ada ulasan ruangan.", "-"])]),
+          : [csvRow(["-", "-", "-", "-", 0, "-", "-", "Belum ada ulasan ruangan pada periode ini.", "-"])]),
+        "",
+        csvRow(["[BAGIAN 5B] MENU PAKET, MAKANAN & FASILITAS YANG DIPESAN PADA PERIODE INI"]),
+        csvRow(["No", "Nama Menu / Paket", "Kategori", "Porsi", "Harga Satuan (Rp)", "Jumlah Pesanan (Sesi)", "Qty Dipesan", "Total Subtotal (Rp)"]),
+        ...((roomReport.orderedMenus ?? []).length > 0
+          ? roomReport.orderedMenus.map((m, idx) =>
+              csvRow([
+                idx + 1,
+                m.facilityName,
+                m.category,
+                m.servings ?? 0,
+                m.unitPrice,
+                m.orderCount,
+                m.totalQty,
+                m.totalSubtotal,
+              ]),
+            )
+          : [csvRow(["-", "Belum ada menu/paket yang dipesan pada rentang tanggal ini.", "-", 0, 0, 0, 0, 0])]),
         "",
       );
     }
@@ -1425,9 +1737,9 @@ export function RevenueReportSection({
 
     if (adminExtras) {
       lines.push(
-        csvRow(["[BAGIAN 7] DATA PANEL ADMIN MITRA - RINGKASAN BISNIS & LANGGANAN SAAS"]),
+        csvRow([`[BAGIAN 7] DATA PANEL ADMIN MITRA (${scopedPanelData.scopeTitle}) - RINGKASAN BISNIS & LANGGANAN SAAS`]),
         csvRow(["Item", "Nilai", "Keterangan"]),
-        csvRow(["Nama Workspace", entityName, `Kota ${adminExtras.city}`]),
+        csvRow(["Nama Workspace", displayEntityName, `Kota ${adminExtras.city}`]),
         csvRow(["Alamat", adminExtras.address || "-", `Rating ${adminExtras.rating.toFixed(1)}`]),
         csvRow(["Paket Langganan SaaS", adminExtras.subscriptionPlan, `Status ${adminExtras.subscriptionStatus}`]),
         csvRow([
@@ -1435,13 +1747,18 @@ export function RevenueReportSection({
           adminExtras.subscriptionFee,
           adminExtras.daysRemaining !== null ? `Sisa masa aktif ${adminExtras.daysRemaining} hari` : "-",
         ]),
-        csvRow(["Omzet Kotor Keseluruhan (Rp)", adminExtras.allTimeGross, "Seluruh transaksi aktif & selesai"]),
-        csvRow(["Komisi Platform 10% Keseluruhan (Rp)", adminExtras.allTimeCommission, "Potongan platform"]),
-        csvRow(["Hak Bersih Mitra 90% Keseluruhan (Rp)", adminExtras.allTimeNet, "Pendapatan bersih pengelola"]),
+        csvRow(["Omzet Kotor Periode Terpilih (Rp)", summary.gross, `Filter: ${scopedPanelData.filterValueText}`]),
+        csvRow(["Hak Bersih Mitra Periode Terpilih (Rp)", summary.net, `Periode ${periodRangeLabel}`]),
+        csvRow(["Jadwal Aktif (Periode & Filter)", scopedPanelData.scheduledCount, `Status DIJADWALKAN (${scopedPanelData.scopeTitle})`]),
+        csvRow(["Total Transaksi (Periode & Filter)", scopedPanelData.totalTxInScope, `${scopedPanelData.completedCount} selesai · ${scopedPanelData.cancelledCount} dibatalkan`]),
+        csvRow(["Jam Produktif (Periode & Filter)", scopedPanelData.productiveHoursInScope, `${scopedPanelData.activeRoomsCountInScope} ruang aktif`]),
+        csvRow(["Menu Paket Dipesan & Ulasan", scopedPanelData.totalMenuQty, `${scopedPanelData.orderedMenus.length} varian menu · ${scopedPanelData.periodReviews.length} ulasan`]),
+        csvRow(["Omzet Kotor Keseluruhan Workspace (Rp)", adminExtras.allTimeGross, "Seluruh transaksi aktif & selesai"]),
+        csvRow(["Hak Bersih Mitra Keseluruhan Workspace (Rp)", adminExtras.allTimeNet, "Pendapatan bersih pengelola"]),
         "",
-        csvRow(["[BAGIAN 8] REKAP PERFORMA KEUANGAN PER RUANGAN (PANEL ADMIN MITRA)"]),
+        csvRow([`[BAGIAN 8] REKAP PERFORMA KEUANGAN RUANGAN (${scopedPanelData.scopeTitle})`]),
         csvRow(["No", "Ruangan", "Total Sesi", "Total Jam", "Omzet Kotor (Rp)", "Hak Bersih Mitra 90% (Rp)"]),
-        ...adminExtras.roomBreakdown.map((rm, idx) =>
+        ...scopedPanelData.scopedAdminRoomBreakdown.map((rm, idx) =>
           csvRow([
             idx + 1,
             rm.roomName,
@@ -1452,9 +1769,9 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 9] KATALOG RUANGAN & MENU / FASILITAS MITRA"]),
+        csvRow([`[BAGIAN 9] KATALOG RUANGAN & MENU / FASILITAS (${scopedPanelData.scopeTitle})`]),
         csvRow(["Jenis", "Nama Item", "Kategori / Tipe", "Kapasitas / Porsi", "Jam Operasional", "Harga / Tarif (Rp)", "Status"]),
-        ...adminExtras.rooms.map((rm) =>
+        ...scopedPanelData.scopedAdminRooms.map((rm) =>
           csvRow([
             "Ruangan",
             rm.name,
@@ -1465,7 +1782,7 @@ export function RevenueReportSection({
             rm.isActive === false ? "Nonaktif" : "Aktif",
           ]),
         ),
-        ...adminExtras.facilities.map((fc) =>
+        ...scopedPanelData.catalogMenus.map((fc) =>
           csvRow([
             "Menu / Add-on",
             fc.name,
@@ -1477,7 +1794,7 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 10] REKAP & RIWAYAT PEMINJAMAN LENGKAP (PANEL ADMIN MITRA)"]),
+        csvRow([`[BAGIAN 10] REKAP & RIWAYAT PEMINJAMAN (${scopedPanelData.scopeTitle} · ${periodRangeLabel})`]),
         csvRow([
           "No",
           "No. Invoice",
@@ -1496,49 +1813,77 @@ export function RevenueReportSection({
           "Status Jadwal",
           "Alasan Batal",
         ]),
-        ...adminExtras.detailedBookings.map((b, idx) =>
-          csvRow([
-            idx + 1,
-            b.invoiceNumber || "INV-CAMPUS",
-            b.date,
-            `${b.startTime} - ${b.endTime}`,
-            b.roomName,
-            b.title,
-            b.customerName,
-            b.customerEmail,
-            b.facilityNames.length > 0 ? b.facilityNames.join(" | ") : "Tanpa Add-on",
-            b.durationHours,
-            b.totalPrice,
-            b.platformFee,
-            b.vendorNet,
-            b.paymentStatus,
-            b.status,
-            b.cancelReason || "-",
-          ]),
-        ),
+        ...(scopedPanelData.scopedAdminBookings.length > 0
+          ? scopedPanelData.scopedAdminBookings.map((b, idx) =>
+              csvRow([
+                idx + 1,
+                b.invoiceNumber || "INV-CAMPUS",
+                b.date,
+                `${b.startTime} - ${b.endTime}`,
+                b.roomName,
+                b.title,
+                b.customerName,
+                b.customerEmail,
+                b.facilityNames.length > 0 ? b.facilityNames.join(" | ") : "Tanpa Add-on",
+                b.durationHours,
+                b.totalPrice,
+                b.platformFee,
+                b.vendorNet,
+                b.paymentStatus,
+                b.status,
+                b.cancelReason || "-",
+              ]),
+            )
+          : [csvRow(["-", "-", "-", "-", "-", "Tidak ada peminjaman untuk filter dan periode ini.", "-", "-", "-", 0, 0, 0, 0, "-", "-", "-"])]),
         "",
       );
     }
 
     if (superAdminExtras) {
+      const saGrossCsv = scopedPanelData.activeMitraMeta
+        ? summary.gross
+        : superAdminExtras.totalGrossTurnover;
+      const saCommCsv = scopedPanelData.activeMitraMeta
+        ? summary.fee
+        : superAdminExtras.totalPlatformCommission;
+      const saSubCsv = scopedPanelData.activeMitraMeta
+        ? scopedPanelData.activeMitraMeta.subscriptionFee
+        : superAdminExtras.totalMonthlySubscription;
+      const saHoursCsv = scopedPanelData.activeMitraMeta
+        ? Math.round(filteredRows.reduce((s, r) => s + (r.durationHours ?? 1), 0) * 100) / 100
+        : superAdminExtras.totalProductiveHours;
+
       lines.push(
-        csvRow(["[BAGIAN 7] STATISTIK PLATFORM & REKAP EKOSISTEM WRAPPED (SUPER ADMIN)"]),
+        csvRow([`[BAGIAN 7] STATISTIK & REKAP EKOSISTEM (${scopedPanelData.scopeTitle})`]),
         csvRow(["Indikator", "Nilai", "Keterangan"]),
-        ...superAdminExtras.stats.map((st) => csvRow([st.label, st.value, st.hint])),
+        ...(!scopedPanelData.activeMitraMeta
+          ? superAdminExtras.stats.map((st) => csvRow([st.label, st.value, st.hint]))
+          : []),
         csvRow([
           "Total Pemasukan Platform (Rp)",
-          superAdminExtras.totalPlatformCommission + superAdminExtras.totalMonthlySubscription,
+          saCommCsv + saSubCsv,
           "Komisi 10% + Langganan SaaS",
         ]),
-        csvRow(["Komisi Transaksi 10% (Rp)", superAdminExtras.totalPlatformCommission, "Dari seluruh sewa"]),
-        csvRow(["Langganan SaaS Mitra (Rp)", superAdminExtras.totalMonthlySubscription, "Akumulasi lisensi"]),
-        csvRow(["Total Omzet Ekosistem (Rp)", superAdminExtras.totalGrossTurnover, "90% disalurkan ke mitra"]),
-        csvRow(["Total Jam Produktif", superAdminExtras.totalProductiveHours, "Jam sewa ruang, diskusi, studio"]),
-        csvRow(["#1 Top Workspace", superAdminExtras.mostPopularWorkspace, "Total sesi tertinggi"]),
-        csvRow(["Ruangan Terfavorit", superAdminExtras.mostPopularRoom, "Okupansi tertinggi"]),
-        csvRow(["Waktu Tersibuk", "13:00 - 17:00", "Slot puncak penyewa"]),
+        csvRow(["Komisi Transaksi 10% (Rp)", saCommCsv, `Filter: ${scopedPanelData.filterValueText}`]),
+        csvRow(["Langganan SaaS Mitra (Rp)", saSubCsv, `Filter: ${scopedPanelData.filterValueText}`]),
+        csvRow(["Total Omzet (Rp)", saGrossCsv, "90% disalurkan ke mitra"]),
+        csvRow(["Total Jam Produktif", saHoursCsv, "Jam sewa ruang, diskusi, studio"]),
+        csvRow([
+          scopedPanelData.activeMitraMeta ? "Mitra Terpilih" : "#1 Top Workspace",
+          scopedPanelData.activeMitraMeta
+            ? scopedPanelData.activeMitraMeta.name
+            : superAdminExtras.mostPopularWorkspace,
+          "Cakupan laporan",
+        ]),
+        csvRow([
+          "Ruangan Terfavorit",
+          scopedPanelData.activeMitraMeta
+            ? mostUsed?.roomName ?? "-"
+            : superAdminExtras.mostPopularRoom,
+          "Okupansi tertinggi",
+        ]),
         "",
-        csvRow(["[BAGIAN 8] DATA GRAFIK & ANALITIK WILAYAH (REGIONAL BREAKDOWN)"]),
+        csvRow([`[BAGIAN 8] DATA GRAFIK & ANALITIK WILAYAH (${scopedPanelData.scopeTitle})`]),
         csvRow([
           "No",
           "Kota / Wilayah",
@@ -1551,7 +1896,7 @@ export function RevenueReportSection({
           "Komisi Platform 10% (Rp)",
           "Workspace Unggulan",
         ]),
-        ...superAdminExtras.regionsBreakdown.map((rg, idx) =>
+        ...scopedPanelData.scopedRegionsBreakdown.map((rg, idx) =>
           csvRow([
             idx + 1,
             rg.city,
@@ -1566,7 +1911,7 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 9] REKAPITULASI FINANSIAL PER MITRA WORKSPACE"]),
+        csvRow([`[BAGIAN 9] REKAPITULASI FINANSIAL MITRA (${scopedPanelData.scopeTitle})`]),
         csvRow([
           "No",
           "Nama Workspace",
@@ -1579,7 +1924,7 @@ export function RevenueReportSection({
           "Langganan SaaS (Rp)",
           "Status SaaS",
         ]),
-        ...superAdminExtras.workspacesBreakdown.map((ws, idx) =>
+        ...scopedPanelData.scopedWorkspacesBreakdown.map((ws, idx) =>
           csvRow([
             idx + 1,
             ws.name,
@@ -1594,7 +1939,15 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 10] DAFTAR MITRA, KONTRAK & STATUS LANGGANAN"]),
+        csvRow([`[BAGIAN 9B] KATALOG MENU & PAKET TERSEDIA (${scopedPanelData.scopeTitle})`]),
+        csvRow(["No", "Nama Menu / Paket", "Kategori", "Porsi", "Harga (Rp)"]),
+        ...(scopedPanelData.catalogMenus.length > 0
+          ? scopedPanelData.catalogMenus.map((cm, idx) =>
+              csvRow([idx + 1, cm.name, cm.category, cm.servings ?? 0, cm.price]),
+            )
+          : [csvRow(["-", "Belum ada katalog menu.", "-", 0, 0])]),
+        "",
+        csvRow([`[BAGIAN 10] DAFTAR MITRA, KONTRAK & STATUS LANGGANAN (${scopedPanelData.scopeTitle})`]),
         csvRow([
           "No",
           "Nama Mitra",
@@ -1610,7 +1963,7 @@ export function RevenueReportSection({
           "Admin Pengelola",
           "Email Admin",
         ]),
-        ...superAdminExtras.partners.map((pt, idx) =>
+        ...scopedPanelData.scopedPartners.map((pt, idx) =>
           csvRow([
             idx + 1,
             pt.name,
@@ -1628,9 +1981,9 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 11] DAFTAR AKUN PENGELOLA & PENGGUNA"]),
+        csvRow([`[BAGIAN 11] DAFTAR AKUN PENGELOLA & PENGGUNA (${scopedPanelData.scopeTitle})`]),
         csvRow(["No", "Nama", "Email", "Peran", "Mitra / Organisasi", "Status"]),
-        ...superAdminExtras.accounts.map((ac, idx) =>
+        ...scopedPanelData.scopedAccounts.map((ac, idx) =>
           csvRow([
             idx + 1,
             ac.name,
@@ -1641,25 +1994,27 @@ export function RevenueReportSection({
           ]),
         ),
         "",
-        csvRow(["[BAGIAN 12] JEJAK AUDIT AKTIVITAS PLATFORM"]),
+        csvRow([`[BAGIAN 12] JEJAK AUDIT AKTIVITAS (${scopedPanelData.scopeTitle})`]),
         csvRow(["No", "Waktu", "Aksi", "Entitas", "Pelaku", "Peran Pelaku", "Ringkasan"]),
-        ...superAdminExtras.auditLogs.map((lg, idx) =>
-          csvRow([
-            idx + 1,
-            lg.createdAt,
-            lg.action,
-            lg.entity,
-            lg.actorName,
-            lg.actorRole ?? "-",
-            lg.summary ?? "-",
-          ]),
-        ),
+        ...(scopedPanelData.scopedAuditLogs.length > 0
+          ? scopedPanelData.scopedAuditLogs.map((lg, idx) =>
+              csvRow([
+                idx + 1,
+                lg.createdAt,
+                lg.action,
+                lg.entity,
+                lg.actorName,
+                lg.actorRole ?? "-",
+                lg.summary ?? "-",
+              ]),
+            )
+          : [csvRow(["-", "-", "-", "-", "-", "-", "Tidak ada catatan audit khusus untuk filter ini."])]),
         "",
       );
     }
 
     const safeSlug =
-      entityName
+      displayEntityName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "veteranspace";
@@ -1690,17 +2045,45 @@ export function RevenueReportSection({
 
   return (
     <section className="rounded-panel border border-line bg-surface p-5 sm:p-6 space-y-6">
-      {/* Header & Kontrol Deret Tanggal dd/mm/yyyy */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-end gap-5 pb-4 border-b border-line">
+      {/* Header & Kontrol Deret Tanggal + Filter Dropdown Ruangan / Mitra */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,660px)] xl:items-end gap-5 pb-4 border-b border-line">
         <div className="min-w-0">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Analitik Pendapatan &amp; Penggunaan Ruangan
           </h2>
-          <p className="text-sm sm:text-base font-bold text-muted mt-1">{entityName}</p>
+          <p className="text-sm sm:text-base font-bold text-muted mt-1">{displayEntityName}</p>
         </div>
 
         <div className="space-y-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="min-w-0">
+              <label
+                htmlFor={`rep-scope-${mode}`}
+                className="block text-[11px] font-semibold text-muted mb-1"
+              >
+                {mode === "admin" ? "Filter Ruangan" : "Filter Mitra"}
+              </label>
+              <select
+                id={`rep-scope-${mode}`}
+                value={activeScopeOption ? activeScopeOption.id : "ALL"}
+                onChange={(e) => {
+                  setSelectedScopeId(e.target.value);
+                  setSelectedRevIdx(null);
+                  setSelectedRoomNode(null);
+                }}
+                className="w-full px-3 py-2 rounded-control border border-line bg-background text-sm font-medium text-foreground cursor-pointer"
+              >
+                <option value="ALL">
+                  {mode === "admin" ? "Tampilkan Semua Ruangan" : "Tampilkan Semua Mitra"}
+                </option>
+                {scopeOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="min-w-0">
               <label
                 htmlFor={`rep-start-${mode}`}
@@ -1760,6 +2143,63 @@ export function RevenueReportSection({
           </div>
         </div>
       </div>
+
+      {/* Ringkasan Platform Dinamis untuk Panel Admin Mitra (bereaksi terhadap dropdown & periode tanggal) */}
+      {mode === "admin" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+              Ringkasan Platform - {scopedPanelData.scopeTitle}
+            </span>
+            <span className="text-[11px] font-mono text-muted">{periodRangeLabel}</span>
+          </div>
+          <div
+            aria-label="Ringkasan Platform Mitra"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
+          >
+            {[
+              {
+                label: "Jadwal Aktif",
+                value: scopedPanelData.scheduledCount,
+                hint: `Sesi terjadwal · ${scopedPanelData.scopeTitle}`,
+              },
+              {
+                label: "Total Transaksi",
+                value: scopedPanelData.totalTxInScope,
+                hint: `${scopedPanelData.completedCount} selesai${
+                  scopedPanelData.cancelledCount > 0
+                    ? ` · ${scopedPanelData.cancelledCount} dibatalkan`
+                    : ""
+                }`,
+              },
+              {
+                label: "Jam Produktif",
+                value: `${scopedPanelData.productiveHoursInScope.toLocaleString("id-ID")} Jam`,
+                hint: `${scopedPanelData.activeRoomsCountInScope} ruang · ${scopedPanelData.scopeTitle}`,
+              },
+              {
+                label: "Pesanan Menu & Ulasan",
+                value: scopedPanelData.totalMenuQty,
+                hint: `${scopedPanelData.orderedMenus.length} menu dipesan · ${scopedPanelData.periodReviews.length} ulasan`,
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="group relative overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span className="absolute inset-x-0 top-0 h-1 bg-accent-lime" />
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+                  {item.label}
+                </p>
+                <p className="mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-foreground">
+                  {item.value}
+                </p>
+                <p className="mt-1 text-xs text-muted">{item.hint}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Ringkasan KPI Periode Terpilih */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 tabular-nums">
@@ -2795,7 +3235,259 @@ export function RevenueReportSection({
         })()}
       </div>
 
-      {/* 3. KETERANGAN LAPORAN RUANGAN PALING SERING DIPAKAI CLIENT + ALASAN REVIEW + SQL */}
+      {/* 2B. RINGKASAN MENU PAKET/MAKANAN DIPESAN & SEMUA ULASAN PERIODE SESUAI FILTER DROPDOWN */}
+      {(() => {
+        const orderedMenus = roomReport?.orderedMenus ?? [];
+        const periodReviews = roomReport?.featuredReviews ?? [];
+        const totalMenuQty = orderedMenus.reduce((s, m) => s + m.totalQty, 0);
+        const totalMenuSubtotal = orderedMenus.reduce((s, m) => s + m.totalSubtotal, 0);
+
+        const activeMitraMeta =
+          mode === "superadmin" && activeScopeOption
+            ? superAdminExtras?.workspacesBreakdown.find(
+                (ws) => (ws.id || ws.name) === activeScopeOption.id,
+              ) ?? null
+            : null;
+        const activeRoomMeta =
+          mode === "admin" && activeScopeOption
+            ? adminExtras?.rooms.find((rm) => (rm.id || rm.name) === activeScopeOption.id) ?? null
+            : null;
+
+        const catalogFallbackMenus =
+          mode === "admin"
+            ? adminExtras?.facilities ?? []
+            : activeMitraMeta?.catalogMenus
+              ? activeMitraMeta.catalogMenus
+              : (superAdminExtras?.workspacesBreakdown ?? []).flatMap((w) => w.catalogMenus ?? []);
+
+        const scopeTitle = activeScopeOption
+          ? activeScopeOption.label
+          : mode === "admin"
+            ? "Semua Ruangan"
+            : "Semua Mitra Workspace";
+
+        return (
+          <div className="rounded-panel border border-line bg-background/60 p-4 sm:p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-foreground">
+                  Detail Pesanan Paket Menu &amp; Ulasan - {scopeTitle}
+                </h3>
+                <p className="text-xs text-muted mt-0.5">
+                  Menampilkan rangkuman sesi, menu paket &amp; makanan yang dipesan, serta seluruh
+                  ulasan client selama {periodRangeLabel}.
+                </p>
+              </div>
+              <span className="rounded-full bg-[#FFBA00]/15 px-3 py-1 text-[11px] font-bold text-[#B45309] dark:text-[#FFBA00] tabular-nums">
+                {summary.count} Sesi · {totalMenuQty} Item Menu · {periodReviews.length} Ulasan
+              </span>
+            </div>
+
+            {activeMitraMeta && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-line bg-surface p-3.5 text-xs">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Kota &amp; ShortName
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {activeMitraMeta.city} (@{activeMitraMeta.shortName})
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Langganan SaaS
+                  </span>
+                  <span className="font-bold text-foreground">
+                    Rp {activeMitraMeta.subscriptionFee.toLocaleString("id-ID")}/bln (
+                    {activeMitraMeta.subscriptionStatus})
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Omzet Periode ({scopeTitle})
+                  </span>
+                  <span className="font-mono font-bold text-foreground">
+                    Rp {summary.gross.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Komisi 10% Periode
+                  </span>
+                  <span className="font-mono font-bold text-accent">
+                    Rp {summary.fee.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {activeRoomMeta && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-line bg-surface p-3.5 text-xs">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Tipe &amp; Kapasitas
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {activeRoomMeta.type.replace("_", " ")} · {activeRoomMeta.capacity} orang
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Jam &amp; Tarif
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {activeRoomMeta.openTime} - {activeRoomMeta.closeTime} · Rp{" "}
+                    {activeRoomMeta.pricePerHour.toLocaleString("id-ID")}/jam
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Dipesan Periode Ini
+                  </span>
+                  <span className="font-mono font-bold text-foreground">
+                    {summary.count} sesi (
+                    {Math.round(
+                      filteredRows.reduce((s, r) => s + (r.durationHours ?? 1), 0) * 100,
+                    ) / 100}{" "}
+                    jam)
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">
+                    Hak Bersih Mitra (90%)
+                  </span>
+                  <span className="font-mono font-bold text-status-done">
+                    Rp {summary.net.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Panel Kiri: Menu Paket & Makanan Dipesan */}
+              <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Menu Paket &amp; Makanan Dipesan
+                  </h4>
+                  <span className="text-[11px] font-mono font-bold text-accent">
+                    {orderedMenus.length > 0
+                      ? `Rp ${totalMenuSubtotal.toLocaleString("id-ID")}`
+                      : "0 pesanan menu"}
+                  </span>
+                </div>
+
+                {orderedMenus.length > 0 ? (
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {orderedMenus.map((item) => (
+                      <div
+                        key={item.facilityId}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-line bg-background px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-bold text-foreground truncate">{item.facilityName}</p>
+                          <p className="text-[10px] text-muted">
+                            {item.category} · {item.orderCount} pesanan · Rp{" "}
+                            {item.unitPrice.toLocaleString("id-ID")}
+                            {item.servings ? ` (${item.servings} porsi)` : ""}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0 font-mono">
+                          <span className="block font-bold text-foreground">{item.totalQty}x</span>
+                          <span className="text-[10px] text-muted">
+                            Rp {item.totalSubtotal.toLocaleString("id-ID")}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="rounded-lg border border-dashed border-line bg-surface-muted/40 p-3 text-xs text-muted">
+                      Belum ada pesanan menu paket atau makanan pada {scopeTitle} di periode{" "}
+                      {periodRangeLabel}.
+                    </p>
+                    {catalogFallbackMenus.length > 0 && (
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted mb-1.5">
+                          Daftar Menu / Paket Tersedia ({catalogFallbackMenus.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {catalogFallbackMenus.slice(0, 10).map((mc, i) => (
+                            <span
+                              key={`${mc.name}-${i}`}
+                              className="rounded-full border border-line bg-background px-2.5 py-0.5 text-[10px] font-medium text-foreground"
+                            >
+                              {mc.name} · Rp {mc.price.toLocaleString("id-ID")}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Panel Kanan: Semua Ulasan Selama Periode yang Dipilih */}
+              <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    Semua Ulasan Periode Ini
+                  </h4>
+                  <span className="text-[11px] font-mono font-bold text-foreground">
+                    {periodReviews.length} Ulasan
+                  </span>
+                </div>
+
+                {periodReviews.length > 0 ? (
+                  <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    {periodReviews.map((rv) => (
+                      <div
+                        key={rv.id}
+                        className="rounded-lg border border-line bg-background p-3 flex items-start gap-2.5 text-xs"
+                      >
+                        {rv.userImageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={rv.userImageUrl}
+                            alt={rv.userName}
+                            className="h-8 w-8 rounded-full object-cover shrink-0 ring-1 ring-line"
+                          />
+                        ) : (
+                          <span className="h-8 w-8 rounded-full bg-surface-muted flex items-center justify-center font-bold text-[11px] text-foreground shrink-0 ring-1 ring-line">
+                            {(rv.userName.trim().charAt(0) || "K").toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="font-bold text-foreground">{rv.userName}</span>
+                            <span className="text-[10px] font-mono text-muted">
+                              {formatIsoToDdMmYyyy(rv.createdAt.slice(0, 10))} · ★ {rv.rating}.0
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-muted">
+                            {rv.roomName} · {rv.workspaceShortName} · {rv.reasonTag}
+                          </p>
+                          <p className="text-xs text-foreground leading-relaxed">
+                            &ldquo;{rv.comment}&rdquo;
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-dashed border-line bg-surface-muted/40 p-3 text-xs text-muted">
+                    Belum ada ulasan client yang ditulis untuk {scopeTitle} selama periode{" "}
+                    {periodRangeLabel}.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 3. KETERANGAN LAPORAN RUANGAN PALING SERING DIPAKAI CLIENT + ALASAN REVIEW */}
       <RoomSelectionAnalysisSection
         roomReport={roomReport}
         loading={roomLoading}
