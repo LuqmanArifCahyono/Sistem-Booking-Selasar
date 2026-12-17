@@ -3,7 +3,7 @@
  *
  * Prisma 7 mewajibkan driver adapter. Adapter dipilih otomatis dari bentuk
  * DATABASE_URL, jadi pindah dari SQLite lokal ke MySQL/TiDB Cloud cukup
- * mengganti satu baris di .env — tidak ada kode yang berubah.
+ * mengganti satu baris di .env - tidak ada kode yang berubah.
  */
 
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";

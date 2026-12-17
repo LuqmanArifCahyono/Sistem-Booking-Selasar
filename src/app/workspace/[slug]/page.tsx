@@ -46,6 +46,18 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
           imageUrl: true,
           openTime: true,
           closeTime: true,
+          reviews: {
+            select: {
+              id: true,
+              rating: true,
+              reasonTag: true,
+              sentiment: true,
+              comment: true,
+              createdAt: true,
+              user: { select: { name: true, imageUrl: true } },
+            },
+            orderBy: { createdAt: "desc" },
+          },
         },
         orderBy: { pricePerHour: "asc" },
       },
@@ -135,10 +147,38 @@ export default async function WorkspacePage(props: WorkspacePageProps) {
       imageUrl: ws.imageUrl,
       roomImages: ws.rooms.map((r) => r.imageUrl),
     }),
-    rooms: ws.rooms.map((r) => ({
-      ...r,
-      pricePerHour: Number(r.pricePerHour),
-    })),
+    rooms: ws.rooms.map((r) => {
+      const reviewCount = r.reviews.length;
+      const avgRating =
+        reviewCount > 0
+          ? Math.round((r.reviews.reduce((s, rv) => s + rv.rating, 0) / reviewCount) * 10) / 10
+          : 0;
+      return {
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        description: r.description,
+        capacity: r.capacity,
+        type: r.type,
+        pricePerHour: Number(r.pricePerHour),
+        imageUrl: r.imageUrl,
+        openTime: r.openTime,
+        closeTime: r.closeTime,
+        reviewCount,
+        avgRating,
+        reviews: r.reviews.map((rv) => ({
+          id: rv.id,
+          roomId: r.id,
+          rating: rv.rating,
+          reasonTag: rv.reasonTag,
+          sentiment: rv.sentiment,
+          comment: rv.comment,
+          createdAt: rv.createdAt.toISOString(),
+          userName: rv.user.name,
+          userImageUrl: rv.user.imageUrl,
+        })),
+      };
+    }),
     facilities: ws.facilities.map((f) => ({
       ...f,
       price: Number(f.price),

@@ -1,5 +1,5 @@
 /**
- * Validasi input — dipakai bersama oleh route handler dan form.
+ * Validasi input - dipakai bersama oleh route handler dan form.
  *
  * Semua aturan waktu (jam operasional, urutan mulai/selesai, bentrok) ada di
  * sini supaya tidak ada dua versi kebenaran antara client dan server.

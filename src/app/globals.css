@@ -47,7 +47,7 @@ html {
   --muted: #6B6B6B;
   --line: rgba(0, 0, 0, 0.08);
 
-  /* Palet Brand — monokrom charcoal; gold/oranye tetap sebagai aksen independen */
+  /* Palet Brand - monokrom charcoal; gold/oranye tetap sebagai aksen independen */
   --brand-forest: #1C1C1C;
   --brand-sage: #8A8A8A;
   --brand-bronze: #FFBA00;
@@ -59,13 +59,13 @@ html {
   --accent-soft: rgba(0, 0, 0, 0.05);
   --accent-foreground: #FFFFFF;
 
-  /* Aksen highlight panel (sebelumnya lime SpaceAnyar) — dipetakan ke gold
+  /* Aksen highlight panel (sebelumnya lime SpaceAnyar) - dipetakan ke gold
      agar seluruh dashboard (super admin, mitra, profil) seragam monokrom+gold. */
   --accent-lime: #FFBA00;
   --accent-lime-soft: rgba(255, 186, 0, 0.14);
   --accent-lime-ink: #1C1C1C;
 
-  /* Status peminjaman — warna fungsional, dipertahankan */
+  /* Status peminjaman - warna fungsional, dipertahankan */
   --status-scheduled: #1C1C1C;
   --status-done: #6D9773;
   --status-expired: #FFBA00;
@@ -135,7 +135,7 @@ html {
 /*
  * Variasi aksen gold untuk panel Admin Mitra / Super Admin.
  * Ditumpangkan di atas .theme-spaceanyar (yang kini monokrom) agar aksen
- * utama panel memakai gold — konsisten dengan dashboard profil.
+ * utama panel memakai gold - konsisten dengan dashboard profil.
  */
 .theme-spaceanyar.theme-mitra-yellow {
   --brand-sage: #8A8A8A;
@@ -170,7 +170,7 @@ html {
 
 /*
  * Tema panel Super Admin / Admin Mitra.
- * Disamakan dengan tema utama monokrom (dashboard profil) — sebelumnya memakai
+ * Disamakan dengan tema utama monokrom (dashboard profil) - sebelumnya memakai
  * palet ivory-hijau SpaceAnyar. Token di sini mengikuti palet monokrom utama
  * (charcoal di light, graphite di dark) dengan aksen gold agar konsisten dengan
  * seluruh dashboard. --accent-lime dipetakan ke gold supaya chip aksen lama

@@ -8,7 +8,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 /**
  * Registrasi mandiri untuk mahasiswa.
  *
- * Peran selalu USER dan tidak pernah diambil dari body permintaan — ini
+ * Peran selalu USER dan tidak pernah diambil dari body permintaan - ini
  * mencegah eskalasi hak akses lewat manipulasi payload. Akun admin hanya
  * dibuat oleh Super Admin.
  */

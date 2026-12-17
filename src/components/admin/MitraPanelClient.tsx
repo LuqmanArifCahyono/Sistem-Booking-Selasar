@@ -44,6 +44,10 @@ export interface MitraRoomItem {
   description: string | null;
   imageUrl?: string | null;
   isActive?: boolean;
+  reviewCount?: number;
+  avgRating?: number;
+  topReasonTag?: string | null;
+  latestReviewComment?: string | null;
 }
 
 export interface MitraFacilityItem {
@@ -65,7 +69,7 @@ export interface MitraWorkspaceOption {
 
 type MitraTabKey = "keuangan" | "jadwal" | "katalog" | "tentang" | "langganan";
 
-/* Navigasi panel mitra — ikon & gaya selaras dengan SuperAdminSidebar */
+/* Navigasi panel mitra - ikon & gaya selaras dengan SuperAdminSidebar */
 const MITRA_TABS: {
   key: MitraTabKey;
   label: string;
@@ -966,7 +970,7 @@ export function MitraPanelClient({
     <div className="theme-spaceanyar theme-mitra-yellow sa-shell relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
       <DefaultPasswordBanner mustChange={user.mustChangePassword} />
 
-      {/* Header Panel Mitra — baris mobile + pil aksi melayang ala SpaceAnyar */}
+      {/* Header Panel Mitra - baris mobile + pil aksi melayang ala SpaceAnyar */}
       <header className="sticky top-0 z-30">
         <div className="border-b border-line bg-surface/85 px-4 py-3 backdrop-blur-xl sm:px-6 lg:hidden">
           <div className="flex items-center justify-between gap-3">
@@ -1102,7 +1106,7 @@ export function MitraPanelClient({
         </div>
       </header>
 
-      {/* Sidebar desktop — profil mitra berlogo sendiri tanpa bagian Pintasan */}
+      {/* Sidebar desktop - profil mitra berlogo sendiri tanpa bagian Pintasan */}
       <aside className="fixed left-4 top-4 z-40 hidden h-[calc(100vh-2rem)] w-[272px] lg:block">
         <div className="flex h-full flex-col overflow-y-auto no-scrollbar rounded-[26px] border border-line bg-surface px-5 py-6 shadow-[0_18px_48px_rgba(13,13,13,0.07)]">
           <div className="mb-5 border-b border-line pb-5 space-y-4">
@@ -1334,12 +1338,15 @@ export function MitraPanelClient({
             <RevenueReportSection
               mode="admin"
               entityName={wsName}
+              organizationId={workspace.id}
               bookings={bookingRecap.map((b) => ({
                 id: b.id,
                 title: b.title,
                 date: b.date,
+                roomId: b.roomId,
                 roomName: b.roomName,
                 workspaceName: wsName,
+                durationHours: b.durationHours,
                 totalPrice: b.totalPrice,
                 platformFee: b.platformFee,
                 vendorNet: b.vendorNet,
@@ -1390,7 +1397,7 @@ export function MitraPanelClient({
                   )}
                   <div className="min-w-0">
                     <h2 className="text-sm sm:text-base font-bold text-foreground truncate">
-                      Preview Live — {activeRoom?.name ?? wsName}
+                      Preview Live - {activeRoom?.name ?? wsName}
                     </h2>
                     <p className="text-[11px] text-muted truncate">
                       {wsName} · {activeRoom ? `${activeRoom.capacity} org · Rp ${activeRoom.pricePerHour.toLocaleString("id-ID")}/jam (${activeRoom.openTime.replace(":", ".")}–${activeRoom.closeTime.replace(":", ".")})` : wsCity}
@@ -1942,6 +1949,25 @@ export function MitraPanelClient({
                       <p className="text-xs text-muted mt-1 line-clamp-2">
                         {rm.description || "Belum ada deskripsi ruangan."}
                       </p>
+                      <div className="mt-2.5 rounded-control border border-line bg-background/70 px-2.5 py-2 text-[11px] space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-[#B45309] dark:text-[#FFBA00]">
+                            {rm.reviewCount && rm.reviewCount > 0
+                              ? `★ ${(rm.avgRating ?? 0).toFixed(1)} (${rm.reviewCount} ulasan)`
+                              : "Belum ada ulasan"}
+                          </span>
+                          {rm.topReasonTag && (
+                            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-foreground truncate max-w-[145px]">
+                              {rm.topReasonTag}
+                            </span>
+                          )}
+                        </div>
+                        {rm.latestReviewComment && (
+                          <p className="text-[10.5px] text-muted italic line-clamp-2">
+                            &ldquo;{rm.latestReviewComment}&rdquo;
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     <div className="space-y-3 pt-3 border-t border-line">
@@ -2623,7 +2649,7 @@ export function MitraPanelClient({
                   Status Paket Kemitraan VeteranSpace
                 </span>
                 <h2 className="text-xl font-bold text-foreground">
-                  {getRateCardPlan(workspace.subscriptionPlan).label} —{" "}
+                  {getRateCardPlan(workspace.subscriptionPlan).label} -{" "}
                   {workspace.subscriptionStatus === "ACTIVE"
                     ? "Aktif"
                     : workspace.subscriptionStatus === "EXPIRING_SOON"

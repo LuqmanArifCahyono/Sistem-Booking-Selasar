@@ -119,7 +119,7 @@ export function LoginSchedulePreview() {
     if (dbBookings !== null) {
       return dbBookings.map((b) => ({
         time: `${b.startTime}–${b.endTime}`,
-        agendaTitle: `${b.organizationName} — ${b.title}`,
+        agendaTitle: `${b.organizationName} - ${b.title}`,
         organization: b.organizationName,
       }));
     }

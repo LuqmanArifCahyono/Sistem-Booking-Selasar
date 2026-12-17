@@ -27,7 +27,7 @@ export function AdminTimelineView({
         <div>
           <h2 className="text-base sm:text-lg font-bold text-foreground">
             {roomName
-              ? `Linimasa Operasional — ${roomName} (08:00 – 22:00 WIB)`
+              ? `Linimasa Operasional - ${roomName} (08:00 – 22:00 WIB)`
               : "Linimasa Operasional Ruangan (08:00 – 22:00 WIB)"}
           </h2>
           <div className="flex items-center gap-2 text-xs text-muted mt-0.5 flex-wrap">

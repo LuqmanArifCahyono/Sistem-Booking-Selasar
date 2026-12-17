@@ -203,7 +203,7 @@ function renderReceiptCanvas(data: ReceiptExportData): HTMLCanvasElement {
   // Footer
   ctx.fillStyle = "#9CA3AF";
   ctx.font = "500 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Disimpan dari VeteranSpace — Marketplace Workspace & Venue", left, height - pad - 36);
+  ctx.fillText("Disimpan dari VeteranSpace - Marketplace Workspace & Venue", left, height - pad - 36);
 
   return canvas;
 }

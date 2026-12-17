@@ -1,5 +1,5 @@
 /**
- * Auth.js (Node runtime) — provider kredensial dengan bcrypt + Prisma.
+ * Auth.js (Node runtime) - provider kredensial dengan bcrypt + Prisma.
  */
 
 import NextAuth from "next-auth";

@@ -114,7 +114,7 @@ export function BookingHistoryView({ events, onEventClick, currentDate }: Props)
                         {event.organizationName}
                       </td>
                       <td className="px-4 py-3 text-gray-600 dark:text-[#94A3B8]">
-                        {event.personInCharge || "—"}
+                        {event.personInCharge || "-"}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-gray-600 dark:text-[#94A3B8]">
                         {event.startTime.replace(".", ":")}–{event.endTime.replace(".", ":")}

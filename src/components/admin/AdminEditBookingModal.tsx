@@ -137,7 +137,7 @@ export function AdminEditBookingModal({
                 Ubah & Pindahkan Jadwal
               </h3>
               <p className="text-xs text-muted">
-                Kontrol Penuh Super Admin — Sesuaikan waktu, tanggal, atau rincian agenda
+                Kontrol Penuh Super Admin - Sesuaikan waktu, tanggal, atau rincian agenda
               </p>
             </div>
           </div>

@@ -5,6 +5,18 @@ import Link from "next/link";
 import type { MitraProfileInfo } from "@/lib/mitra-profile";
 import { WorkspaceBookingModal } from "./WorkspaceBookingModal";
 
+interface RoomReviewItem {
+  id: string;
+  roomId: string;
+  rating: number;
+  reasonTag: string;
+  sentiment: string;
+  comment: string;
+  createdAt: string;
+  userName: string;
+  userImageUrl?: string | null;
+}
+
 interface RoomItem {
   id: string;
   name: string;
@@ -16,6 +28,9 @@ interface RoomItem {
   imageUrl?: string | null;
   openTime: string;
   closeTime: string;
+  reviewCount?: number;
+  avgRating?: number;
+  reviews?: RoomReviewItem[];
 }
 
 interface FacilityItem {
@@ -145,6 +160,20 @@ export function WorkspaceDetailClient({
   );
 
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [reviewsByRoomId, setReviewsByRoomId] = useState<Record<string, RoomReviewItem[]>>(() => {
+    const map: Record<string, RoomReviewItem[]> = {};
+    for (const r of workspace.rooms) {
+      map[r.id] = r.reviews ?? [];
+    }
+    return map;
+  });
+  const [reviewModalRoomId, setReviewModalRoomId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewReasonTag, setReviewReasonTag] = useState<string>("Suasana Hening & Fokus");
+  const [reviewComment, setReviewComment] = useState<string>("");
+  const [reviewSubmitting, setReviewSubmitting] = useState<boolean>(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
   const [bookingsList, setBookingsList] = useState<BookingItem[]>(bookings);
   const [prevBookingsProp, setPrevBookingsProp] = useState(bookings);
   if (bookings !== prevBookingsProp) {
@@ -485,7 +514,37 @@ export function WorkspaceDetailClient({
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-line flex items-center justify-between gap-3">
+                  <div className="mt-3 rounded-xl border border-line bg-background/70 px-3 py-2 text-xs space-y-1">
+                    {(() => {
+                      const list = reviewsByRoomId[room.id] ?? room.reviews ?? [];
+                      const count = list.length;
+                      const avg =
+                        count > 0
+                          ? (list.reduce((s, rv) => s + rv.rating, 0) / count).toFixed(1)
+                          : null;
+                      return (
+                        <>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#B45309] dark:text-[#FFBA00]">
+                              {avg ? `★ ${avg} (${count} ulasan)` : "Belum ada ulasan"}
+                            </span>
+                            {list[0]?.reasonTag && (
+                              <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-foreground truncate max-w-[160px]">
+                                {list[0].reasonTag}
+                              </span>
+                            )}
+                          </div>
+                          {list[0]?.comment && (
+                            <p className="text-[11px] text-muted italic line-clamp-2">
+                              &ldquo;{list[0].comment}&rdquo;
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="mt-4 pt-4 border-t border-line flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[15px] font-extrabold text-foreground tracking-[-0.01em] tabular-nums block">
                         Rp {Number(room.pricePerHour).toLocaleString("id-ID")}
@@ -493,13 +552,26 @@ export function WorkspaceDetailClient({
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleOpenBooking(room.id, calendarDate)}
-                      className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-sm font-semibold hover:bg-[#FFD04D] transition-colors cursor-pointer active:scale-[0.99]"
-                    >
-                      Sewa Ruang
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewModalRoomId(room.id);
+                          setReviewError(null);
+                          setReviewSuccess(null);
+                        }}
+                        className="inline-flex min-h-10 items-center justify-center px-3 py-2 rounded-full border border-line bg-background hover:bg-surface-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Ulasan ({(reviewsByRoomId[room.id] ?? room.reviews ?? []).length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenBooking(room.id, calendarDate)}
+                        className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-full bg-[#FFBA00] text-[#1C1C1C] text-sm font-semibold hover:bg-[#FFD04D] transition-colors cursor-pointer active:scale-[0.99]"
+                      >
+                        Sewa Ruang
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -754,7 +826,7 @@ export function WorkspaceDetailClient({
               </div>
             </div>
 
-            {/* Kartu slot per ruangan — 1 ruangan = 1 baris penuh */}
+            {/* Kartu slot per ruangan - 1 ruangan = 1 baris penuh */}
             <div className="grid grid-cols-1 gap-4">
               {workspace.rooms.map((room) => {
                 const roomDayBookings = dayBookings.filter((b) => b.roomId === room.id);
@@ -779,7 +851,7 @@ export function WorkspaceDetailClient({
                             <span className="block font-mono text-xs font-bold tabular-nums text-red-600 dark:text-red-400">{label}</span><span className="mt-2 block truncate text-[11px] font-semibold text-red-600 dark:text-red-400">Sudah Dipesan</span>
                           </div>
                         ) : (
-                          <button key={hour} type="button" onClick={() => handleOpenBooking(room.id, calendarDate, hour)} title={`Tersedia pukul ${label} — klik untuk memesan`} className="min-h-[68px] rounded-[14px] border border-[#FFBA00]/25 bg-[#FFBA00]/5 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-[#FFBA00] hover:bg-[#FFBA00]/15 cursor-pointer">
+                          <button key={hour} type="button" onClick={() => handleOpenBooking(room.id, calendarDate, hour)} title={`Tersedia pukul ${label} - klik untuk memesan`} className="min-h-[68px] rounded-[14px] border border-[#FFBA00]/25 bg-[#FFBA00]/5 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-[#FFBA00] hover:bg-[#FFBA00]/15 cursor-pointer">
                             <span className="block font-mono text-xs font-bold tabular-nums text-foreground">{label}</span><span className="mt-2 block text-[11px] font-semibold text-accent">Tersedia <span aria-hidden="true">↗</span></span>
                           </button>
                         );
@@ -1145,6 +1217,209 @@ export function WorkspaceDetailClient({
           </div>
         </div>
       )}
+
+      {/* Modal Ulasan & Alasan Pemilihan Ruangan */}
+      {reviewModalRoomId && (() => {
+        const activeRoom = workspace.rooms.find((r) => r.id === reviewModalRoomId);
+        if (!activeRoom) return null;
+        const activeReviews = reviewsByRoomId[activeRoom.id] ?? activeRoom.reviews ?? [];
+        const avg =
+          activeReviews.length > 0
+            ? (activeReviews.reduce((s, r) => s + r.rating, 0) / activeReviews.length).toFixed(1)
+            : "0.0";
+        const PRESET_TAGS = [
+          "Suasana Hening & Fokus",
+          "Tarif Ekonomis & Pas",
+          "Lokasi Strategis & Nyaman",
+          "Fasilitas Rapat Lengkap",
+          "Tarif Relatif Tinggi",
+          "Kurang Kedap Suara",
+        ];
+
+        async function handleSubmitReview(e: React.FormEvent) {
+          e.preventDefault();
+          if (!activeRoom) return;
+          setReviewError(null);
+          setReviewSuccess(null);
+          setReviewSubmitting(true);
+          try {
+            const res = await fetch(`/api/rooms/${activeRoom.id}/reviews`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                rating: reviewRating,
+                reasonTag: reviewReasonTag,
+                comment: reviewComment,
+              }),
+            });
+            const json = (await res.json()) as {
+              ok: boolean;
+              data?: RoomReviewItem;
+              error?: string;
+            };
+            if (!res.ok || !json.ok || !json.data) {
+              setReviewError(json.error || "Gagal menyimpan ulasan ruangan.");
+            } else {
+              const savedReview = json.data;
+              setReviewsByRoomId((prev) => ({
+                ...prev,
+                [activeRoom.id]: [savedReview, ...(prev[activeRoom.id] ?? [])],
+              }));
+              setReviewComment("");
+              setReviewSuccess("Terima kasih! Ulasan Anda berhasil disimpan.");
+            }
+          } catch {
+            setReviewError("Terjadi gangguan koneksi saat mengirim ulasan.");
+          } finally {
+            setReviewSubmitting(false);
+          }
+        }
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Ulasan ${activeRoom.name}`}
+            onClick={() => setReviewModalRoomId(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs pt-20 pb-6 px-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl max-h-[82dvh] overflow-y-auto rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
+                    Ulasan &amp; Penilaian Ruangan
+                  </span>
+                  <h3 className="text-lg font-extrabold text-foreground mt-0.5">
+                    {activeRoom.name}
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    ★ {avg} · {activeReviews.length} ulasan · Rp{" "}
+                    {activeRoom.pricePerHour.toLocaleString("id-ID")}/jam
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReviewModalRoomId(null)}
+                  className="rounded-full border border-line px-3 py-1 text-xs font-bold text-foreground hover:bg-surface-muted cursor-pointer"
+                >
+                  Tutup ×
+                </button>
+              </div>
+
+              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                {activeReviews.length === 0 ? (
+                  <p className="text-xs text-muted py-3">
+                    Belum ada ulasan penyewa untuk ruangan ini.
+                  </p>
+                ) : (
+                  activeReviews.map((rv) => (
+                    <div
+                      key={rv.id}
+                      className="rounded-xl border border-line bg-background p-3.5 text-xs space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-foreground">{rv.userName}</span>
+                          <span className="rounded-full bg-[#FFBA00]/15 px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:text-[#FFBA00]">
+                            ★ {rv.rating}/5
+                          </span>
+                          <span className="rounded-full border border-line bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                            {rv.reasonTag}
+                          </span>
+                        </div>
+                        <span className="text-[10.5px] font-mono text-muted">
+                          {new Date(rv.createdAt).toLocaleDateString("id-ID")}
+                        </span>
+                      </div>
+                      <p className="text-foreground/85 leading-relaxed">{rv.comment}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {currentUser ? (
+                <form onSubmit={handleSubmitReview} className="pt-3 border-t border-line space-y-3">
+                  <h4 className="text-sm font-bold text-foreground">
+                    Tambah Ulasan Anda
+                  </h4>
+                  {reviewError && (
+                    <p className="text-xs text-status-cancelled bg-status-cancelled/10 border border-status-cancelled/30 rounded-lg px-3 py-2">
+                      {reviewError}
+                    </p>
+                  )}
+                  {reviewSuccess && (
+                    <p className="text-xs text-status-done bg-status-done/10 border border-status-done/30 rounded-lg px-3 py-2">
+                      {reviewSuccess}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-muted mr-1">Rating:</span>
+                    {[5, 4, 3, 2, 1].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        className={`px-2.5 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+                          reviewRating === star
+                            ? "bg-[#FFBA00] border-[#FFBA00] text-[#1C1C1C]"
+                            : "bg-background border-line text-muted hover:text-foreground"
+                        }`}
+                      >
+                        ★ {star}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="text-xs font-semibold text-muted block">
+                      Alasan Utama:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESET_TAGS.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setReviewReasonTag(tag)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                            reviewReasonTag === tag
+                              ? "bg-foreground text-background border-foreground"
+                              : "bg-background text-muted border-line hover:text-foreground"
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <textarea
+                    rows={3}
+                    required
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Bagikan pengalaman Anda (kenyamanan, tarif, fasilitas, suasana, dsb.)..."
+                    className="w-full rounded-control border border-line bg-background px-3 py-2 text-xs text-foreground"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={reviewSubmitting}
+                      className="px-4 py-2 rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold disabled:opacity-60 cursor-pointer"
+                    >
+                      {reviewSubmitting ? "Menyimpan..." : "Kirim Ulasan"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="pt-3 border-t border-line text-xs text-muted">
+                  Silakan masuk akun terlebih dahulu untuk menambahkan ulasan ruangan ini.
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal Booking & Simulasi Pembayaran */}
       <WorkspaceBookingModal

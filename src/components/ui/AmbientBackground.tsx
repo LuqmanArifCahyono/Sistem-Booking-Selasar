@@ -19,7 +19,7 @@ export function AmbientBackground() {
       {/* Gradient aksen kanan bawah halus */}
       <div className="absolute inset-x-0 bottom-0 h-[360px] bg-gradient-to-t from-[#FFBA00]/[0.05] to-transparent dark:from-[#1C1C1C]/35 dark:to-transparent" />
 
-      {/* Orb Parallax Tengah — posisi lebih ke tengah */}
+      {/* Orb Parallax Tengah - posisi lebih ke tengah */}
       <ParallaxLayer
         speed={-0.12}
         maxOffset={100}

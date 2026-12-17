@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { buildStraightLinePath, type SvgPoint } from "@/components/analytics/lineChartUtils";
 
 interface WorkspaceFinancialRow {
   id: string;
@@ -58,10 +59,32 @@ export function SuperAdminWrappedFinancials({
   workspacesBreakdown,
   regionsBreakdown,
 }: SuperAdminWrappedFinancialsProps) {
+  const [selectedRegionIdx, setSelectedRegionIdx] = useState<number | null>(null);
+  const [hoveredRegionIdx, setHoveredRegionIdx] = useState<number | null>(null);
+  const activeRegionIdx = hoveredRegionIdx ?? selectedRegionIdx;
+
   const totalPlatformEarnings = totalPlatformCommission + totalMonthlySubscription;
   const maxRegionHours = Math.max(1, ...regionsBreakdown.map((r) => r.productiveHours));
+  const maxRegionSessions = Math.max(1, ...regionsBreakdown.map((r) => r.bookingCount));
   const activeCitySet = new Set(regionsBreakdown.map((r) => r.city.toLowerCase()));
   const expansionTargets = EXPANSION_CITIES.filter((c) => !activeCitySet.has(c.toLowerCase()));
+
+  const regW = Math.max(540, regionsBreakdown.length * 160);
+  const regH = 232;
+  const rPadL = 70;
+  const rPadR = 40;
+  const rPadT = 30;
+  const rPadB = 50;
+  const rPlotW = regW - rPadL - rPadR;
+  const rPlotH = regH - rPadT - rPadB;
+  const regPtsHours: SvgPoint[] = regionsBreakdown.map((r, i) => ({
+    x: regionsBreakdown.length <= 1 ? rPadL + rPlotW / 2 : rPadL + (i / (regionsBreakdown.length - 1)) * rPlotW,
+    y: rPadT + rPlotH - (r.productiveHours / maxRegionHours) * rPlotH,
+  }));
+  const regPtsSessions: SvgPoint[] = regionsBreakdown.map((r, i) => ({
+    x: regionsBreakdown.length <= 1 ? rPadL + rPlotW / 2 : rPadL + (i / (regionsBreakdown.length - 1)) * rPlotW,
+    y: rPadT + rPlotH - (r.bookingCount / maxRegionSessions) * rPlotH,
+  }));
 
   return (
     <div className="space-y-8 my-8">
@@ -220,6 +243,200 @@ export function SuperAdminWrappedFinancials({
           )}
         </div>
 
+        {regionsBreakdown.length > 0 && (
+          <div className="rounded-xl border border-line bg-background p-3.5 overflow-x-auto no-scrollbar space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+              <span className="font-semibold text-foreground">
+                Grafik Garis Tren Wilayah Aktif
+              </span>
+              <div className="flex items-center gap-4">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                  <span className="w-3.5 h-0.5 bg-[#FFBA00] inline-block" /> Jam Produktif
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                  <span className="w-3.5 h-0.5 bg-[#10B981] inline-block" /> Total Sesi
+                </span>
+              </div>
+            </div>
+            <svg
+              viewBox={`0 0 ${regW} ${regH}`}
+              className="w-full min-w-[440px] h-[215px]"
+              role="img"
+              aria-label="Grafik garis penggunaan workspace per wilayah"
+            >
+              <text
+                x={16}
+                y={rPadT + rPlotH / 2}
+                transform={`rotate(-90 16 ${rPadT + rPlotH / 2})`}
+                textAnchor="middle"
+                fontSize="9.5"
+                fontWeight="700"
+                letterSpacing="1.8"
+                fill="#6B7280"
+              >
+                JAM &amp; SESI
+              </text>
+              <line
+                x1={rPadL}
+                y1={rPadT}
+                x2={rPadL}
+                y2={rPadT + rPlotH}
+                stroke="currentColor"
+                strokeOpacity={0.55}
+                strokeWidth="1.5"
+              />
+              <line
+                x1={rPadL}
+                y1={rPadT + rPlotH}
+                x2={regW - rPadR}
+                y2={rPadT + rPlotH}
+                stroke="currentColor"
+                strokeOpacity={0.55}
+                strokeWidth="1.5"
+              />
+              {[0, 0.5, 1].map((t) => {
+                const y = rPadT + rPlotH - t * rPlotH;
+                return (
+                  <g key={t}>
+                    {t > 0 && (
+                      <line
+                        x1={rPadL}
+                        y1={y}
+                        x2={regW - rPadR}
+                        y2={y}
+                        stroke="#6B7280"
+                        strokeOpacity={0.14}
+                        strokeDasharray="3 4"
+                      />
+                    )}
+                    <line
+                      x1={rPadL - 4}
+                      y1={y}
+                      x2={rPadL + 4}
+                      y2={y}
+                      stroke="currentColor"
+                      strokeOpacity={0.6}
+                      strokeWidth="1.4"
+                    />
+                    <text x={rPadL - 10} y={y + 4} textAnchor="end" fontSize="10" fill="#6B7280">
+                      {Math.round(maxRegionHours * t)} j
+                    </text>
+                  </g>
+                );
+              })}
+              <path
+                d={buildStraightLinePath(regPtsHours)}
+                fill="none"
+                stroke="#FFBA00"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+              />
+              <path
+                d={buildStraightLinePath(regPtsSessions)}
+                fill="none"
+                stroke="#10B981"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              {regionsBreakdown.map((r, i) => {
+                const isActive = activeRegionIdx === i;
+                return (
+                  <g
+                    key={r.city}
+                    onMouseEnter={() => setHoveredRegionIdx(i)}
+                    onMouseLeave={() => setHoveredRegionIdx(null)}
+                    onClick={() => setSelectedRegionIdx((prev) => (prev === i ? null : i))}
+                    className="cursor-pointer"
+                  >
+                    <line
+                      x1={regPtsHours[i].x}
+                      y1={rPadT + rPlotH - 3.5}
+                      x2={regPtsHours[i].x}
+                      y2={rPadT + rPlotH + 4}
+                      stroke="currentColor"
+                      strokeOpacity={0.55}
+                      strokeWidth="1.2"
+                    />
+                    <circle cx={regPtsHours[i].x} cy={regPtsHours[i].y} r={11} fill="transparent" />
+                    <circle cx={regPtsSessions[i].x} cy={regPtsSessions[i].y} r={10} fill="transparent" />
+                    <circle
+                      cx={regPtsSessions[i].x}
+                      cy={regPtsSessions[i].y}
+                      r={isActive ? 5.5 : 4.2}
+                      fill="var(--surface, #FFFFFF)"
+                      className="fill-surface"
+                      stroke="#10B981"
+                      strokeWidth={isActive ? 2.6 : 1.8}
+                    />
+                    <circle
+                      cx={regPtsHours[i].x}
+                      cy={regPtsHours[i].y}
+                      r={isActive ? 6.5 : 4.8}
+                      fill="var(--surface, #FFFFFF)"
+                      className="fill-surface"
+                      stroke="#FFBA00"
+                      strokeWidth={isActive ? 3 : 2.2}
+                    />
+                    {isActive && <circle cx={regPtsHours[i].x} cy={regPtsHours[i].y} r={2.5} fill="#FFBA00" />}
+                    <text
+                      x={regPtsHours[i].x}
+                      y={Math.max(14, regPtsHours[i].y - 11)}
+                      textAnchor="middle"
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill="#B45309"
+                    >
+                      {r.productiveHours}j · {r.bookingCount} sesi
+                    </text>
+                    <text
+                      x={regPtsHours[i].x}
+                      y={rPadT + rPlotH + 17}
+                      textAnchor="middle"
+                      fontSize="10.5"
+                      fontWeight="600"
+                      fill="#6B7280"
+                    >
+                      {r.city}
+                    </text>
+                  </g>
+                );
+              })}
+              <g transform={`translate(${rPadL + rPlotW / 2 - 44}, ${regH - 9})`}>
+                <line x1={0} y1={-4} x2={34} y2={-4} stroke="#6B7280" strokeWidth="1.2" />
+                <polyline points="29,-7 35,-4 29,-1" fill="none" stroke="#6B7280" strokeWidth="1.2" />
+                <text x={42} y={0} fontSize="10" fontWeight="600" fill="#6B7280">
+                  Wilayah
+                </text>
+              </g>
+            </svg>
+            {activeRegionIdx !== null && regionsBreakdown[activeRegionIdx] && (
+              <div className="rounded-lg border border-[#FFBA00]/45 bg-surface px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong className="text-foreground">
+                    {regionsBreakdown[activeRegionIdx].city}
+                  </strong>{" "}
+                  · Unggulan:{" "}
+                  <strong className="text-foreground">
+                    {regionsBreakdown[activeRegionIdx].topWorkspaceName}
+                  </strong>{" "}
+                  · {regionsBreakdown[activeRegionIdx].bookingCount} sesi (
+                  {regionsBreakdown[activeRegionIdx].productiveHours} jam) · Rp{" "}
+                  {regionsBreakdown[activeRegionIdx].grossRevenue.toLocaleString("id-ID")}
+                </span>
+                {selectedRegionIdx !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRegionIdx(null)}
+                    className="text-[11px] font-semibold text-muted hover:text-foreground cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {regionsBreakdown.map((reg, idx) => {
             const hoursPercent = Math.round((reg.productiveHours / maxRegionHours) * 100);
@@ -255,17 +472,9 @@ export function SuperAdminWrappedFinancials({
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-muted">
-                    <span>Intensitas Jam Produktif</span>
-                    <span className="font-mono font-semibold text-foreground">{hoursPercent}%</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                    <div
-                      className="h-full rounded-full bg-[#FFBA00] transition-all"
-                      style={{ width: `${Math.max(8, hoursPercent)}%` }}
-                    />
-                  </div>
+                <div className="flex items-center justify-between text-[11px] text-muted">
+                  <span>Porsi Jam Produktif</span>
+                  <span className="font-mono font-semibold text-foreground">{hoursPercent}%</span>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-line text-xs">

@@ -209,7 +209,7 @@ async function utama() {
     process.exit(1);
   }
 
-  console.log(`\nVeteranSpace — gate regresi\nTarget: ${BASE}\n`);
+  console.log(`\nVeteranSpace - gate regresi\nTarget: ${BASE}\n`);
 
   // === A. Kebocoran data pribadi ===========================================
   console.log("A. Kebocoran data pribadi");

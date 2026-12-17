@@ -417,14 +417,8 @@ export function SuperAdminPanelClient({
                         </span>
                       </div>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                      <div
-                        className="h-full rounded-full bg-[#FFBA00]"
-                        style={{ width: `${Math.max(8, reg.bookingSharePercent)}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-muted">
-                      <span>Top: {reg.topWorkspaceName}</span>
+                    <div className="flex items-center justify-between text-[11px] text-muted pt-1">
+                      <span>Top: <strong className="text-foreground">{reg.topWorkspaceName}</strong></span>
                       <span className="font-mono font-semibold text-foreground">
                         Rp {reg.grossRevenue.toLocaleString("id-ID")}
                       </span>
@@ -451,6 +445,11 @@ export function SuperAdminPanelClient({
         {activeView === "keuangan" && (
           <div className="space-y-6">
             <SuperAdminWrappedFinancials {...financials} />
+            <RevenueReportSection
+              mode="superadmin"
+              entityName="Platform VeteranSpace"
+              bookings={revenueBookings}
+            />
           </div>
         )}
 

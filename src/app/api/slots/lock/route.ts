@@ -53,7 +53,7 @@ export async function GET(request: Request) {
   }
 }
 
-/** POST — tutup satu rentang waktu pada satu ruangan. */
+/** POST - tutup satu rentang waktu pada satu ruangan. */
 export async function POST(request: Request) {
   try {
     const actor = await requireActor();
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
 }
 
 /**
- * DELETE — buka kembali slot.
+ * DELETE - buka kembali slot.
  * Menerima `?id=<lockId>` (disarankan) atau, untuk kompatibilitas klien lama,
  * body `{ roomId, date, startTime, endTime }`.
  */

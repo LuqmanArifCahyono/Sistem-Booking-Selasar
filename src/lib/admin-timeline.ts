@@ -190,7 +190,7 @@ export async function getAdminTimeline(
   const monthIdx = Number(monthStr) - 1;
   const monthLabel = `${MONTH_NAMES_ID[monthIdx] || ""} ${yearStr}`;
 
-  // Statistik WAJIB diskopkan ke workspace ini saja — sebelumnya menghitung
+  // Statistik WAJIB diskopkan ke workspace ini saja - sebelumnya menghitung
   // seluruh platform sehingga mitra melihat angka mitra lain.
   const scope = room?.organizationId
     ? { organizationId: room.organizationId }

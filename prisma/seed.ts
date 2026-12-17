@@ -1,5 +1,5 @@
 /**
- * Seed CampusSpace — Data Awal Multi-Workspace Marketplace
+ * Seed CampusSpace - Data Awal Multi-Workspace Marketplace
  *
  * 5 Mitra Nyata (Surabaya):
  * 1. NugasSpace Study & Work Lounge

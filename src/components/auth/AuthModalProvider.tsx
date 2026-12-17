@@ -431,7 +431,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                     Masuk menggunakan akun penyewa, pengelola mitra, atau super admin. Sistem akan menyesuaikan tampilan secara otomatis sesuai peran akun Anda.
                   </p>
 
-                  {/* We remember you — hanya menampilkan akun yang pernah masuk di perangkat ini */}
+                  {/* We remember you - hanya menampilkan akun yang pernah masuk di perangkat ini */}
                   {rememberedAccounts.length > 0 && (
                     <div className="p-3.5 rounded-control bg-surface-muted text-xs space-y-2.5">
                       <div className="flex items-center justify-between gap-2">

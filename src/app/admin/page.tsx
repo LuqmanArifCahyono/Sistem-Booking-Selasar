@@ -59,6 +59,12 @@ export default async function AdminPage(props: AdminPageProps) {
       include: {
         rooms: {
           // Ruangan nonaktif tetap diambil supaya pengelola bisa mengaktifkannya lagi.
+          include: {
+            reviews: {
+              select: { rating: true, reasonTag: true, comment: true },
+              orderBy: { createdAt: "desc" },
+            },
+          },
           orderBy: [{ isActive: "desc" }, { pricePerHour: "asc" }],
         },
         facilities: {
@@ -86,6 +92,12 @@ export default async function AdminPage(props: AdminPageProps) {
         include: {
           rooms: {
             where: { isActive: true },
+            include: {
+              reviews: {
+                select: { rating: true, reasonTag: true, comment: true },
+                orderBy: { createdAt: "desc" },
+              },
+            },
             orderBy: { pricePerHour: "asc" },
           },
           facilities: {
@@ -112,19 +124,30 @@ export default async function AdminPage(props: AdminPageProps) {
     notFound();
   }
 
-  const rooms: MitraRoomItem[] = targetOrg.rooms.map((r) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug,
-    type: r.type,
-    capacity: r.capacity,
-    pricePerHour: Number(r.pricePerHour),
-    openTime: r.openTime,
-    closeTime: r.closeTime,
-    description: r.description,
-    imageUrl: r.imageUrl,
-    isActive: r.isActive,
-  }));
+  const rooms: MitraRoomItem[] = targetOrg.rooms.map((r) => {
+    const reviewCount = r.reviews.length;
+    const avgRating =
+      reviewCount > 0
+        ? Math.round((r.reviews.reduce((s, rv) => s + rv.rating, 0) / reviewCount) * 10) / 10
+        : 0;
+    return {
+      id: r.id,
+      name: r.name,
+      slug: r.slug,
+      type: r.type,
+      capacity: r.capacity,
+      pricePerHour: Number(r.pricePerHour),
+      openTime: r.openTime,
+      closeTime: r.closeTime,
+      description: r.description,
+      imageUrl: r.imageUrl,
+      isActive: r.isActive,
+      reviewCount,
+      avgRating,
+      topReasonTag: r.reviews[0]?.reasonTag ?? null,
+      latestReviewComment: r.reviews[0]?.comment ?? null,
+    };
+  });
 
   const facilities: MitraFacilityItem[] = targetOrg.facilities.map((f) => ({
     id: f.id,

@@ -38,17 +38,17 @@ export const LOGIN_SCHEDULE_DATA: Record<"hariIni" | "besok", DaySchedule> = {
     occupiedAgendas: [
       {
         time: "09:00–12:00",
-        agendaTitle: "NugasSpace (Focus Pod) — Sesi Deep Work Skripsi",
+        agendaTitle: "NugasSpace (Focus Pod) - Sesi Deep Work Skripsi",
         organization: "NugasSpace",
       },
       {
         time: "13:00–16:00",
-        agendaTitle: "NugasSpace (Discussion Room) — Belajar Bareng UAS Algoritma",
+        agendaTitle: "NugasSpace (Discussion Room) - Belajar Bareng UAS Algoritma",
         organization: "NugasSpace",
       },
       {
         time: "10:00–12:00",
-        agendaTitle: "Sinergi Lab (VIP Room) — Pitching Deck Proyek BDL",
+        agendaTitle: "Sinergi Lab (VIP Room) - Pitching Deck Proyek BDL",
         organization: "Sinergi Lab",
       },
     ],
@@ -59,12 +59,12 @@ export const LOGIN_SCHEDULE_DATA: Record<"hariIni" | "besok", DaySchedule> = {
     occupiedAgendas: [
       {
         time: "13:00–17:00",
-        agendaTitle: "NalarTemu (Event Hall) — Mini Seminar: Membangun SaaS dari Nol",
+        agendaTitle: "NalarTemu (Event Hall) - Mini Seminar: Membangun SaaS dari Nol",
         organization: "NalarTemu",
       },
       {
         time: "15:00–18:00",
-        agendaTitle: "Selasar Koridor (Open Corner) — Diskusi Komunitas Pengembang Web",
+        agendaTitle: "Selasar Koridor (Open Corner) - Diskusi Komunitas Pengembang Web",
         organization: "Selasar Koridor",
       },
     ],
@@ -75,24 +75,24 @@ const DYNAMIC_OCCUPIED_VARIATIONS: OccupiedAgenda[][] = [
   [
     {
       time: "09:00–12:00",
-      agendaTitle: "NugasSpace (Mini Studio) — Workshop Desain UI/UX Figma",
+      agendaTitle: "NugasSpace (Mini Studio) - Workshop Desain UI/UX Figma",
       organization: "NugasSpace",
     },
     {
       time: "14:00–16:00",
-      agendaTitle: "Kolega Space (Boardroom) — Rapat Rencana Kerja Startup",
+      agendaTitle: "Kolega Space (Boardroom) - Rapat Rencana Kerja Startup",
       organization: "Kolega",
     },
   ],
   [
     {
       time: "10:00–12:30",
-      agendaTitle: "Sinergi Lab (Podcast Studio) — Rekaman Podcast TechTalk Ep. 12",
+      agendaTitle: "Sinergi Lab (Podcast Studio) - Rekaman Podcast TechTalk Ep. 12",
       organization: "Sinergi Lab",
     },
     {
       time: "13:30–16:00",
-      agendaTitle: "Selasar Koridor (Presentation Room) — Demo Produk Mahasiswa",
+      agendaTitle: "Selasar Koridor (Presentation Room) - Demo Produk Mahasiswa",
       organization: "Selasar Koridor",
     },
   ],

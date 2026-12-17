@@ -1,5 +1,5 @@
 /**
- * Model domain VeteranSpace — satu-satunya sumber kebenaran untuk tipe & enum.
+ * Model domain VeteranSpace - satu-satunya sumber kebenaran untuk tipe & enum.
  *
  * Aturan: TIDAK ADA kelas Tailwind, hex warna, atau string presentasi di sini.
  * Warna dan gaya hidup di lapisan UI (src/lib/theme.ts), bukan di data.

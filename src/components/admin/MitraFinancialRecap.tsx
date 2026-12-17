@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { buildStraightLinePath, type SvgPoint } from "@/components/analytics/lineChartUtils";
 
 export interface BookingRecapItem {
   id: string;
@@ -55,7 +56,26 @@ export function MitraFinancialRecap({
   bookingRecap,
   onCancelBooking,
 }: MitraFinancialRecapProps) {
-  const maxRoomRevenue = Math.max(1, ...roomBreakdown.map((r) => r.grossRevenue));
+  const [selectedRoomIdx, setSelectedRoomIdx] = useState<number | null>(null);
+  const [hoveredRoomIdx, setHoveredRoomIdx] = useState<number | null>(null);
+  const activeRoomIdx = hoveredRoomIdx ?? selectedRoomIdx;
+
+  const maxRoomRevenue = Math.max(10000, ...roomBreakdown.map((r) => r.grossRevenue));
+  const chartW = Math.max(540, roomBreakdown.length * 140);
+  const chartH = 240;
+  const padL = 80;
+  const padR = 32;
+  const padT = 32;
+  const padB = 54;
+  const plotW = chartW - padL - padR;
+  const plotH = chartH - padT - padB;
+  const linePts: SvgPoint[] = roomBreakdown.map((rm, idx) => ({
+    x:
+      roomBreakdown.length <= 1
+        ? padL + plotW / 2
+        : padL + (idx / (roomBreakdown.length - 1)) * plotW,
+    y: padT + plotH - (rm.grossRevenue / maxRoomRevenue) * plotH,
+  }));
 
   return (
     <div className="space-y-6">
@@ -108,51 +128,219 @@ export function MitraFinancialRecap({
         </div>
       </div>
 
-      {/* Grafik Pendapatan & Okupansi per Ruangan di Workspace Ini */}
+      {/* Grafik Garis Pendapatan & Okupansi per Ruangan di Workspace Ini */}
       <div className="rounded-panel border border-line bg-surface p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
           <div>
             <h2 className="text-base font-bold text-foreground">
-              Performa Ruangan — {workspaceName}
+              Grafik Garis Performa Ruangan - {workspaceName}
             </h2>
             <p className="text-xs text-muted mt-0.5">
               Perbandingan omzet kotor dan total jam pemakaian tiap ruangan Anda.
             </p>
           </div>
+          <span className="text-[11px] font-semibold text-accent">
+            {roomBreakdown.length} Ruangan Aktif
+          </span>
         </div>
 
         {roomBreakdown.length === 0 ? (
           <p className="text-xs text-muted py-4">Belum ada ruangan terdaftar pada workspace ini.</p>
         ) : (
-          <div className="space-y-3.5">
-            {roomBreakdown.map((rm) => {
-              const pct = Math.round((rm.grossRevenue / maxRoomRevenue) * 100);
-              return (
-                <div key={rm.roomId} className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-foreground">{rm.roomName}</span>
-                    <div className="font-mono tabular-nums text-muted">
-                      <span className="text-foreground font-semibold">
-                        Rp {rm.grossRevenue.toLocaleString("id-ID")}
-                      </span>
-                      <span className="ml-2">
-                        ({rm.sessions} sesi ·{" "}
-                        {(Math.round(rm.hours * 100) / 100).toLocaleString("id-ID", {
-                          maximumFractionDigits: 2,
-                        })}{" "}
-                        jam)
-                      </span>
-                    </div>
+          <div className="space-y-4">
+            <div className="overflow-x-auto no-scrollbar rounded-control border border-line bg-background/60 p-3">
+              <svg
+                viewBox={`0 0 ${chartW} ${chartH}`}
+                className="w-full min-w-[460px] h-[220px]"
+                role="img"
+                aria-label={`Grafik garis performa ruangan ${workspaceName}`}
+              >
+                <text
+                  x={16}
+                  y={padT + plotH / 2}
+                  transform={`rotate(-90 16 ${padT + plotH / 2})`}
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fontWeight="700"
+                  letterSpacing="2"
+                  fill="#6B7280"
+                >
+                  OMZET
+                </text>
+                <line
+                  x1={padL}
+                  y1={padT}
+                  x2={padL}
+                  y2={padT + plotH}
+                  stroke="currentColor"
+                  strokeOpacity={0.55}
+                  strokeWidth="1.5"
+                />
+                <line
+                  x1={padL}
+                  y1={padT + plotH}
+                  x2={chartW - padR}
+                  y2={padT + plotH}
+                  stroke="currentColor"
+                  strokeOpacity={0.55}
+                  strokeWidth="1.5"
+                />
+                {[0, 0.5, 1].map((t) => {
+                  const y = padT + plotH - t * plotH;
+                  return (
+                    <g key={t}>
+                      {t > 0 && (
+                        <line
+                          x1={padL}
+                          y1={y}
+                          x2={chartW - padR}
+                          y2={y}
+                          stroke="#6B7280"
+                          strokeOpacity={0.14}
+                          strokeDasharray="3 4"
+                        />
+                      )}
+                      <line
+                        x1={padL - 4}
+                        y1={y}
+                        x2={padL + 4}
+                        y2={y}
+                        stroke="currentColor"
+                        strokeOpacity={0.6}
+                        strokeWidth="1.4"
+                      />
+                      <text
+                        x={padL - 10}
+                        y={y + 4}
+                        textAnchor="end"
+                        fontSize="10"
+                        fill="#6B7280"
+                        fontFamily="ui-monospace, monospace"
+                      >
+                        {t === 0
+                          ? "0"
+                          : `Rp ${Math.round((maxRoomRevenue * t) / 1000).toLocaleString("id-ID")}rb`}
+                      </text>
+                    </g>
+                  );
+                })}
+                {linePts.length > 0 && (
+                  <path
+                    d={buildStraightLinePath(linePts)}
+                    fill="none"
+                    stroke="#FFBA00"
+                    strokeWidth="2.4"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {roomBreakdown.map((rm, idx) => {
+                  const pt = linePts[idx];
+                  const isActive = activeRoomIdx === idx;
+                  return (
+                    <g
+                      key={rm.roomId}
+                      onMouseEnter={() => setHoveredRoomIdx(idx)}
+                      onMouseLeave={() => setHoveredRoomIdx(null)}
+                      onClick={() => setSelectedRoomIdx((prev) => (prev === idx ? null : idx))}
+                      className="cursor-pointer"
+                    >
+                      <line
+                        x1={pt.x}
+                        y1={padT + plotH - 3.5}
+                        x2={pt.x}
+                        y2={padT + plotH + 4}
+                        stroke="currentColor"
+                        strokeOpacity={0.55}
+                        strokeWidth="1.2"
+                      />
+                      <circle cx={pt.x} cy={pt.y} r={12} fill="transparent" />
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={isActive ? 6.5 : 4.8}
+                        fill="var(--surface, #FFFFFF)"
+                        className="fill-surface"
+                        stroke="#FFBA00"
+                        strokeWidth={isActive ? 3 : 2.2}
+                      />
+                      {isActive && <circle cx={pt.x} cy={pt.y} r={2.5} fill="#FFBA00" />}
+                      <text
+                        x={pt.x}
+                        y={Math.max(14, pt.y - 11)}
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fill="#B45309"
+                        fontFamily="ui-monospace, monospace"
+                      >
+                        {rm.sessions}x · Rp {Math.round(rm.grossRevenue / 1000)}rb
+                      </text>
+                      <text
+                        x={pt.x}
+                        y={padT + plotH + 17}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fill="#6B7280"
+                      >
+                        {rm.roomName.length > 20 ? `${rm.roomName.slice(0, 19)}…` : rm.roomName}
+                      </text>
+                    </g>
+                  );
+                })}
+                <g transform={`translate(${padL + plotW / 2 - 46}, ${chartH - 10})`}>
+                  <line x1={0} y1={-4} x2={34} y2={-4} stroke="#6B7280" strokeWidth="1.2" />
+                  <polyline points="29,-7 35,-4 29,-1" fill="none" stroke="#6B7280" strokeWidth="1.2" />
+                  <text x={42} y={0} fontSize="10" fontWeight="600" fill="#6B7280">
+                    Ruangan
+                  </text>
+                </g>
+              </svg>
+            </div>
+            {activeRoomIdx !== null && roomBreakdown[activeRoomIdx] && (
+              <div className="rounded-control border border-[#FFBA00]/45 bg-surface px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold text-foreground">
+                    {roomBreakdown[activeRoomIdx].roomName}
+                  </span>{" "}
+                  <span className="text-muted font-mono">
+                    · {roomBreakdown[activeRoomIdx].sessions} sesi ·{" "}
+                    {Math.round(roomBreakdown[activeRoomIdx].hours * 100) / 100} jam · Omzet Rp{" "}
+                    {roomBreakdown[activeRoomIdx].grossRevenue.toLocaleString("id-ID")} (Bersih Rp{" "}
+                    {roomBreakdown[activeRoomIdx].vendorNet.toLocaleString("id-ID")})
+                  </span>
+                </div>
+                {selectedRoomIdx !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRoomIdx(null)}
+                    className="text-[11px] font-semibold text-muted hover:text-foreground cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {roomBreakdown.map((rm) => (
+                <div
+                  key={rm.roomId}
+                  className="rounded-control border border-line bg-background p-3 text-xs space-y-1"
+                >
+                  <div className="font-bold text-foreground truncate">{rm.roomName}</div>
+                  <div className="font-mono font-bold text-accent">
+                    Rp {rm.grossRevenue.toLocaleString("id-ID")}
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-transparent overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-status-expired transition-all duration-500"
-                      style={{ width: `${rm.grossRevenue > 0 ? Math.max(6, pct) : 0}%` }}
-                    />
+                  <div className="text-[11px] text-muted tabular-nums">
+                    {rm.sessions} sesi ·{" "}
+                    {(Math.round(rm.hours * 100) / 100).toLocaleString("id-ID", {
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    jam · Bersih Rp {rm.vendorNet.toLocaleString("id-ID")}
                   </div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -263,7 +451,7 @@ export function MitraFinancialRecap({
                             Batalkan
                           </button>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted">-</span>
                         )}
                       </td>
                     </tr>

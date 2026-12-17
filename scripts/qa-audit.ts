@@ -1,5 +1,5 @@
 /**
- * QA audit sementara — hanya baca. Menghitung konsistensi data untuk laporan QA.
+ * QA audit sementara - hanya baca. Menghitung konsistensi data untuk laporan QA.
  * Jalankan: npx tsx scripts/qa-audit.ts
  */
 import "dotenv/config";

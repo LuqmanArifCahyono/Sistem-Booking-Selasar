@@ -172,7 +172,7 @@ export function LoginForm({ portal = "user" }: LoginFormProps) {
           : "Sewa ruang meeting, focus pod nugas, dan studio kreatif terbaik di Surabaya secara instan."}
       </p>
 
-      {/* We remember you — khusus akun yang pernah login di perangkat ini */}
+      {/* We remember you - khusus akun yang pernah login di perangkat ini */}
       {rememberedAccounts.length > 0 && (
         <div className="mt-4 p-3.5 rounded-control bg-surface-muted/70 border border-line text-xs space-y-2.5">
           <div className="flex items-center justify-between gap-2">
