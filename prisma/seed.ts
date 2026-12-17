@@ -457,7 +457,7 @@ const WORKSPACES: WorkspaceSeed[] = [
         type: "STUDIO",
         capacity: 4,
         pricePerHour: 150000,
-        description: "Studio berdinding busa akustik akustik pro dengan 4 mikrofon siaran profesional.",
+        description: "Studio berdinding busa akustik pro dengan 4 mikrofon siaran profesional.",
         imageUrl: "/images/workspaces/focus-pod-studio.webp",
       },
       {

@@ -281,7 +281,7 @@ export function RevenueReportSection({
 <body>
   <div class="header">
     <div>
-      <div class="brand">VeteranSpace Surabaya · Laporan Finansial Resmi</div>
+      <div class="brand">VeteranSpace · Laporan Finansial Resmi</div>
       <h1>${escapeHtml(entityName)}</h1>
       <div class="meta">Periode Laporan: ${escapeHtml(horizonTitle)}</div>
     </div>
@@ -342,37 +342,102 @@ export function RevenueReportSection({
   }
 
   function handleDownloadCsv() {
-    const headers = [
-      "Tanggal",
-      "Mitra",
-      "Ruangan",
-      "Judul Pesanan",
-      "Omzet Kotor (Rp)",
-      "Komisi Platform 10% (Rp)",
-      "Hak Bersih Mitra 90% (Rp)",
+    const csvCell = (val: string | number): string => {
+      if (typeof val === "number") return String(val);
+      const cleaned = String(val).replace(/\r?\n+/g, " ").replace(/"/g, '""');
+      return `"${cleaned}"`;
+    };
+    const csvRow = (cells: Array<string | number>): string =>
+      cells.map(csvCell).join(";");
+
+    const primaryLabel =
+      mode === "admin" ? "Hak Bersih Mitra 90% (Rp)" : "Komisi Platform 10% (Rp)";
+    const primarySummary = mode === "admin" ? summary.net : summary.fee;
+
+    const rowsSection =
+      filteredRows.length > 0
+        ? filteredRows.map((r, idx) =>
+            csvRow([
+              idx + 1,
+              r.date,
+              r.workspaceName,
+              r.roomName,
+              r.title,
+              r.status,
+              r.totalPrice,
+              r.platformFee,
+              r.vendorNet,
+            ]),
+          )
+        : [
+            csvRow([
+              "-",
+              "-",
+              "-",
+              "-",
+              "Tidak ada transaksi pada periode ini.",
+              "-",
+              0,
+              0,
+              0,
+            ]),
+          ];
+
+    const lines: string[] = [
+      // Blok 1: Kop Laporan
+      csvRow(["VETERANSPACE - LAPORAN FINANSIAL RESMI"]),
+      csvRow(["Entitas / Cakupan", entityName]),
+      csvRow(["Peran Laporan", mode === "admin" ? "Panel Admin Mitra" : "Panel Super Admin"]),
+      csvRow(["Periode Laporan", horizonTitle]),
+      csvRow(["Dicetak Pada", new Date().toLocaleString("id-ID")]),
+      "",
+      // Blok 2: Ringkasan Eksekutif (KPI)
+      csvRow(["RINGKASAN EKSEKUTIF", "Nilai", "Keterangan"]),
+      csvRow(["Total Omzet Kotor (Rp)", summary.gross, "Akumulasi transaksi terkonfirmasi"]),
+      csvRow(["Komisi Platform 10% (Rp)", summary.fee, "Hak pengelola platform VeteranSpace"]),
+      csvRow(["Hak Bersih Mitra 90% (Rp)", summary.net, "Pendapatan bersih untuk mitra"]),
+      csvRow(["Transaksi Terkonfirmasi (Sesi)", summary.count, "Tidak termasuk pesanan dibatalkan"]),
+      "",
+      // Blok 3: Rekap Tren per Periode (Data Grafik)
+      csvRow(["REKAP TREN PENDAPATAN PER PERIODE"]),
+      csvRow(["Periode", "Jumlah Sesi", "Omzet Kotor (Rp)", primaryLabel]),
+      ...buckets.map((b) => csvRow([b.label, b.sessions, b.gross, b.primaryMetric])),
+      csvRow(["TOTAL PERIODE", summary.count, summary.gross, primarySummary]),
+      "",
+      // Blok 4: Rincian Transaksi + Total
+      csvRow(["RINCIAN TRANSAKSI"]),
+      csvRow([
+        "No",
+        "Tanggal",
+        "Mitra Workspace",
+        "Ruangan",
+        "Kegiatan / Pesanan",
+        "Status",
+        "Omzet Kotor (Rp)",
+        "Komisi Platform 10% (Rp)",
+        "Hak Bersih Mitra 90% (Rp)",
+      ]),
+      ...rowsSection,
+      csvRow(["", "", "", "", "TOTAL", `${summary.count} Sesi`, summary.gross, summary.fee, summary.net]),
     ];
-    const lines = [
-      headers.join(","),
-      ...filteredRows.map((r) =>
-        [
-          r.date,
-          `"${r.workspaceName.replace(/"/g, '""')}"`,
-          `"${r.roomName.replace(/"/g, '""')}"`,
-          `"${r.title.replace(/"/g, '""')}"`,
-          r.totalPrice,
-          r.platformFee,
-          r.vendorNet,
-        ].join(","),
-      ),
-    ];
-    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+
+    const safeSlug =
+      entityName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "veteranspace";
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Data-Penghasilan-VeteranSpace-${safeCount}${unit}-${rangeEndIso}.csv`;
+    a.download = `Laporan-Penghasilan-${safeSlug}-${safeCount}${unit}-${rangeEndIso}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    setExportNotice(`File CSV transaksi (${safeCount} ${UNIT_LABEL[unit]}) berhasil diunduh.`);
+    setExportNotice(
+      `Laporan CSV terstruktur (${safeCount} ${UNIT_LABEL[unit]}) berhasil diunduh.`,
+    );
   }
 
   const chartWidth = Math.max(760, buckets.length * 70);
