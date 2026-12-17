@@ -443,10 +443,7 @@ export function WorkspaceBookingModal({
                 </>
               ) : (
                 <>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFBA00]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[.12em] text-[#B45309] dark:text-[#FFBA00]">
-                    Booking Ruangan
-                  </span>
-                  <h2 id="booking-modal-title" className="mt-1.5 text-lg sm:text-xl font-bold tracking-tight text-foreground leading-snug break-words">
+                  <h2 id="booking-modal-title" className="text-lg sm:text-xl font-bold tracking-tight text-foreground leading-snug break-words">
                     {workspaceName}
                   </h2>
                   <p className="mt-0.5 text-xs sm:text-sm text-muted">
@@ -972,7 +969,7 @@ export function WorkspaceBookingModal({
                               </span>
                             )}
                             <span className="text-xs font-bold font-mono tabular-nums text-accent mt-1 block">
-                              +Rp {Number(item.price).toLocaleString("id-ID")} / porsi
+                              Rp {Number(item.price).toLocaleString("id-ID")} / porsi
                             </span>
                           </div>
 
@@ -1033,7 +1030,7 @@ export function WorkspaceBookingModal({
                             </span>
                           </div>
                           <span className="text-xs font-bold font-mono tabular-nums text-accent shrink-0">
-                            +Rp {Number(fac.price).toLocaleString("id-ID")}
+                            Rp {Number(fac.price).toLocaleString("id-ID")}
                           </span>
                         </label>
                       );

@@ -70,10 +70,16 @@ function chunkAutoLayout<T>(
         rowClass: "flex justify-center",
         itemClass: "w-full md:w-2/3 lg:w-3/5",
       });
+    } else if (firstRow.length === 2) {
+      result.push({
+        items: firstRow,
+        rowClass: "grid grid-cols-1 md:grid-cols-2",
+        itemClass: "",
+      });
     } else {
       result.push({
         items: firstRow,
-        rowClass: `grid grid-cols-${firstRow.length} md:grid-cols-${firstRow.length} lg:grid-cols-${firstRow.length}`,
+        rowClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3",
         itemClass: "",
       });
     }
@@ -315,16 +321,16 @@ export function HomeCatalogClient({
           </div>
 
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs text-white">
-            <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 backdrop-blur-md font-semibold uppercase tracking-wider text-[11px]">
+            <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 backdrop-blur-md font-semibold uppercase tracking-wider text-[11px] whitespace-nowrap">
               {ws.faculty.replace(/_/g, " ")}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 backdrop-blur-md font-medium tabular-nums">
+            <span className="px-2.5 py-1 rounded-full bg-[#1C1C1C]/75 backdrop-blur-md font-medium tabular-nums whitespace-nowrap shrink-0">
               {ws.rooms.length} ruangan
             </span>
           </div>
         </div>
 
-        <div className="p-5 sm:p-6 flex-1 flex flex-col">
+        <div className="p-4 sm:p-6 flex-1 flex flex-col">
           <div className="flex-1">
             <div className="flex items-start gap-3">
               {ws.logoUrl ? (
@@ -391,10 +397,10 @@ export function HomeCatalogClient({
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-line flex items-center justify-between gap-3">
-            <div>
+          <div className="mt-5 sm:mt-6 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <span className="text-xs font-medium text-muted block">Tarif per jam</span>
-              <span className="text-sm sm:text-base font-bold text-[#1C1C1C] dark:text-[#FFBA00] tabular-nums">
+              <span className="text-sm sm:text-base font-bold text-[#1C1C1C] dark:text-[#FFBA00] tabular-nums whitespace-nowrap">
                 {minPrice === maxPrice
                   ? `${formatCurrency(minPrice)}/jam`
                   : `${formatCurrency(minPrice)} – ${formatCurrency(maxPrice)}`}
@@ -403,7 +409,7 @@ export function HomeCatalogClient({
 
             <Link
               href={`/workspace/${ws.slug}`}
-              className="inline-flex min-h-11 items-center justify-center px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] shadow-[0_6px_16px_rgba(255,186,0,0.2)] transition-all whitespace-nowrap active:scale-[0.98]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-full bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] shadow-[0_6px_16px_rgba(255,186,0,0.2)] transition-all whitespace-nowrap active:scale-[0.98]"
             >
               Lihat Ruangan
             </Link>

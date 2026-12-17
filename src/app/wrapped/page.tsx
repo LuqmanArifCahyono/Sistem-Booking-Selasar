@@ -15,7 +15,7 @@ import {
 } from "@/components/workspace/CampusWrappedClient";
 
 export const metadata: Metadata = {
-  title: "VeteranSpace Wrapped 2026 — Statistik Venue & Ruangan Terpopuler",
+  title: "VeteranSpace Wrapped 2026 - Statistik Venue & Ruangan Terpopuler",
   description:
     "Kilas balik data nyata venue, ruangan, dan fasilitas tambahan paling sering disewa di VeteranSpace Surabaya.",
 };

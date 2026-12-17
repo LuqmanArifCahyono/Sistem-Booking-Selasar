@@ -22,7 +22,7 @@ import type {
 } from "@/components/admin/MitraFinancialRecap";
 
 export const metadata: Metadata = {
-  title: "Panel Pengelola Mitra — VeteranSpace",
+  title: "Panel Pengelola Mitra - VeteranSpace",
 };
 
 export const instant = false;

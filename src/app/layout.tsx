@@ -15,12 +15,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VeteranSpace — Sewa Workspace & Venue Surabaya",
+  title: "VeteranSpace - Sewa Workspace & Venue Surabaya",
   description:
     "Booking ruang kerja, focus pod, meeting room, dan studio kreatif di Surabaya dengan ketersediaan real-time.",
   icons: {
-    icon: "/images/veteranSpace.webp",
-    apple: "/images/veteranSpace.webp",
+    icon: "/images/veteranSpace-dark-icon.png",
+    shortcut: "/favicon.ico",
+    apple: "/images/veteranSpace-dark-icon.png",
   },
 };
 

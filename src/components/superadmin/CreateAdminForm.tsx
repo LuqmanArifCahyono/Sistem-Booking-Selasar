@@ -119,7 +119,7 @@ export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
               setOrganizationId(event.target.value);
               fillFromPattern(event.target.value, position);
             }}
-            className={inputClass}
+            className={`${inputClass} !pr-14`}
           >
             {organizations.map((org) => (
               <option key={org.id} value={org.id}>
@@ -141,7 +141,7 @@ export function CreateAdminForm({ organizations }: CreateAdminFormProps) {
               setPosition(next);
               fillFromPattern(organizationId, next);
             }}
-            className={inputClass}
+            className={`${inputClass} !pr-14`}
           >
             {POSITIONS.map((item) => (
               <option key={item.value} value={item.value}>

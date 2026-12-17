@@ -227,7 +227,8 @@ export function SuperAdminPanelClient({
                 href="/"
                 className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-line"
               >
-                <Image src="/images/veteranSpace.webp" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover" />
+                <Image src="/images/veteranSpace.webp" alt="Logo VeteranSpace" fill sizes="36px" className="object-cover dark:hidden" />
+                <Image src="/images/veteranSpace-dark-icon.png" alt="Logo VeteranSpace dark mode" fill sizes="36px" className="hidden object-cover dark:block" />
               </Link>
               <div>
                 <p className="text-sm font-extrabold tracking-tight text-foreground">

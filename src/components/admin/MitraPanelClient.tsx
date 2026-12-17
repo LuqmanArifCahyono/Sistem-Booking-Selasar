@@ -1399,7 +1399,7 @@ export function MitraPanelClient({
                 </div>
 
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:w-auto">
-                  <div className="col-span-2 inline-flex w-fit rounded-full border border-line bg-background p-0.5 text-[11px] font-semibold sm:col-span-1">
+                  <div className="col-span-1 inline-flex w-fit rounded-full border border-line bg-background p-0.5 text-[11px] font-semibold sm:col-span-1">
                     <button
                       type="button"
                       onClick={() => setKontrolPreviewViewport("desktop")}
@@ -1765,11 +1765,11 @@ export function MitraPanelClient({
                     <h3 className="text-sm font-bold text-foreground">
                       Pratinjau Tampilan di Website Utama
                     </h3>
-                    <p className="text-[11px] text-muted">
-                      Foto/logo baru langsung terlihat pada preview kartu sebelum disimpan; klik &quot;Simpan Perubahan Tempat&quot; untuk memperbarui halaman website utama.
+                    <p className="max-w-xl text-[11px] leading-relaxed text-muted">
+                      Foto/logo baru langsung terlihat pada preview kartu sebelum disimpan;<br className="hidden sm:block" /> klik &quot;Simpan Perubahan Tempat&quot; untuk memperbarui halaman website utama.
                     </p>
                   </div>
-                  <div className="flex w-full max-w-full flex-wrap items-center gap-1.5 rounded-full border border-line bg-background p-1 text-xs font-semibold sm:w-auto">
+                  <div className="flex w-full max-w-full flex-nowrap items-center justify-center gap-1.5 overflow-x-auto text-xs font-semibold sm:w-auto">
                     <button
                       type="button"
                       onClick={() => setKelolaPreviewTab("card")}
@@ -1779,13 +1779,13 @@ export function MitraPanelClient({
                           : "text-muted hover:text-foreground"
                       }`}
                     >
-                      Kartu Katalog (/)
+                      Kartu Katalog
                     </button>
                     <button
                       type="button"
                       onClick={() => setKelolaPreviewTab("live")}
                       className={`min-h-9 flex-1 px-3 py-1 rounded-full text-center transition-colors cursor-pointer sm:flex-none ${
-                        kelolaPreviewTab === "live"
+                                              kelolaPreviewTab === "live"
                           ? "bg-[#FFBA00] text-[#1C1C1C]"
                           : "text-muted hover:text-foreground"
                       }`}
@@ -2043,14 +2043,13 @@ export function MitraPanelClient({
 
             {/* Bagian 3: Kelola Menu Kafe, Paket Rekomendasi & Fasilitas */}
             <section className="space-y-4">
-              <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <h2 className="text-base sm:text-lg font-bold text-foreground">
+              <div className="flex w-full min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="w-full min-w-0 max-w-none overflow-x-auto">
+                  <h2 className="w-max whitespace-nowrap text-base sm:text-lg font-bold text-foreground">
                     Menu Kafe, Paket Rekomendasi &amp; Fasilitas
                   </h2>
-                  <p className="text-xs text-muted mt-0.5">
-                    Kelola menu makanan/minuman, paket rombongan (untuk beberapa orang),<br />
-                    dan peralatan tambahan yang dapat dipesan user.
+                  <p className="w-max whitespace-nowrap text-xs text-muted mt-0.5">
+                    Kelola menu makanan/minuman, paket rombongan (untuk beberapa orang), dan peralatan tambahan yang dapat dipesan user.
                   </p>
                 </div>
 
@@ -2096,21 +2095,35 @@ export function MitraPanelClient({
                           : fac.category === "COMFORT"
                             ? "Kenyamanan"
                             : "Peralatan";
+                    const fallbackImageUrl = fac.name.toLowerCase().includes("whiteboard")
+                                          ? "/images/papan.webp"
+                                          : fac.name.toLowerCase().includes("proyektor")
+                                            ? "/images/proyektor.webp"
+                        : fac.name.toLowerCase().includes("kopi")
+                          ? "/images/menu/iced-latte.webp"
+                          : fac.name.toLowerCase().includes("matcha")
+                            ? "/images/menu/matcha-latte.webp"
+                            : fac.name.toLowerCase().includes("platter")
+                              ? "/images/menu/mix-platter.webp"
+                              : fac.name.toLowerCase().includes("katsu")
+                                ? "/images/menu/chicken-katsu.webp"
+                                : fac.category === "MENU_PACKAGE"
+                                  ? "/images/menu/coffee-pastry-pkg.webp"
+                                  : "/images/workspaces/study-cafe-lounge.webp";
+                    const displayImageUrl = fac.imageUrl || fallbackImageUrl;
                     return (
                       <div
                         key={fac.id}
                         className="p-4 rounded-panel border border-line bg-surface flex flex-col justify-between gap-3"
                       >
                         <div>
-                          {fac.imageUrl && (
-                            <div className="mb-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-muted border border-line">
-                              <img
-                                src={fac.imageUrl}
-                                alt={fac.name}
-                                className="h-full w-full object-cover object-center"
-                              />
-                            </div>
-                          )}
+                          <div className="mb-3 aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-muted border border-line">
+                            <img
+                              src={displayImageUrl}
+                              alt={fac.name}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          </div>
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <span className="text-sm font-bold text-foreground block">
@@ -2121,7 +2134,7 @@ export function MitraPanelClient({
                               </span>
                             </div>
                             <span className="text-sm font-bold font-mono text-accent tabular-nums shrink-0">
-                              +Rp {fac.price.toLocaleString("id-ID")}
+                              Rp {fac.price.toLocaleString("id-ID")}
                             </span>
                           </div>
                           {fac.description && (
@@ -2523,14 +2536,14 @@ export function MitraPanelClient({
                             prev.map((item, i) => (i === idx ? e.target.value : item)),
                           )
                         }
-                        className="flex-1 bg-transparent text-xs text-foreground py-1 focus:outline-none"
+                        className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap bg-transparent text-xs text-foreground py-1 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() =>
                           setHouseRules((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="px-2 py-1 text-xs font-semibold text-status-cancelled hover:bg-status-cancelled/10 rounded-control cursor-pointer shrink-0"
+                        className="px-2 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-control cursor-pointer shrink-0"
                       >
                         Hapus
                       </button>
@@ -2724,7 +2737,7 @@ export function MitraPanelClient({
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-bold text-foreground">{plan.label}</span>
                           {plan.discountLabel && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-accent-lime text-accent-lime-ink">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFBA00] text-[#1C1C1C]">
                               {plan.discountLabel}
                             </span>
                           )}

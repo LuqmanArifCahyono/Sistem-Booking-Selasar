@@ -16,7 +16,7 @@ import {
 } from "@/lib/subscription";
 
 export const metadata: Metadata = {
-  title: "Panel Super Admin — VeteranSpace",
+  title: "Panel Super Admin - VeteranSpace",
 };
 
 export const instant = false;

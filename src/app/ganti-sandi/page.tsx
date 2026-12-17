@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/session";
 import { homePathForRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
-  title: "Ganti Sandi — VeteranSpace",
+  title: "Ganti Sandi - VeteranSpace",
 };
 
 export const instant = false;

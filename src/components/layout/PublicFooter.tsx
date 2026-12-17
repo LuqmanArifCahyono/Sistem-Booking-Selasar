@@ -15,7 +15,14 @@ export function PublicFooter() {
                 alt="Logo VeteranSpace"
                 width={40}
                 height={40}
-                className="h-10 w-10 rounded-xl border border-line shadow-xs shrink-0 object-cover"
+                className="h-10 w-10 rounded-xl border border-line shadow-xs shrink-0 object-cover dark:hidden"
+              />
+              <Image
+                src="/images/veteranSpace-dark-icon.png"
+                alt="Logo VeteranSpace dark mode"
+                width={40}
+                height={40}
+                className="hidden h-10 w-10 rounded-xl border border-line shadow-xs shrink-0 object-cover dark:block"
               />
               <div>
                 <span className="block text-base font-extrabold tracking-tight text-foreground">

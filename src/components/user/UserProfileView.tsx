@@ -366,7 +366,7 @@ export function UserProfileView({
   }
 
   return (
-    <main className="flex-1 w-full bg-[#F8F8F8] dark:bg-[#242424] px-5 sm:px-7 py-8 sm:py-10">
+    <main className="flex-1 w-full bg-[#F8F8F8] dark:bg-[#151515] px-5 sm:px-7 py-8 sm:py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* KOLOM KIRI: PROFIL (EDITABLE) & PANEL TOTAL SEWA */}
         <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-6 self-start">
@@ -754,7 +754,7 @@ export function UserProfileView({
 
           {/* Daftar Pesanan & Tiket */}
           <section className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col items-start gap-3">
               <div>
                 <h2 className="text-xl font-bold text-foreground tracking-tight">
                   Pesanan & Tiket Saya
@@ -764,7 +764,7 @@ export function UserProfileView({
                 </p>
               </div>
 
-              <div className="inline-flex items-center gap-1 self-center text-[#1C1C1C] dark:text-[#F5F5F5]">
+              <div className="inline-flex items-center gap-1 self-start text-[#1C1C1C] dark:text-[#F5F5F5]">
                 <button
                   type="button"
                   onClick={() => setFilterTab("semua")}

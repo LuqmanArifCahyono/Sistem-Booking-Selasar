@@ -67,11 +67,6 @@ export function SuperAdminWrappedFinancials({
     <div className="space-y-8 my-8">
       {/* 1. FINANCIAL REPORT: 10% COMMISSION & 250K SUBSCRIPTIONS */}
       <div>
-        <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-accent-lime-soft text-accent-lime-ink border border-accent-lime/40 uppercase tracking-wider">
-            Laporan Finansial Platform Owner
-          </span>
-        </div>
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           Rekap Pendapatan Platform (Komisi 10% & SaaS Langganan)
         </h2>

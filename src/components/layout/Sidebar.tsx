@@ -68,7 +68,14 @@ export function Sidebar({
                   alt="Logo VeteranSpace"
                   fill
                   sizes="36px"
-                  className="object-cover"
+                  className="object-cover dark:hidden"
+                />
+                <Image
+                  src="/images/veteranSpace-dark-icon.png"
+                  alt="Logo VeteranSpace dark mode"
+                  fill
+                  sizes="36px"
+                  className="hidden object-cover dark:block"
                 />
               </div>
               <div>

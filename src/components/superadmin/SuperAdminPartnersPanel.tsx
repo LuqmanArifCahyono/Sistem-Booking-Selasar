@@ -137,7 +137,7 @@ export function SuperAdminPartnersPanel({
       {/* Peringatan Kritis untuk Super Admin */}
       {(expiringSoonList.length > 0 || suspendedList.length > 0 || deletionQueue.length > 0) && (
         <div className="p-5 rounded-panel border border-status-expired/40 bg-status-expired/10 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col items-center justify-center text-center gap-1.5">
             <h2 className="text-sm font-bold text-foreground">
               Peringatan Masa Langganan Mitra VeteranSpace
             </h2>

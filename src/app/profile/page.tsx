@@ -13,7 +13,7 @@ import {
 } from "@/components/user/UserProfileView";
 
 export const metadata: Metadata = {
-  title: "Profil & Total Sewa Saya — VeteranSpace",
+  title: "Profil & Total Sewa Saya - VeteranSpace",
   description:
     "Ubah profil penyewa, cek notifikasi pembatalan, panel total sewa, dan e-tiket pemesanan ruangan.",
 };

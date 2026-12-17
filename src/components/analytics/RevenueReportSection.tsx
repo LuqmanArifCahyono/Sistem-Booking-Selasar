@@ -328,23 +328,11 @@ export function RevenueReportSection({
 </html>`;
   }
 
-  function handleDownloadHtmlWithChart() {
-    const html = buildPrintableHtmlDocument(false);
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Laporan-Penghasilan-VeteranSpace-${safeCount}${unit}-${rangeEndIso}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setExportNotice(`Laporan lengkap beserta grafik (${safeCount} ${UNIT_LABEL[unit]}) berhasil diunduh.`);
-  }
-
   function handlePrintPdfWithChart() {
     const html = buildPrintableHtmlDocument(true);
     const win = window.open("", "_blank", "width=1024,height=780");
     if (!win) {
-      setExportNotice("Pop-up diblokir browser. Gunakan tombol Unduh Laporan (HTML + Grafik).");
+      setExportNotice("Pop-up diblokir browser. Izinkan pop-up untuk mencetak atau simpan sebagai PDF.");
       return;
     }
     win.document.open();
@@ -455,12 +443,12 @@ export function RevenueReportSection({
             </select>
           </div>
 
-          <label className="col-span-1 sm:col-span-2 inline-flex w-full items-center justify-start gap-2 py-2 rounded-control border border-line bg-background text-sm text-muted cursor-pointer">
+          <label className="col-span-1 sm:col-span-2 flex w-full items-center justify-start gap-2.5 px-3.5 py-2.5 rounded-control border border-line bg-background text-sm font-medium text-foreground/90 hover:border-foreground/25 transition-colors cursor-pointer select-none">
             <input
               type="checkbox"
               checked={includeUpcoming}
               onChange={(e) => setIncludeUpcoming(e.target.checked)}
-              className="h-4 w-4 accent-accent"
+              className="h-4 w-4 shrink-0 rounded accent-accent cursor-pointer"
             />
             <span>Sertakan booking lunas mendatang</span>
           </label>
@@ -511,8 +499,7 @@ export function RevenueReportSection({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="w-2.5 h-2.5 rounded-xs inline-block"
-                style={{ backgroundColor: "#1C1C1C" }}
+                className="w-2.5 h-2.5 rounded-xs inline-block bg-[#1C1C1C] dark:bg-white"
               />
                             {mode === "admin" ? "Hak Bersih (90%)" : "Komisi (10%)"}
             </span>
@@ -587,6 +574,7 @@ export function RevenueReportSection({
                     height={primaryH}
                     rx={4}
                     fill="#1C1C1C"
+                    className="fill-[#1C1C1C] dark:fill-white"
                   />
                 )}
                 {b.gross > 0 && (
@@ -597,6 +585,7 @@ export function RevenueReportSection({
                     fontSize="9"
                     fontWeight="700"
                     fill="#1C1C1C"
+                    className="fill-[#1C1C1C] dark:fill-[#F5F5F5]"
                     fontFamily="ui-monospace, monospace"
                   >
                     {formatCompactRp(b.gross)}
@@ -624,16 +613,9 @@ export function RevenueReportSection({
           <button
             type="button"
             onClick={handlePrintPdfWithChart}
-            className="px-4 py-2 rounded-control bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-bold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-control bg-[#FFBA00] hover:bg-[#FFD04D] text-[#1C1C1C] text-xs font-bold transition-colors cursor-pointer"
           >
             Cetak / Simpan PDF (Dengan Grafik)
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadHtmlWithChart}
-            className="px-3.5 py-2 rounded-control border border-line bg-background hover:bg-surface-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Unduh Laporan (HTML + Grafik)
           </button>
           <button
             type="button"

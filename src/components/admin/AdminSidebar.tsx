@@ -93,7 +93,14 @@ export function AdminSidebar({
                 alt="Logo VeteranSpace"
                 fill
                 sizes="32px"
-                className="object-cover"
+                className="object-cover dark:hidden"
+              />
+              <Image
+                src="/images/veteranSpace-dark-icon.png"
+                alt="Logo VeteranSpace dark mode"
+                fill
+                sizes="32px"
+                className="hidden object-cover dark:block"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -348,7 +355,7 @@ export function AdminSidebar({
           <button
             type="button"
             onClick={onOpenLogout}
-            className="inline-flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-xs font-semibold text-accent-foreground shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all hover:-translate-y-0.5 hover:bg-accent-hover dark:shadow-[0_6px_18px_rgba(255,186,0,0.22)]"
+            className="inline-flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all hover:-translate-y-0.5 hover:bg-red-700"
             title="Keluar dari Panel Admin"
           >
             Keluar

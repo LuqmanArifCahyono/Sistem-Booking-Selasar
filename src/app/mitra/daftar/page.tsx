@@ -7,7 +7,7 @@ import { AmbientBackground } from "@/components/ui/AmbientBackground";
 import { PartnerRegisterClient } from "@/components/mitra/PartnerRegisterClient";
 
 export const metadata: Metadata = {
-  title: "Gabung Jadi Mitra — VeteranSpace Surabaya",
+  title: "Gabung Jadi Mitra - VeteranSpace Surabaya",
   description:
     "Daftarkan coworking space, study cafe, atau studio kreatif Anda di VeteranSpace Surabaya dan kelola reservasi serta laporan penghasilan otomatis.",
 };

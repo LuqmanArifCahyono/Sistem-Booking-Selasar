@@ -505,42 +505,66 @@ export function PartnerRegisterClient() {
                   <label htmlFor="mitra-cat" className="block text-xs font-semibold text-foreground mb-1.5">
                     Kategori Tempat
                   </label>
-                  <select
-                    id="mitra-cat"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
-                  >
-                    <option value="STUDY_CAFE">Study Cafe</option>
-                    <option value="COWORKING">Coworking Space</option>
-                    <option value="CREATIVE_HUB">Creative Hub &amp; Studio</option>
-                    <option value="EXECUTIVE_LOUNGE">Executive Lounge</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="mitra-cat"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full appearance-none rounded-2xl bg-surface-muted pl-4 pr-10 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                    >
+                      <option value="STUDY_CAFE">Study Cafe</option>
+                      <option value="COWORKING">Coworking Space</option>
+                      <option value="CREATIVE_HUB">Creative Hub &amp; Studio</option>
+                      <option value="EXECUTIVE_LOUNGE">Executive Lounge</option>
+                    </select>
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="mitra-city" className="block text-xs font-semibold text-foreground mb-1.5">
                     Pilih Area (Kota) *
                   </label>
-                  <select
-                    id="mitra-city"
-                    value={PARTNER_CITY_OPTIONS.includes(city) ? city : "__OTHER__"}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === "__OTHER__") {
-                        setCity("");
-                      } else {
-                        setCity(val);
-                      }
-                    }}
-                    className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
-                  >
-                    {PARTNER_CITY_OPTIONS.map((optCity) => (
-                      <option key={optCity} value={optCity}>
-                        {optCity}
-                      </option>
-                    ))}
-                    <option value="__OTHER__">Kota Lainnya...</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="mitra-city"
+                      value={PARTNER_CITY_OPTIONS.includes(city) ? city : "__OTHER__"}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "__OTHER__") {
+                          setCity("");
+                        } else {
+                          setCity(val);
+                        }
+                      }}
+                      className="w-full appearance-none rounded-2xl bg-surface-muted pl-4 pr-10 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                    >
+                      {PARTNER_CITY_OPTIONS.map((optCity) => (
+                        <option key={optCity} value={optCity}>
+                          {optCity}
+                        </option>
+                      ))}
+                      <option value="__OTHER__">Kota Lainnya...</option>
+                    </select>
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                   {!PARTNER_CITY_OPTIONS.includes(city) && (
                     <input
                       type="text"
@@ -636,7 +660,7 @@ export function PartnerRegisterClient() {
                       );
                     })}
                   </div>
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex w-full flex-nowrap items-center gap-2 pt-1">
                     <input
                       type="text"
                       value={customTagInput}
@@ -652,7 +676,7 @@ export function PartnerRegisterClient() {
                         }
                       }}
                       placeholder="Tambah tag spesial lain, mis. Outdoor Rooftop..."
-                      className="flex-1 rounded-xl bg-surface-muted px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      className="flex-1 min-w-0 rounded-xl bg-surface-muted px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                     <button
                       type="button"
@@ -663,7 +687,7 @@ export function PartnerRegisterClient() {
                           setCustomTagInput("");
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl border border-line bg-surface hover:bg-accent hover:text-accent-foreground text-xs font-semibold cursor-pointer transition-colors"
+                      className="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-2 rounded-xl border border-line bg-surface hover:bg-accent hover:text-accent-foreground text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors"
                     >
                       Tambah Tag
                     </button>
@@ -730,17 +754,29 @@ export function PartnerRegisterClient() {
                   <label htmlFor="room-type" className="block text-xs font-semibold text-foreground mb-1.5">
                     Tipe Ruangan
                   </label>
-                  <select
-                    id="room-type"
-                    value={roomType}
-                    onChange={(e) => setRoomType(e.target.value)}
-                    className="w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40"
-                  >
-                    <option value="MEETING_ROOM">Meeting Room</option>
-                    <option value="POD">Focus Pod</option>
-                    <option value="STUDIO">Studio</option>
-                    <option value="EVENT_SPACE">Event Hall</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="room-type"
+                      value={roomType}
+                      onChange={(e) => setRoomType(e.target.value)}
+                      className="w-full appearance-none rounded-2xl bg-surface-muted pl-4 pr-10 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/40 cursor-pointer"
+                    >
+                      <option value="MEETING_ROOM">Meeting Room</option>
+                      <option value="POD">Focus Pod</option>
+                      <option value="STUDIO">Studio</option>
+                      <option value="EVENT_SPACE">Event Hall</option>
+                    </select>
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="room-cap" className="block text-xs font-semibold text-foreground mb-1.5">

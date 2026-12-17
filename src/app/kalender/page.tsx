@@ -14,7 +14,7 @@ import {
 } from "@/components/workspace/CampusCalendarClient";
 
 export const metadata: Metadata = {
-  title: "Kalender Ketersediaan — VeteranSpace",
+  title: "Kalender Ketersediaan - VeteranSpace",
   description:
     "Jadwal real-time ruangan kerja, meeting room, dan studio kreatif pada mitra workspace VeteranSpace.",
 };

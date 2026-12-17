@@ -169,12 +169,12 @@ export function AccountTable({ accounts }: AccountTableProps) {
                     </span>
                   )}
                 </td>
-                <td className="py-3.5 px-4 text-right">
+                <td className="whitespace-nowrap py-3.5 px-4 text-right">
                   <button
                     type="button"
                     onClick={() => resetPassword(account)}
                     disabled={busyId === account.id}
-                    className="inline-flex min-h-9 items-center justify-center rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-muted active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer shadow-xs"
+                    className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[#FFBA00] px-3.5 py-1.5 text-xs font-bold text-[#1C1C1C] hover:bg-[#FFD04D] active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer shadow-xs"
                   >
                     {busyId === account.id ? "Memproses..." : "Reset Sandi"}
                   </button>

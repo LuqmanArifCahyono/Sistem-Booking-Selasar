@@ -11,6 +11,9 @@
 !.yarn/sdks
 !.yarn/versions
 
+#antislop
+/anti-slop
+
 # testing
 /coverage
 
